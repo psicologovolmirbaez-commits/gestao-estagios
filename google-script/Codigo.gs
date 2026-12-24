@@ -111,11 +111,11 @@ function pasta_(p, chave, mae, nome) {
 
 const opcoes_ = l => '<option value="">Escolher</option>' + l.map(x => '<option>' + x + '</option>').join('');
 const PAGINA = `<!DOCTYPE html><html lang="pt-BR"><head><base target="_top"><style>
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#10292f;background:#fff}
-header{background:#0d4754;color:#fff;padding:22px 16px}header>*,form{max-width:620px;margin:0 auto}h1{font-size:28px;line-height:1.15}p{margin:4px 0}
-form{padding:22px 16px;display:grid;gap:14px}label{font-weight:600}input,select{display:block;width:100%;min-height:46px;margin-top:5px;padding:9px 12px;font:inherit;font-weight:400;border:1px solid #9db3b7;border-radius:9px;background:#fff}
-small{font-weight:400;color:#52686e}button{min-height:48px;border:0;border-radius:9px;background:#0d4754;color:#fff;font:inherit;font-weight:700}button:disabled{opacity:.6}
-:focus-visible{outline:3px solid #f2a63b;outline-offset:2px}#msg{font-weight:600}.aviso{background:#fde9e0;padding:12px;border-radius:9px}</style></head><body>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1c2148;background:#fff}
+header{background:#2b3a9e;color:#fff;padding:22px 16px}header>*,form{max-width:620px;margin:0 auto}h1{font-size:28px;line-height:1.15}p{margin:4px 0}
+form{padding:22px 16px;display:grid;gap:14px}label{font-weight:600}input,select{display:block;width:100%;min-height:46px;margin-top:5px;padding:9px 12px;font:inherit;font-weight:400;border:1px solid #a9adc9;border-radius:9px;background:#fff}
+small{font-weight:400;color:#5b6085}button{min-height:48px;border:0;border-radius:9px;background:#2b3a9e;color:#fff;font:inherit;font-weight:700}button:disabled{opacity:.6}
+:focus-visible{outline:3px solid #ff8b3d;outline-offset:2px}#msg{font-weight:600}.aviso{background:#fde9e0;padding:12px;border-radius:9px}</style></head><body>
 <header><h1>Enviar trabalho de estágio</h1><p>PDF ou Word, com até ${LIMITE_MB} MB</p></header>
 <form id="f"><p class="aviso">Não escreva nomes nem dados que identifiquem pacientes. Use iniciais fictícias.</p>
 <label>Código da turma<input name="codigo" required maxlength="20" autocomplete="off"></label>
