@@ -91,6 +91,32 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
       };
     },
   };
+  // Histórico de alterações e cópia de segurança (só o administrador passa pelas regras do banco).
+  const seguranca = {
+    historico: async antesDe => {
+      let q = sb.from('historico').select('id,quando,quem,acao,colecao,registro,antes,depois').order('id', { ascending: false }).limit(50);
+      if (antesDe) q = q.lt('id', antesDe);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data;
+    },
+    copia: async () => {
+      const todos = [];
+      for (let de = 0; ; de += 1000) {
+        const { data, error } = await sb.from('registros').select('colecao,id,dados').order('colecao').order('id').range(de, de + 999);
+        if (error) throw error;
+        todos.push(...data);
+        if (data.length < 1000) return todos;
+      }
+    },
+    restaurar: async lista => {
+      for (let i = 0; i < lista.length; i += 200) {
+        const agora = new Date().toISOString();
+        ok(await sb.from('registros').upsert(lista.slice(i, i + 200).map(({ colecao, id, dados }) => ({ colecao, id, dados, atualizado_em: agora }))));
+      }
+      await Promise.all(Object.keys(ouvintes).map(carregar));
+    },
+  };
   // Ao voltar para a aba, busca o que mudou em outro aparelho.
   let ultima = Date.now();
   document.addEventListener('visibilitychange', () => {
@@ -123,12 +149,12 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     }
   }).observe(document.getElementById('v'), { childList: true, subtree: true });
 
-  const downloads = { save: async ({ filename, data }) => {
+  const downloads = { save: async ({ filename, data, tipo }) => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
+    a.href = URL.createObjectURL(new Blob([data], { type: (tipo || 'text/csv') + ';charset=utf-8' }));
     a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } };
   const user = { canEdit: async () => papel === 'adm' };
-  window.conexao = { use: async n => ({ db, user, downloads, assets: papel === 'adm' ? assets : null })[n] || null };
+  window.conexao = { use: async n => ({ db, user, downloads, assets: papel === 'adm' ? assets : null, seguranca: papel === 'adm' ? seguranca : null })[n] || null };
   comecar().catch(() => telaEntrar());
 })();

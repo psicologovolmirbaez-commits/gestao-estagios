@@ -51,22 +51,22 @@ const LINK=/^https:\/\/script\.google\.com\/(a\/)?macros\/[\w.\/-]+\/exec$/;
 const alvo=()=>adm?COLS:['estudos'],port=()=>!adm||prev;
 const segunda=n=>{const d=new Date;d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7+n*7);return d};
 
-const IC={semana:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',estagiarios:'M12 4l9 4-9 4-9-4zM7 10.5v5c3 2 7 2 10 0v-5M21 8v6',grupos:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 19c0-4 12-4 12 0M16 11a2.5 2.5 0 1 0 0-5M17 14c3 0 4 2 4 5',horas:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2',pacientes:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20c0-6 16-6 16 0',atendimentos:'M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5',reunioes:'M7 4h10v16H7zM10 8h4M10 12h4M10 16h2',estudos:'M4 5c4-1 6 0 8 2 2-2 4-3 8-2v13c-4-1-6 0-8 2-2-2-4-3-8-2zM12 7v13'};
+const IC={historico:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v4l3 2',semana:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',estagiarios:'M12 4l9 4-9 4-9-4zM7 10.5v5c3 2 7 2 10 0v-5M21 8v6',grupos:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 19c0-4 12-4 12 0M16 11a2.5 2.5 0 1 0 0-5M17 14c3 0 4 2 4 5',horas:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2',pacientes:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20c0-6 16-6 16 0',atendimentos:'M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5',reunioes:'M7 4h10v16H7zM10 8h4M10 12h4M10 16h2',estudos:'M4 5c4-1 6 0 8 2 2-2 4-3 8-2v13c-4-1-6 0-8 2-2-2-4-3-8-2zM12 7v13'};
 const ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const SUB={estagiarios:'Fichas, faculdade, estágio e contato de urgência',grupos:'Dias, horários e quem participa',horas:'Quanto cada estagiário já cumpriu',pacientes:'Quem acompanha cada paciente',atendimentos:'Agenda, situação e encarregados',reunioes:'Encontros semanais e mensais de cada clínica',estudos:'Livros, vídeos e links para a turma'};
 function pintaTema(){const e=document.documentElement.dataset.tema==='escuro';$('tema').innerHTML=ico(e?'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1':'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z')+`<span>${e?'Tema claro':'Tema escuro'}</span>`;$('tema').setAttribute('aria-label',e?'Usar tema claro':'Usar tema escuro')}
 function topo(){
  const P=port(),h=new Date().getHours(),sm=view==='semana'&&!P;$('hd').className=sm||P?'g':'';
- $('ti').textContent=P?'Portal de Estudos':sm?(h<5||h>17?'Boa noite':h<12?'Bom dia':'Boa tarde')+', Volmir':S[view].n;
- $('sub').textContent=P?'Livros, vídeos e links escolhidos por Volmir Baez':sm?'Clínicas de Cachoeirinha e Canoas':SUB[view];
- $('clin').hidden=P||view==='estudos';$('nav').hidden=P;$('vp').hidden=!prev;
+ $('ti').textContent=P?'Portal de Estudos':sm?(h<5||h>17?'Boa noite':h<12?'Bom dia':'Boa tarde')+', Volmir':view==='historico'?'Histórico':S[view].n;
+ $('sub').textContent=view==='historico'&&!P?'Quem mudou cada cadastro e cópia de segurança dos dados':P?'Livros, vídeos e links escolhidos por Volmir Baez':sm?'Clínicas de Cachoeirinha e Canoas':SUB[view];
+ $('clin').hidden=P||view==='estudos'||view==='historico';$('nav').hidden=P;$('vp').hidden=!prev;
  $('clin').innerHTML=['',...CL].map(c=>`<button data-clin="${c}" aria-pressed="${c===clin}">${c||'As duas'}</button>`).join('');
- $('nav').innerHTML=[['semana','Semana'],...COLS.map(c=>[c,S[c].n])].map(([k,n])=>`<a href="#${k}" ${k===view?'aria-current="page"':''}>${ico(IC[k])}${n}</a>`).join('');
+ $('nav').innerHTML=[['semana','Semana'],...COLS.map(c=>[c,S[c].n]),['historico','Histórico']].map(([k,n])=>`<a href="#${k}" ${k===view?'aria-current="page"':''}>${ico(IC[k])}${n}</a>`).join('');
  $('faixa').hidden=!demo;$('faixat').textContent='Você está vendo dados fictícios de exemplo. Nada do que mudar aqui fica salvo.';
 }
 function ferr(){
  if(port()){$('ferr').innerHTML=`${LINK.test(envio)?`<div class="bar"><h2>Materiais</h2><a class="bt" target="_blank" rel="noopener" href="${esc(envio)}">Enviar trabalho</a></div>`:''}<div class="filt"><input id="busca" type="search" placeholder="Buscar livro, vídeo ou tema" aria-label="Buscar material" value="${esc(busca)}"><select id="assu" aria-label="Assunto"><option value="">Todos os assuntos</option>${ASS.map(o=>`<option ${o===assu?'selected':''}>${o}</option>`).join('')}</select><select id="filtro" aria-label="Abordagem"><option value="">Todas as abordagens</option>${ABORD.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select></div>`;return}
- if(view==='semana'){$('ferr').innerHTML='';return}
+ if(view==='semana'||view==='historico'){$('ferr').innerHTML='';return}
  const s=S[view],f=s.f.find(f=>f.k===s.flt);
  $('ferr').innerHTML=`<div class="bar"><span class="esp"></span>${view==='estudos'?'<button id="pv">Ver como estagiário</button><button id="lk">Link de envio</button>':''}<button id="csv" ${dl?'':'hidden'}>Baixar planilha</button><button class="pri" data-novo="${view}">${s.a} ${s.s}</button></div><div class="filt"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar em ${s.n}" value="${esc(busca)}"><select id="filtro" aria-label="${f.l}"><option value="">${f.l}: todos</option>${f.o.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select>${s.f.some(f=>f.k==='data')?`<select id="per" aria-label="Período">${[['','Todas as datas'],['s','Esta semana'],['m','Este mês']].map(([v,l])=>`<option value="${v}" ${v===per?'selected':''}>${l}</option>`).join('')}</select>`:''}</div>`;
 }
@@ -103,6 +103,7 @@ function pinta(){
  if(!demo&&pronto.size<alvo().length){v.innerHTML='<p>Carregando os dados…</p>';return}
  if(port()){v.innerHTML=portal();return}
  if(view==='semana'){v.innerHTML=semana();return}
+ if(view==='historico'){v.innerHTML=historico();return}
  const r=linhas(),s=S[view];let h='';
  if(view==='horas'){const e=ordem('estagiarios',da('estagiarios')).filter(e=>e.status==='Ativo');if(e.length)h=`<h3 style="margin-top:0">Total por estagiário</h3>${e.map(e=>{const t=horas(e.id),m=+e.meta||0;return `<div class="hr"><button class="link" data-ver="estagiarios" data-id="${esc(e.id)}">${esc(e.nome)}</button>${m?`<div class="tr"><i style="width:${Math.min(100,t/m*100)}%"></i></div>`:'<div class="none">Sem total exigido na ficha</div>'}<span>${fh(t)}${m?' de '+fh(m):''}</span></div>`}).join('')}<h3>Registros</h3>`}
  if(view==='estudos'&&!D.estudos.length)h=`<section class="vazio"><h2>Monte a biblioteca do estágio</h2><p>Adicione livros e temas, ou comece com ${SUG.length} obras conhecidas de TCC, sistêmica, entrevista motivacional e prevenção de recaída. Você pode editar ou excluir cada uma.</p><div><button class="pri" data-sug="1">Adicionar as ${SUG.length} sugestões</button></div></section>`;
@@ -172,15 +173,64 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.demo){demo=true;D=exemplo();tudo()}
  else if(b.id==='pv'||b.id==='vp'){prev=b.id==='pv';busca=filtro=assu='';tudo()}
  else if(b.id==='lk')linkEnvio();
+ else if(b.id==='mais')leHist(hist.at(-1)?.id);
+ else if(b.id==='copiar')baixaCopia(b);
+ else if(b.id==='escolhe')$('arqcopia').click();
+ else if(b.id==='restaura')restauraCopia(b);
+ else if(d.recupera)recupera(+d.recupera,b);
  else if(b.id==='sair'){demo=false;D=real;tudo()}
  else if(d.sug){b.disabled=true;try{for(const[titulo,autor,abordagem]of SUG)await salva('estudos','i'+crypto.randomUUID(),{titulo,autor,abordagem,assunto:sugA(abordagem),formato:'Livro',para:'Todos',prazo:'',link:'',feito:[],obs:''});toast('Sugestões adicionadas.')}catch(_){toast(FALHA)}}
  else if(b.id==='exc'){if(!d.ok){d.ok=1;b.textContent='Confirmar exclusão';return}const{c,id,base}=ed;try{await apaga(c,id);fecha();const q=!demo&&base.arquivo?.id;if(q)ass?.delete(q).catch(()=>{});toast('Excluído.',q?null:()=>salva(c,id,base).catch(()=>toast(FALHA)))}catch(_){toast(FALHA)}}
  else if(b.id==='csv'){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'},fs=S[view].f.filter(f=>f.k);const t='\ufeff'+[fs.map(f=>q(f.l)),...linhas().map(x=>fs.map(f=>q(val(view,f.k,x))))].map(r=>r.join(';')).join('\r\n');try{await dl.save({filename:view+'.csv',data:t})}catch(_){}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value;pinta()}});
-document.addEventListener('change',async e=>{const t=e.target;if(t.id==='assu'){assu=t.value;pinta()}else if(t.id==='filtro'){filtro=t.value;pinta()}else if(t.id==='per'){per=t.value;pinta()}else if(t.dataset.sit){const x=D.atendimentos.find(a=>a.id===t.dataset.sit);if(x)try{await salva('atendimentos',x.id,{...x,situacao:t.value});toast('Situação atualizada.')}catch(_){toast(FALHA);pinta()}}});
-function rota(){prev=false;const h=location.hash.slice(1);const n=S[h]?h:'semana';if(n!==view){view=n;busca=filtro=per=''}tudo();$('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+document.addEventListener('change',async e=>{const t=e.target;if(t.id==='arqcopia')return leCopia(t);if(t.id==='assu'){assu=t.value;pinta()}else if(t.id==='filtro'){filtro=t.value;pinta()}else if(t.id==='per'){per=t.value;pinta()}else if(t.dataset.sit){const x=D.atendimentos.find(a=>a.id===t.dataset.sit);if(x)try{await salva('atendimentos',x.id,{...x,situacao:t.value});toast('Situação atualizada.')}catch(_){toast(FALHA);pinta()}}});
+function rota(){prev=false;const h=location.hash.slice(1);const n=S[h]||h==='historico'?h:'semana';if(n!==view){view=n;busca=filtro=per=''}if(n==='historico')leHist();tudo();$('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 addEventListener('hashchange',rota);
+
+// histórico e cópia de segurança
+let seg=null,hist=[],hErro='',hFim=false,hVez=0,copia=null;
+async function leHist(antes){
+ if(!seg||demo)return;const vez=++hVez;if(!antes){hist=[];hFim=false}hErro='';
+ try{const l=await seg.historico(antes);if(vez!==hVez)return;hist=[...hist,...l];hFim=l.length<50}catch(_){if(vez!==hVez)return;hErro='Não foi possível abrir o histórico. Verifique a internet e tente de novo.'}
+ if(view==='historico'&&!port())pinta();
+}
+const hNome=h=>{const x=h.depois||h.antes||{};if(h.colecao==='config')return'Link de envio';const s=S[h.colecao];if(!s)return h.registro;try{return s.nome(x)||h.registro}catch(_){return h.registro}};
+const igual=(a,b)=>JSON.stringify(a??'')===JSON.stringify(b??'');
+function hMuda(h){
+ if(h.acao!=='alterou'||!S[h.colecao])return'';
+ const l=S[h.colecao].f.filter(f=>f.k&&!igual(h.antes?.[f.k],h.depois?.[f.k]));
+ return l.length?`<details><summary>${l.length===1?'1 campo alterado':l.length+' campos alterados'}</summary><dl>${l.map(f=>`<div><dt>${f.l}</dt><dd>${esc(val(h.colecao,f.k,h.antes||{})||'vazio')} <span class="none">passou para</span> ${esc(val(h.colecao,f.k,h.depois||{})||'vazio')}</dd></div>`).join('')}</dl></details>`:'';
+}
+function historico(){
+ if(demo)return'<p>O histórico e a cópia de segurança só funcionam com os dados reais. Saia do exemplo para usar.</p>';
+ const A={incluiu:'Incluiu',alterou:'Alterou',excluiu:'Excluiu'};
+ return `<section><h2>Cópia de segurança</h2><p>Baixe um arquivo com todos os cadastros e guarde em local seguro. Ele contém dados pessoais. PDFs e vídeos dos estudos não entram na cópia.</p><div class="bar"><button class="pri" id="copiar">Baixar cópia de segurança</button><button id="escolhe">Restaurar de uma cópia</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section><h2>Alterações</h2>${hErro?`<p class="err" role="alert">${hErro}</p>`:!hist.length?`<p>${hFim?'Nenhuma alteração registrada ainda.':'Carregando o histórico…'}</p>`:`<table class="stack"><thead><tr><th>Quando</th><th>Quem</th><th>O que fez</th><th>Cadastro</th></tr></thead><tbody>${hist.map(h=>`<tr><td data-l="Quando"><div>${esc(new Date(h.quando).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}</div></td><td data-l="Quem"><div>${esc(h.quem)}</div></td><td data-l="O que fez"><div>${A[h.acao]||''}</div></td><td data-l="Cadastro"><div><span><b>${esc(hNome(h))}</b><br><small>${esc(S[h.colecao]?.n||'Configuração')}</small>${hMuda(h)}${h.acao==='excluiu'&&S[h.colecao]&&!D[h.colecao].some(x=>x.id===h.registro)?`<br><button data-recupera="${+h.id}">Recuperar</button>`:''}</span></div></td></tr>`).join('')}</tbody></table>${hFim?'':'<p><button id="mais">Ver alterações mais antigas</button></p>'}`}`;
+}
+async function recupera(id,b){
+ const h=hist.find(x=>x.id===id);if(!h)return;b.disabled=true;
+ const{arquivo,...x}=h.antes;
+ try{await salva(h.colecao,h.registro,x);toast(arquivo?'Cadastro recuperado, sem o arquivo anexado.':'Cadastro recuperado.');leHist()}catch(_){b.disabled=false;toast(FALHA)}
+}
+async function baixaCopia(b){
+ if(!seg||!dl)return toast('Os dados ainda não abriram. Tente de novo em instantes.');b.disabled=true;
+ try{const registros=await seg.copia();await dl.save({filename:'copia-gestao-de-estagios-'+iso(new Date)+'.json',tipo:'application/json',data:JSON.stringify({formato:'gestao-de-estagios',versao:1,criada_em:new Date().toISOString(),registros})});toast(registros.length===1?'Cópia baixada com 1 cadastro.':`Cópia baixada com ${registros.length} cadastros.`)}
+ catch(_){toast('Não foi possível gerar a cópia. Tente de novo.')}b.disabled=false;
+}
+async function leCopia(t){
+ const f=t.files[0];t.value='';if(!f||!seg)return;
+ try{
+  const j=JSON.parse(await f.text()),V=[...COLS,'config'],r=j.registros;
+  if(j.formato!=='gestao-de-estagios'||j.versao!==1||!Array.isArray(r)||!r.every(x=>x&&V.includes(x.colecao)&&/^[A-Za-z0-9_-]{1,80}$/.test(x.id)&&x.dados&&typeof x.dados==='object'&&!Array.isArray(x.dados)))throw 0;
+  const at=new Map((await seg.copia()).map(x=>[x.colecao+'/'+x.id,x.dados])),ord=o=>Array.isArray(o)?o.map(ord):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,ord(o[k])])):o,eq=(a,b)=>JSON.stringify(ord(a))===JSON.stringify(ord(b));
+  const novos=r.filter(x=>!at.has(x.colecao+'/'+x.id)),dif=r.filter(x=>at.has(x.colecao+'/'+x.id)&&!eq(at.get(x.colecao+'/'+x.id),x.dados));copia=[...novos,...dif];
+  ed=ver=null;$('dlg').innerHTML=`<div><h2 id="dt">Restaurar cópia de segurança</h2>${copia.length?`<p>Cópia de ${esc(new Date(j.criada_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}.</p><p>Cadastros que serão incluídos de volta: <b>${novos.length}</b><br>Cadastros atuais que voltarão ao que eram na cópia: <b>${dif.length}</b></p><p>Nenhum cadastro será excluído. Tudo fica registrado no histórico.</p>`:'<p>Os cadastros atuais já são iguais aos da cópia. Não há nada para restaurar.</p>'}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">${copia.length?'Cancelar':'Fechar'}</button>${copia.length?'<button class="pri" id="restaura">Restaurar</button>':''}</div></div>`;$('dlg').showModal();
+ }catch(_){copia=null;toast('Este arquivo não é uma cópia de segurança válida.')}
+}
+async function restauraCopia(b){
+ if(!copia?.length)return;b.disabled=true;b.textContent='Restaurando…';
+ try{await seg.restaurar(copia);copia=null;fecha();toast('Cópia restaurada.');leHist()}catch(_){b.disabled=false;b.textContent='Tentar de novo';toast('A restauração não terminou. Parte dos cadastros pode ter voltado; tente de novo.')}
+}
 
 function exemplo(){
  const s0=segunda(0),dia=n=>{const d=new Date(s0);d.setDate(d.getDate()+n);return iso(d)},E=vazio();
@@ -200,6 +250,7 @@ function inicia(st){
  rota();if(st?.ed)abre(st.ed.c,st.ed.id,st.ed.v);
  const nao='Não foi possível falar com o banco de dados. Verifique a internet e abra o site de novo.';
  conexao.use('downloads').then(d=>{dl=d;if(d&&$('csv'))$('csv').hidden=false}).catch(()=>{});
+ conexao.use('seguranca').then(s=>{seg=s;if(view==='historico')leHist()}).catch(()=>{});
  conexao.use('assets').then(a=>{ass=a}).catch(()=>{});
  const t=setTimeout(()=>{if(pronto.size<alvo().length){erro='Os dados estão demorando para responder. Verifique a internet; a página continua tentando.';pinta()}},12000);
  Promise.all([conexao.use('db'),conexao.use('user').then(async u=>{if(u&&await u.canEdit()===false){adm=false;tudo()}}).catch(()=>{})]).then(([x])=>{db=x;if(!x){clearTimeout(t);erro=nao;pinta();return}
