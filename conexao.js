@@ -1,8 +1,8 @@
 // Login com Google e acesso aos dados no Supabase.
 // A chave abaixo é pública por natureza: quem protege os dados são as regras em supabase/estrutura.sql.
 (() => {
-  const URL_BD = 'https://phjmiamfnwxgwnnnzrfh.supabase.co';
-  const CHAVE = 'sb_publishable_T6ox7HUKHqiocebarrgceg_ALcEZgVN';
+  const URL_BD = 'https://tjcirvjfzwlqaqbmzobw.supabase.co';
+  const CHAVE = 'sb_publishable_l0R_edmeEVGAjha0tbGl9Q_0wj5lK8Y';
   const sb = window.supabase.createClient(URL_BD, CHAVE, { auth: { flowType: 'pkce' } });
   const G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.900 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>';
   let papel = null, liberar;
