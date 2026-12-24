@@ -1,0 +1,133 @@
+// Login com Google e acesso aos dados no Supabase.
+// A chave abaixo é pública por natureza: quem protege os dados são as regras em supabase/estrutura.sql.
+(() => {
+  const URL_BD = 'https://phjmiamfnwxgwnnnzrfh.supabase.co';
+  const CHAVE = 'sb_publishable_T6ox7HUKHqiocebarrgceg_ALcEZgVN';
+  const sb = window.supabase.createClient(URL_BD, CHAVE, { auth: { flowType: 'pkce' } });
+  const G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.900 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>';
+  let papel = null, liberar;
+  window.entrada = new Promise(r => { liberar = r; });
+
+  function porta(titulo, texto, botoes) {
+    let p = document.getElementById('porta');
+    if (!p) {
+      p = document.createElement('section');
+      p.id = 'porta';
+      const cena = document.querySelector('#hd>svg').cloneNode(true);
+      cena.innerHTML = cena.innerHTML.replace(/id="g([ab])"/g, 'id="p$1"').replace(/url\(["']?#g([ab])["']?\)/g, 'url(#p$1)');
+      p.append(cena, document.createElement('div'));
+      document.body.append(p);
+      document.getElementById('app').hidden = true;
+    }
+    const cx = p.lastElementChild;
+    cx.replaceChildren();
+    const h = document.createElement('h1'), t = document.createElement('p');
+    h.textContent = titulo; t.textContent = texto;
+    cx.append(h, t);
+    for (const [rotulo, acao, google] of botoes) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      if (google) b.innerHTML = G;
+      b.append(rotulo);
+      b.onclick = async () => { b.disabled = true; await acao(); b.disabled = false; };
+      cx.append(b);
+    }
+  }
+  const entrar = async () => {
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
+    if (error) telaEntrar('Não foi possível abrir o login do Google. Tente de novo.');
+  };
+  const sair = async () => { await sb.auth.signOut({ scope: 'local' }); location.replace(location.pathname); };
+  const telaEntrar = msg => porta('Gestão de Estágios', msg || 'Entre com a conta Google cadastrada pelo psicólogo responsável.', [['Entrar com Google', entrar, true]]);
+
+  async function comecar() {
+    const falhou = new URLSearchParams(location.search).has('error');
+    const { data: { session } } = await sb.auth.getSession();
+    if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+    if (!session) return telaEntrar(falhou && 'O login não foi concluído. Tente de novo.');
+    const { data, error } = await sb.rpc('meu_papel');
+    if (error) return porta('Sem conexão', 'Não foi possível conferir seu acesso. Verifique a internet.', [['Tentar de novo', () => location.reload()], ['Sair', sair]]);
+    if (!data) return porta('Acesso não liberado', 'A conta ' + session.user.email + ' não está na lista. Peça ao psicólogo responsável para cadastrar este e-mail na sua ficha.', [['Usar outra conta', sair]]);
+    papel = data;
+    document.getElementById('porta')?.remove();
+    document.getElementById('app').hidden = false;
+    const b = document.createElement('button');
+    b.id = 'sairConta'; b.textContent = 'Sair'; b.title = session.user.email; b.onclick = sair;
+    document.getElementById('lado').append(b);
+    liberar();
+  }
+
+  // Dados: cada cadastro é uma linha (coleção, id, dados).
+  const cache = {}, ouvintes = {};
+  const foto = (id, dados) => ({ id, exists: dados !== undefined, data: () => dados });
+  const avisar = c => (ouvintes[c] || []).forEach(o => o());
+  async function carregar(c) {
+    const linhas = {};
+    for (let de = 0; ; de += 1000) {
+      const { data, error } = await sb.from('registros').select('id,dados').eq('colecao', c).order('id').range(de, de + 999);
+      if (error) throw error;
+      for (const l of data) linhas[l.id] = l.dados;
+      if (data.length < 1000) break;
+    }
+    cache[c] = linhas; avisar(c);
+  }
+  function ouvir(c, fn, erro) { (ouvintes[c] ||= []).push(fn); carregar(c).catch(e => erro?.(e)); }
+  const ok = ({ error }) => { if (error) throw error; };
+  const db = {
+    collection: c => ({ onSnapshot: (fn, erro) => ouvir(c, () => fn({ docs: Object.entries(cache[c]).map(([i, d]) => foto(i, d)), metadata: { fromCache: false } }), erro) }),
+    doc: caminho => {
+      const [c, id] = caminho.split('/');
+      return {
+        onSnapshot: (fn, erro) => ouvir(c, () => fn(foto(id, cache[c][id])), erro),
+        set: async dados => {
+          ok(await sb.from('registros').upsert({ colecao: c, id, dados, atualizado_em: new Date().toISOString() }));
+          if (cache[c]) { cache[c][id] = dados; avisar(c); }
+        },
+        delete: async () => {
+          ok(await sb.from('registros').delete().eq('colecao', c).eq('id', id));
+          if (cache[c]) { delete cache[c][id]; avisar(c); }
+        },
+      };
+    },
+  };
+  // Ao voltar para a aba, busca o que mudou em outro aparelho.
+  let ultima = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !papel || Date.now() - ultima < 30000 || document.getElementById('dlg').open) return;
+    ultima = Date.now();
+    for (const c of Object.keys(ouvintes)) carregar(c).catch(() => {});
+  });
+
+  // Arquivos: ficam em uma área privada e abrem por endereço temporário.
+  const balde = () => sb.storage.from('materiais');
+  const assets = {
+    upload: async f => { const id = crypto.randomUUID(); ok(await balde().upload(id, f, { contentType: f.type })); return { id }; },
+    delete: async id => { ok(await balde().remove([id])); },
+  };
+  const assinar = async id => { const { data, error } = await balde().createSignedUrl(id, 3600); if (error) throw error; return data.signedUrl; };
+  document.addEventListener('click', async e => {
+    const a = e.target.closest('a[data-arq]');
+    if (!a) return;
+    e.preventDefault();
+    const aba = window.open('about:blank', '_blank');
+    if (aba) aba.opener = null;
+    try { const u = await assinar(a.dataset.arq); if (aba) aba.location.replace(u); else location.href = u; }
+    catch (_) { aba?.close(); a.textContent = 'Arquivo indisponível'; }
+  });
+  new MutationObserver(() => {
+    for (const v of document.querySelectorAll('video[data-arq]:not([src])')) {
+      if (v.dataset.indo) continue;
+      v.dataset.indo = 1;
+      assinar(v.dataset.arq).then(u => { v.src = u; }).catch(() => {});
+    }
+  }).observe(document.getElementById('v'), { childList: true, subtree: true });
+
+  const downloads = { save: async ({ filename, data }) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
+    a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } };
+  const user = { canEdit: async () => papel === 'adm' };
+  window.conexao = { use: async n => ({ db, user, downloads, assets: papel === 'adm' ? assets : null })[n] || null };
+  comecar().catch(() => telaEntrar());
+})();

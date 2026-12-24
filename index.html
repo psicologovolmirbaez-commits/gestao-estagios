@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src https://phjmiamfnwxgwnnnzrfh.supabase.co; connect-src https://phjmiamfnwxgwnnnzrfh.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<link rel="icon" href="marca/logo.svg">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gestão de Estágios</title>
-<meta name="claude:search" content="Sistema de gestão de estágio em psicologia para duas clínicas, Cachoeirinha e Canoas. A pessoa cadastra estagiários, grupos, horas, pacientes, atendimentos, reuniões e materiais de estudo, e vê a semana em um quadro por dia. Visual claro com a paisagem de um rio, cachoeira e canoa, uma cor para cada clínica e tema escuro opcional. Inclui um portal de estudos com livros, PDFs, vídeos e links. Também: agenda de atendimentos, controle de horas, ficha de estagiário.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <script>try{if(localStorage.tema==='escuro')document.documentElement.dataset.tema='escuro'}catch(_){}</script>
 <style>
@@ -85,8 +87,8 @@ label.f,.f{display:block;font-weight:600;font-size:15px}.f>input,.f>select,.f>te
 dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;margin:14px 0}dt{font-size:14px;color:var(--mut)}dd{margin:0;font-weight:500;overflow-wrap:anywhere;white-space:pre-line}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1c2148;color:#fff;border-radius:12px;padding:8px 10px 8px 18px;display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px);box-shadow:0 8px 30px #0006;z-index:9}#toast button{background:#ffd76a;color:#33230a;border:0}
 @media(max-width:1180px){.week{grid-template-columns:repeat(3,minmax(0,1fr))}.day{min-height:220px}}
-@media(max-width:900px){#app{display:block}#lado{position:static;height:auto;padding:12px 16px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.marca{padding:0}nav{grid-column:1/-1;grid-row:2;display:flex;overflow-x:auto;scrollbar-width:none}nav a{flex:none;padding:8px 13px}nav a svg{display:none}#tema{margin:0}header.g{min-height:240px}}
-@media(max-width:620px){.week{grid-template-columns:1fr}.day{min-height:0}#tema span{display:none}header{min-height:236px;background:var(--ceu1);padding-top:18px}header>svg{top:auto;height:84px}header.g{min-height:318px}header.g>svg{height:160px}.top{align-content:flex-start}}
+@media(max-width:900px){#app{display:block}#lado{position:static;height:auto;padding:12px 16px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}#sairConta{grid-row:1;grid-column:3}.marca{padding:0}nav{grid-column:1/-1;grid-row:2;display:flex;overflow-x:auto;scrollbar-width:none}nav a{flex:none;padding:8px 13px}nav a svg{display:none}#tema{margin:0}header.g{min-height:240px}}
+@media(max-width:620px){.week{grid-template-columns:1fr}.day{min-height:0}#tema span{display:none}header{min-height:236px;background:var(--ceu1);padding-top:18px}header>svg{top:auto;height:84px}header.g{min-height:318px}header.g>svg{height:160px}#porta>svg{height:190px}.top{align-content:flex-start}}
 @media(max-width:760px){.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px;border:0;padding:3px 0;align-items:center}.stack td::before{content:attr(data-l);color:var(--mut);font-size:14px}.stack td>*{justify-self:start}}
 @media(max-width:560px){fieldset,dl{grid-template-columns:1fr}.seg{width:100%}.seg button{flex:1;padding:6px 4px}.hr{grid-template-columns:minmax(0,1fr) auto}.hr .tr{grid-column:1/-1;grid-row:2}.bar h2{flex-basis:100%}}
 .as{font-size:22px;margin:26px 0 4px}section:first-child>.as{margin-top:6px}
@@ -94,6 +96,11 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;marg
 .mat{display:grid;grid-template-columns:128px minmax(0,1fr);gap:16px;align-items:start}.mat b{font-size:17px;line-height:1.3;display:block}.mat p{margin:4px 0;color:var(--mut);font-size:15px}.mat .ob{color:inherit;white-space:pre-line}.mat video{width:100%;border-radius:10px;margin-top:8px;grid-column:1/-1}
 .capa{height:172px;border-radius:4px 10px 10px 4px;padding:13px 10px 10px 18px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;hyphens:auto;font:600 13.5px/1.18 Gabarito,sans-serif;background:linear-gradient(90deg,#0003 0 9px,#fff3 9px 10px,#0000 10px),var(--c);box-shadow:0 8px 18px #1c21483d;overflow:hidden}.capa span{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.capa i{font:500 13px/1 "Instrument Sans",sans-serif}
 .ab{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.ab{margin-top:8px}.bt{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--btn);color:var(--btni);text-decoration:none;font-weight:600}
+#porta{position:relative;min-height:100vh;min-height:100dvh;background:var(--ceu1);overflow:hidden;color:var(--tit)}
+#porta>svg{position:absolute;inset:auto 0 0;width:100%;height:62%}
+#porta>div{position:relative;max-width:620px;padding:max(9vh,28px) max(5vw,20px)}#porta p{font-size:19px;font-weight:500;margin:12px 0 22px}
+#porta h1{font-size:clamp(38px,6vw,64px)}
+#porta button{background:#fff;color:#1c2148;border:0;box-shadow:0 6px 22px #1c21483d;display:inline-flex;gap:12px;align-items:center;min-height:52px;padding:0 22px;margin:0 10px 10px 0;font-size:17px}
 </style></head><body>
 <div id="app"><aside id="lado"><div class="marca"><svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="13" fill="var(--canoa)"/><path fill="#fff" d="M7 19c8 3 20 3 28 0-1 7-5 9-9 9H16c-4 0-8-2-9-9z"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="M9 34c3-2 5-2 8 0s5 2 8 0 5-2 8 0"/></svg><b>Gestão de Estágios</b></div><nav id="nav" aria-label="Áreas"></nav><button id="tema"></button></aside><div>
 <header id="hd"><svg viewBox="0 0 1200 262" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
@@ -116,6 +123,8 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;marg
 </div></div>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden></div>
+<script src="vendor/supabase-2.120.0.js"></script>
+<script src="conexao.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -128,7 +137,7 @@ const psi={k:'psicologo',l:'Psicólogo encarregado',t:'text',req:1,d:RESP,list:1
 // f = campos do formulário; c = colunas da tabela; flt = campo do filtro
 const S={
 estagiarios:{n:'Estagiários',s:'estagiário',a:'Novo',nome:x=>x.nome,flt:'tipo',f:[
- {g:'Dados pessoais'},{k:'nome',l:'Nome completo',t:'text',req:1,w:1},{k:'email',l:'E-mail',t:'email'},{k:'telefone',l:'Telefone',t:'tel'},{k:'endereco',l:'Endereço residencial',t:'text',w:1,h:'Rua, número, bairro e cidade'},
+ {g:'Dados pessoais'},{k:'nome',l:'Nome completo',t:'text',req:1,w:1},{k:'email',l:'E-mail',t:'email',h:'Com o e-mail da conta Google, o estagiário ativo entra no portal de estudos.'},{k:'telefone',l:'Telefone',t:'tel'},{k:'endereco',l:'Endereço residencial',t:'text',w:1,h:'Rua, número, bairro e cidade'},
  {g:'Faculdade'},{k:'faculdade',l:'Faculdade',t:'text'},{k:'semestre',l:'Semestre',t:'sel',o:['1º','2º','3º','4º','5º','6º','7º','8º','9º','10º','11º','12º']},
  {g:'Estágio'},clinica,{k:'tipo',l:'Tipo de estágio',t:'sel',o:TIPO,req:1},{k:'grupo',l:'Grupo de estágio',t:'ref',r:'grupos'},{k:'status',l:'Situação',t:'sel',o:['Ativo','Concluído','Afastado'],d:'Ativo',req:1},{k:'inicio',l:'Início',t:'date'},{k:'fim',l:'Término previsto',t:'date'},{k:'meta',l:'Total de horas exigido',t:'number'},{k:'dias',l:'Dias em que atende',t:'dias',w:1},
  {g:'Contato de urgência'},{k:'urgNome',l:'Nome do contato',t:'text'},{k:'urgTel',l:'Telefone do contato',t:'tel'},{k:'urgPar',l:'Parentesco',t:'text'},
@@ -213,7 +222,7 @@ const COR=['#2b3a9e','#1f6b57','#b03a24','#6a3d94','#1a5c8c','#565b80'];
 function portal(){
  const q=busca.trim().toLowerCase(),r=ordem('estudos',D.estudos).filter(x=>(!assu||(x.assunto||'Outro')===assu)&&(!filtro||x.abordagem===filtro)&&(!q||[x.titulo,x.autor,x.obs,x.assunto,x.abordagem].join(' ').toLowerCase().includes(q)));
  if(!r.length)return `<section class="vazio"><h2>${D.estudos.length?'Nenhum material encontrado':'Os materiais vão aparecer aqui'}</h2><p>${D.estudos.length?'Tente outro assunto ou outra palavra.':'Quando o responsável publicar livros, vídeos e links, eles ficam nesta página.'}</p></section>`;
- return ASS.map(a=>{const l=r.filter(x=>(x.assunto||'Outro')===a);return l.length?`<section><h2 class="as">${a}</h2><div class="est">${l.map(x=>{const f=x.arquivo,ok=f&&/^[\w-]+$/.test(f.id||''),v=ok&&/^video/.test(f.tipo);return `<article class="mat"><div class="capa" style="--c:${COR[ASS.indexOf(a)]}" aria-hidden="true"><span>${esc(x.titulo)}</span><i>${esc(x.formato)}</i></div><div><b>${esc(x.titulo)}</b><p>${esc([x.formato,x.autor,x.abordagem,x.para&&x.para!=='Todos'?x.para:''].filter(Boolean).join(' · '))}</p>${x.obs?`<p class="ob">${esc(x.obs)}</p>`:''}${v?`<video controls preload="metadata" src="/_blob/${f.id}"></video>`:''}<div class="ab">${x.prazo?`<span class="tag">Estudar até ${fd(x.prazo)}</span>`:''}${ok&&!v?`<a class="bt" target="_blank" rel="noopener" href="/_blob/${f.id}">Abrir PDF</a>`:''}${/^https:\/\//.test(x.link||'')?`<a class="bt" target="_blank" rel="noopener" href="${esc(x.link)}">Abrir link</a>`:''}</div></div></article>`}).join('')}</div></section>`:''}).join('');
+ return ASS.map(a=>{const l=r.filter(x=>(x.assunto||'Outro')===a);return l.length?`<section><h2 class="as">${a}</h2><div class="est">${l.map(x=>{const f=x.arquivo,ok=f&&/^[\w-]+$/.test(f.id||''),v=ok&&/^video/.test(f.tipo);return `<article class="mat"><div class="capa" style="--c:${COR[ASS.indexOf(a)]}" aria-hidden="true"><span>${esc(x.titulo)}</span><i>${esc(x.formato)}</i></div><div><b>${esc(x.titulo)}</b><p>${esc([x.formato,x.autor,x.abordagem,x.para&&x.para!=='Todos'?x.para:''].filter(Boolean).join(' · '))}</p>${x.obs?`<p class="ob">${esc(x.obs)}</p>`:''}${v?`<video controls preload="metadata" data-arq="${f.id}"></video>`:''}<div class="ab">${x.prazo?`<span class="tag">Estudar até ${fd(x.prazo)}</span>`:''}${ok&&!v?`<a class="bt" target="_blank" rel="noopener" href="#" data-arq="${f.id}">Abrir PDF</a>`:''}${/^https:\/\//.test(x.link||'')?`<a class="bt" target="_blank" rel="noopener" href="${esc(x.link)}">Abrir link</a>`:''}</div></div></article>`}).join('')}</div></section>`:''}).join('');
 }
 function pinta(){
  const v=$('v');
@@ -316,17 +325,15 @@ function inicia(st){
  try{clin=CL.includes(localStorage.clin)?localStorage.clin:''}catch(_){}
  if(st?.demo){demo=true;D=st.mem||exemplo()}if(st){sem=st.sem||0;clin=st.clin??clin}
  rota();if(st?.ed)abre(st.ed.c,st.ed.id,st.ed.v);
- const nao='O site guarda tudo na sua conta. Entre numa conta do Claude com acesso a ele e abra o link de novo.';
- if(!window.claude?.use){erro=nao;pinta();return}
- claude.use('downloads').then(d=>{dl=d;if(d&&$('csv'))$('csv').hidden=false}).catch(()=>{});
- claude.use('assets').then(a=>{ass=a}).catch(()=>{});
+ const nao='Não foi possível falar com o banco de dados. Verifique a internet e abra o site de novo.';
+ conexao.use('downloads').then(d=>{dl=d;if(d&&$('csv'))$('csv').hidden=false}).catch(()=>{});
+ conexao.use('assets').then(a=>{ass=a}).catch(()=>{});
  const t=setTimeout(()=>{if(pronto.size<alvo().length){erro='Os dados estão demorando para responder. Verifique a internet; a página continua tentando.';pinta()}},12000);
- Promise.all([claude.use('db'),claude.use('user').then(async u=>{if(u&&await u.canEdit()===false){adm=false;tudo()}}).catch(()=>{})]).then(([x])=>{db=x;if(!x){clearTimeout(t);erro=nao;pinta();return}
+ Promise.all([conexao.use('db'),conexao.use('user').then(async u=>{if(u&&await u.canEdit()===false){adm=false;tudo()}}).catch(()=>{})]).then(([x])=>{db=x;if(!x){clearTimeout(t);erro=nao;pinta();return}
   x.doc('config/envio').onSnapshot(s=>{const u=s.exists?String(s.data().url||''):'';if(u!==envio){envio=u;if(port())ferr()}},()=>{});
   for(const c of alvo())x.collection(c).onSnapshot(s=>{real[c]=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache)pronto.add(c);if(pronto.size===alvo().length){clearTimeout(t);erro=''}if(!demo)pinta()},()=>{clearTimeout(t);erro='A conexão com os dados foi interrompida. Feche e abra a página de novo.';pronto.delete(c);if(!demo)pinta()});
  }).catch(()=>{clearTimeout(t);erro=nao;pinta()});
 }
-window.claude?.hot?.snapshot?.(()=>({demo,mem:demo?D:null,sem,clin,ed:ed&&$('form')?{c:ed.c,id:ed.id,v:le()}:null}));
-window.claude?.hot?.ready?window.claude.hot.ready(inicia):inicia(window.claude?.hot?.data);
+pintaTema();entrada.then(()=>inicia());
 }
 </script></body></html>
