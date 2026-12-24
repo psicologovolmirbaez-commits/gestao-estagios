@@ -7,6 +7,11 @@ create table privado.administradores (email text primary key check (email = lowe
 alter table privado.administradores enable row level security;
 -- Inclua o administrador à mão: insert into privado.administradores values ('email@gmail.com');
 
+-- Chaves de funcionamento. Enquanto 'portal_estagiarios' estiver desligada, só o administrador entra.
+create table privado.ajustes (chave text primary key, ligado boolean not null);
+alter table privado.ajustes enable row level security;
+insert into privado.ajustes values ('portal_estagiarios', false);
+
 create table public.registros (
   colecao text not null check (colecao in ('estagiarios','grupos','horas','pacientes','atendimentos','reunioes','estudos','config')),
   id text not null check (id ~ '^[A-Za-z0-9_-]{1,80}$'),
@@ -27,7 +32,8 @@ create function privado.eh_adm() returns boolean language sql stable security de
   select exists (select 1 from privado.administradores a where a.email = privado.email_google())
 $$;
 create function privado.eh_estagiario() returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.registros r where r.colecao = 'estagiarios'
+  select exists (select 1 from privado.ajustes where chave = 'portal_estagiarios' and ligado)
+    and exists (select 1 from public.registros r where r.colecao = 'estagiarios'
     and lower(trim(r.dados->>'email')) = privado.email_google() and r.dados->>'status' = 'Ativo')
 $$;
 revoke all on all functions in schema privado from public, anon;
@@ -51,3 +57,31 @@ create policy "materiais leitura" on storage.objects for select to authenticated
   using (bucket_id = 'materiais' and ((select privado.eh_adm()) or (select privado.eh_estagiario())));
 create policy "materiais inclusao" on storage.objects for insert to authenticated with check (bucket_id = 'materiais' and (select privado.eh_adm()));
 create policy "materiais exclusao" on storage.objects for delete to authenticated using (bucket_id = 'materiais' and (select privado.eh_adm()));
+
+-- Cadastro de contas: o login recusa criar usuário para quem não está autorizado.
+-- Ligado em Authentication > Hooks > Before User Created.
+create function privado.antes_de_criar_usuario(event jsonb) returns jsonb
+  language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_email text := lower(trim(event->'user'->>'email'));
+begin
+  if event->'user'->'app_metadata'->>'provider' = 'google' and (
+    exists (select 1 from privado.administradores a where a.email = v_email)
+    or (exists (select 1 from privado.ajustes where chave = 'portal_estagiarios' and ligado)
+      and exists (select 1 from public.registros r where r.colecao = 'estagiarios'
+        and lower(trim(r.dados->>'email')) = v_email and r.dados->>'status' = 'Ativo'))
+  ) then
+    return '{}'::jsonb;
+  end if;
+  return jsonb_build_object('error', jsonb_build_object('http_code', 403, 'message', 'Conta sem acesso.'));
+end
+$$;
+revoke all on function privado.antes_de_criar_usuario(jsonb) from public, anon, authenticated;
+grant usage on schema privado to supabase_auth_admin;
+grant execute on function privado.antes_de_criar_usuario(jsonb) to supabase_auth_admin;
+
+-- Objetos novos nascem fechados: cada acesso precisa ser liberado de propósito.
+alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated;
+alter default privileges for role postgres revoke execute on functions from public;

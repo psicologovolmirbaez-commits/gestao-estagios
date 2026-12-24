@@ -1,0 +1,15 @@
+# Segredos e variáveis de ambiente
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+client_secret*.json
+supabase/.temp/
+supabase/.branches/
+
+# Dados pessoais exportados
+*.csv
+*.xlsx
+*.dump
+*.backup

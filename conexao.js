@@ -1,3 +1,4 @@
+if (window.top !== window.self) throw new Error('Este site não abre dentro de outra página.');
 // Login com Google e acesso aos dados no Supabase.
 // A chave abaixo é pública por natureza: quem protege os dados são as regras em supabase/estrutura.sql.
 (() => {
@@ -38,16 +39,16 @@
     if (error) telaEntrar('Não foi possível abrir o login do Google. Tente de novo.');
   };
   const sair = async () => { await sb.auth.signOut({ scope: 'local' }); location.replace(location.pathname); };
-  const telaEntrar = msg => porta('Gestão de Estágios', msg || 'Entre com a conta Google cadastrada pelo psicólogo responsável.', [['Entrar com Google', entrar, true]]);
+  const telaEntrar = msg => porta('Gestão de Estágios', msg || 'Entre com a conta Google autorizada.', [['Entrar com Google', entrar, true]]);
 
   async function comecar() {
     const falhou = new URLSearchParams(location.search).has('error');
     const { data: { session } } = await sb.auth.getSession();
     if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
-    if (!session) return telaEntrar(falhou && 'O login não foi concluído. Tente de novo.');
+    if (!session) return telaEntrar(falhou && 'O login não foi concluído. Confira se escolheu a conta autorizada e tente de novo.');
     const { data, error } = await sb.rpc('meu_papel');
     if (error) return porta('Sem conexão', 'Não foi possível conferir seu acesso. Verifique a internet.', [['Tentar de novo', () => location.reload()], ['Sair', sair]]);
-    if (!data) return porta('Acesso não liberado', 'A conta ' + session.user.email + ' não está na lista. Peça ao psicólogo responsável para cadastrar este e-mail na sua ficha.', [['Usar outra conta', sair]]);
+    if (!data) return porta('Acesso não liberado', 'A conta ' + session.user.email + ' não tem acesso a este sistema.', [['Usar outra conta', sair]]);
     papel = data;
     document.getElementById('porta')?.remove();
     document.getElementById('app').hidden = false;

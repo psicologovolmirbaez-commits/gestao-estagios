@@ -2,12 +2,12 @@
 
 Site para gerir estágios de psicologia em duas clínicas (Cachoeirinha e Canoas), com portal de estudos para os estagiários.
 
-- `index.html` é o site; `conexao.js` faz o login com Google e fala com o banco.
+- `index.html` e `app.js` são o site; `inicio.js` aplica o tema; `conexao.js` faz o login com Google e fala com o banco.
 - Os cadastros ficam no Supabase, não neste repositório. As regras de acesso estão em `supabase/estrutura.sql`.
-- O administrador vê tudo. Estagiário com ficha ativa e e-mail do Google cadastrado vê apenas o portal de estudos. Outras contas não veem nada.
+- Só o administrador entra. A entrada de estagiários no portal de estudos está desligada; liga em `privado.ajustes`, chave `portal_estagiarios`.
 - O repositório é público para o GitHub Pages funcionar.
 
-**Nunca envie para cá planilhas, nomes ou documentos de pacientes e estagiários.**
+**Nunca envie para cá senhas, chaves secretas (`sb_secret_…`, segredo do cliente Google), arquivos `.env`, planilhas, nomes ou documentos de pacientes e estagiários.**
 
 ## Envio de trabalhos para o Google Drive
 
