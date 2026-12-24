@@ -117,7 +117,7 @@ estudos:{n:'Estudos',s:'material de estudo',a:'Novo',nome:x=>x.titulo,flt:'abord
 const COLS=Object.keys(S),SUG=[['Terapia Cognitivo-Comportamental: Teoria e Prática','Judith S. Beck','TCC'],['Prevenção de Recaída','G. Alan Marlatt e Dennis M. Donovan','Prevenção de recaída'],['Entrevista Motivacional','William R. Miller e Stephen Rollnick','Entrevista motivacional'],['Terapia Familiar: Conceitos e Métodos','Michael P. Nichols','Sistêmica'],['Famílias: Funcionamento e Tratamento','Salvador Minuchin','Sistêmica']];
 const sugA=a=>a==='TCC'?ASS[1]:a==='Sistêmica'?ASS[2]:ASS[0];
 const vazio=()=>Object.fromEntries(COLS.map(c=>[c,[]]));
-let adm=true,prev=false,ass=null,assu='',real=vazio(),D=real,demo=false,db=null,dl=null,pronto=new Set,erro='',clin='',view='semana',sem=0,busca='',filtro='',per='',ed=null,ver=null,tt;
+let adm=true,prev=false,ass=null,assu='',real=vazio(),D=real,demo=false,db=null,dl=null,pronto=new Set,erro='',clin='',view='semana',sem=0,busca='',filtro='',per='',ed=null,ver=null,envio='',tt;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dt=s=>{const[a,m,d]=String(s).split('-').map(Number);return new Date(a,m-1,d)};
 const fd=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.split('-').reverse().join('/'):'';
@@ -132,6 +132,7 @@ const cab=(c,col)=>Array.isArray(col)?col[0]:({nome:'Nome',titulo:'Título',psic
 const tag=v=>`<span class="tag ${CL.includes(v)?v:''}">${esc(v)}</span>`;
 const ordem=(c,a)=>[...a].sort((x,y)=>['atendimentos','horas','reunioes'].includes(c)?((y.data||'')+(y.hora||'')).localeCompare((x.data||'')+(x.hora||'')):S[c].nome(x).localeCompare(S[c].nome(y),'pt-BR'));
 const bloq=()=>!demo&&(!db||pronto.size<alvo().length);
+const LINK=/^https:\/\/script\.google\.com\/(a\/)?macros\/[\w.\/-]+\/exec$/;
 const alvo=()=>adm?COLS:['estudos'],port=()=>!adm||prev;
 const segunda=n=>{const d=new Date;d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7+n*7);return d};
 
@@ -142,10 +143,10 @@ function topo(){
  $('faixa').hidden=!demo;$('faixat').textContent='Você está vendo dados fictícios de exemplo. Nada do que mudar aqui fica salvo.';
 }
 function ferr(){
- if(port()){$('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar livro, vídeo ou tema" aria-label="Buscar material" value="${esc(busca)}"><select id="assu" aria-label="Assunto"><option value="">Todos os assuntos</option>${ASS.map(o=>`<option ${o===assu?'selected':''}>${o}</option>`).join('')}</select><select id="filtro" aria-label="Abordagem"><option value="">Todas as abordagens</option>${ABORD.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select></div>`;return}
+ if(port()){$('ferr').innerHTML=`${LINK.test(envio)?`<div class="bar"><h2>Materiais</h2><a class="bt" target="_blank" rel="noopener" href="${esc(envio)}">Enviar trabalho</a></div>`:''}<div class="filt"><input id="busca" type="search" placeholder="Buscar livro, vídeo ou tema" aria-label="Buscar material" value="${esc(busca)}"><select id="assu" aria-label="Assunto"><option value="">Todos os assuntos</option>${ASS.map(o=>`<option ${o===assu?'selected':''}>${o}</option>`).join('')}</select><select id="filtro" aria-label="Abordagem"><option value="">Todas as abordagens</option>${ABORD.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select></div>`;return}
  if(view==='semana'){$('ferr').innerHTML='';return}
  const s=S[view],f=s.f.find(f=>f.k===s.flt);
- $('ferr').innerHTML=`<div class="bar"><h2>${s.n}</h2>${view==='estudos'?'<button id="pv">Ver como estagiário</button>':''}<button id="csv" ${dl?'':'hidden'}>Baixar planilha</button><button class="pri" data-novo="${view}">${s.a} ${s.s}</button></div><div class="filt"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar em ${s.n}" value="${esc(busca)}"><select id="filtro" aria-label="${f.l}"><option value="">${f.l}: todos</option>${f.o.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select>${s.f.some(f=>f.k==='data')?`<select id="per" aria-label="Período">${[['','Todas as datas'],['s','Esta semana'],['m','Este mês']].map(([v,l])=>`<option value="${v}" ${v===per?'selected':''}>${l}</option>`).join('')}</select>`:''}</div>`;
+ $('ferr').innerHTML=`<div class="bar"><h2>${s.n}</h2>${view==='estudos'?'<button id="pv">Ver como estagiário</button><button id="lk">Link de envio</button>':''}<button id="csv" ${dl?'':'hidden'}>Baixar planilha</button><button class="pri" data-novo="${view}">${s.a} ${s.s}</button></div><div class="filt"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar em ${s.n}" value="${esc(busca)}"><select id="filtro" aria-label="${f.l}"><option value="">${f.l}: todos</option>${f.o.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select>${s.f.some(f=>f.k==='data')?`<select id="per" aria-label="Período">${[['','Todas as datas'],['s','Esta semana'],['m','Este mês']].map(([v,l])=>`<option value="${v}" ${v===per?'selected':''}>${l}</option>`).join('')}</select>`:''}</div>`;
 }
 function linhas(){
  const s=S[view],q=busca.trim().toLowerCase(),m=iso(new Date).slice(0,7),a=iso(segunda(0)),z=iso(segunda(1));
@@ -210,6 +211,15 @@ function abre(c,id,vals){
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
 function le(){const o={};for(const f of S[ed.c].f){if(!f.k)continue;if(f.t==='file')continue;const e=$('c_'+f.k);if(!e)continue;o[f.k]=f.t==='dias'||f.t==='multi'?[...e.querySelectorAll(':checked')].map(i=>i.value):f.t==='number'?(e.value===''?'':+e.value):e.value.trim()}return o}
+function linkEnvio(){
+ ed=ver=null;$('dlg').innerHTML=`<form id="flk" autocomplete="off"><h2 id="dt">Link de envio de trabalhos</h2><p>Cole o endereço do app da Web criado no Google Script. Os estagiários verão o botão “Enviar trabalho” no portal. Deixe vazio para esconder o botão.</p><label class="f w">Endereço<input id="c_envio" type="url" value="${esc(envio)}" placeholder="https://script.google.com/macros/s/…/exec"></label><p class="err" id="ferro" role="alert" hidden></p><div class="act" style="margin-top:20px"><button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">Salvar</button></div></form>`;$('dlg').showModal();
+}
+async function salvaLink(){
+ const v=$('c_envio').value.trim(),F=m=>{$('ferro').textContent=m;$('ferro').hidden=false;$('ok').disabled=false};$('ok').disabled=true;
+ if(v&&!LINK.test(v))return F('O endereço precisa começar com https://script.google.com/macros/ e terminar com /exec.');
+ if(demo)return F('Saia do exemplo para salvar o link.');if(bloq())return F(FALHA);
+ try{await db.doc('config/envio').set({url:v});envio=v;fecha();toast('Link salvo.')}catch(_){F(FALHA)}
+}
 function ficha(c,id){
  const x=D[c].find(y=>y.id===id);if(!x)return;ver={c,id};ed=null;const s=S[c];let m='';
  const lst=(t,cc,r)=>`<h3>${t}</h3>${r.length?r.slice(0,30).map(y=>`<div><button class="link" data-ver="${cc}" data-id="${esc(y.id)}">${esc(S[cc].nome(y))}</button>${cc==='atendimentos'?' '+tag(y.situacao):''}</div>`).join(''):'<p class="none">Nada registrado ainda.</p>'}`;
@@ -221,7 +231,7 @@ function ficha(c,id){
 }
 const fecha=()=>{ed=ver=null;$('dlg').close()};
 $('dlg').addEventListener('close',()=>{ed=ver=null});
-$('dlg').addEventListener('submit',async e=>{e.preventDefault();if(!ed)return;const b=$('ok'),{c,id,base}=ed;b.disabled=true;b.textContent='Salvando…';
+$('dlg').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='flk')return salvaLink();if(!ed)return;const b=$('ok'),{c,id,base}=ed;b.disabled=true;b.textContent='Salvando…';
  let sobe=null;try{const novo={...base,...le()},a=$('c_arquivo')?.files[0],velho=base.arquivo?.id;if(a){if(!/^(application\/pdf|video\/(mp4|webm))$/.test(a.type))throw{m:'Escolha um arquivo em PDF, MP4 ou WebM.'};if(a.size>32*1048576)throw{m:'O arquivo passa de 32 MB. Use um link para ele.'};b.textContent='Enviando arquivo…';try{sobe=await ass.upload(a)}catch(_){throw{m:'Não foi possível enviar o arquivo. Tente de novo ou use um link.'}}novo.arquivo={id:sobe.id,nome:a.name,tipo:a.type}}else if($('c_tira')?.checked)delete novo.arquivo;
  await salva(c,id||'i'+crypto.randomUUID(),novo);if(velho&&velho!==novo.arquivo?.id&&!demo)ass?.delete(velho).catch(()=>{});fecha();toast('Salvo.')}
  catch(x){if(sobe)ass.delete(sobe.id).catch(()=>{});if($('ferro')){$('ferro').textContent=x?.m||FALHA;$('ferro').hidden=false;b.disabled=false;b.textContent='Salvar'}}});
@@ -236,6 +246,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.sem){sem=d.sem==='0'?0:sem+ +d.sem;pinta()}
  else if(d.demo){demo=true;D=exemplo();tudo()}
  else if(b.id==='pv'||b.id==='vp'){prev=b.id==='pv';busca=filtro=assu='';tudo()}
+ else if(b.id==='lk')linkEnvio();
  else if(b.id==='sair'){demo=false;D=real;tudo()}
  else if(d.sug){b.disabled=true;try{for(const[titulo,autor,abordagem]of SUG)await salva('estudos','i'+crypto.randomUUID(),{titulo,autor,abordagem,assunto:sugA(abordagem),formato:'Livro',para:'Todos',prazo:'',link:'',feito:[],obs:''});toast('Sugestões adicionadas.')}catch(_){toast(FALHA)}}
  else if(b.id==='exc'){if(!d.ok){d.ok=1;b.textContent='Confirmar exclusão';return}const{c,id,base}=ed;try{await apaga(c,id);fecha();const q=!demo&&base.arquivo?.id;if(q)ass?.delete(q).catch(()=>{});toast('Excluído.',q?null:()=>salva(c,id,base).catch(()=>toast(FALHA)))}catch(_){toast(FALHA)}}
@@ -267,6 +278,7 @@ function inicia(st){
  claude.use('assets').then(a=>{ass=a}).catch(()=>{});
  const t=setTimeout(()=>{if(pronto.size<alvo().length){erro='Os dados estão demorando para responder. Verifique a internet; a página continua tentando.';pinta()}},12000);
  Promise.all([claude.use('db'),claude.use('user').then(async u=>{if(u&&await u.canEdit()===false){adm=false;tudo()}}).catch(()=>{})]).then(([x])=>{db=x;if(!x){clearTimeout(t);erro=nao;pinta();return}
+  x.doc('config/envio').onSnapshot(s=>{const u=s.exists?String(s.data().url||''):'';if(u!==envio){envio=u;if(port())ferr()}},()=>{});
   for(const c of alvo())x.collection(c).onSnapshot(s=>{real[c]=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache)pronto.add(c);if(pronto.size===alvo().length){clearTimeout(t);erro=''}if(!demo)pinta()},()=>{clearTimeout(t);erro='A conexão com os dados foi interrompida. Feche e abra a página de novo.';pronto.delete(c);if(!demo)pinta()});
  }).catch(()=>{clearTimeout(t);erro=nao;pinta()});
 }
