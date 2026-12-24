@@ -10,9 +10,9 @@ const psi={k:'psicologo',l:'Psicólogo encarregado',t:'text',req:1,d:RESP,list:1
 // f = campos do formulário; c = colunas da tabela; flt = campo do filtro
 const S={
 estagiarios:{n:'Estagiários',s:'estagiário',a:'Novo',nome:x=>x.nome,flt:'tipo',f:[
- {g:'Dados pessoais'},{k:'nome',l:'Nome completo',t:'text',req:1,w:1},{k:'email',l:'E-mail',t:'email',h:'Com o e-mail da conta Google, o estagiário ativo entra no portal de estudos.'},{k:'telefone',l:'Telefone',t:'tel'},{k:'endereco',l:'Endereço residencial',t:'text',w:1,h:'Rua, número, bairro e cidade'},
+ {g:'Dados pessoais'},{k:'nome',l:'Nome completo',t:'text',req:1,w:1},{k:'email',l:'E-mail',t:'email',h:'Com o e-mail da conta Google, o estagiário ativo entra no sistema.'},{k:'telefone',l:'Telefone',t:'tel'},{k:'endereco',l:'Endereço residencial',t:'text',w:1,h:'Rua, número, bairro e cidade'},
  {g:'Faculdade'},{k:'faculdade',l:'Faculdade',t:'text'},{k:'semestre',l:'Semestre',t:'sel',o:['1º','2º','3º','4º','5º','6º','7º','8º','9º','10º','11º','12º']},
- {g:'Estágio'},clinica,{k:'tipo',l:'Tipo de estágio',t:'sel',o:TIPO,req:1},{k:'grupo',l:'Grupo de estágio',t:'ref',r:'grupos'},{k:'status',l:'Situação',t:'sel',o:['Ativo','Concluído','Afastado'],d:'Ativo',req:1},{k:'inicio',l:'Início',t:'date'},{k:'fim',l:'Término previsto',t:'date'},{k:'meta',l:'Total de horas exigido',t:'number'},{k:'dias',l:'Dias em que atende',t:'dias',w:1},
+ {g:'Estágio'},clinica,{k:'tipo',l:'Tipo de estágio',t:'sel',o:TIPO,req:1},{k:'grupo',l:'Grupo de estágio',t:'ref',r:'grupos'},{k:'status',l:'Situação',t:'sel',o:['Ativo','Aguardando autorização','Concluído','Afastado'],d:'Ativo',req:1},{k:'inicio',l:'Início',t:'date'},{k:'fim',l:'Término previsto',t:'date'},{k:'meta',l:'Total de horas exigido',t:'number'},{k:'dias',l:'Dias em que atende',t:'dias',w:1},
  {g:'Contato de urgência'},{k:'urgNome',l:'Nome do contato',t:'text'},{k:'urgTel',l:'Telefone do contato',t:'tel'},{k:'urgPar',l:'Parentesco',t:'text'},
  {g:'Anotações'},{k:'obs',l:'Observações',t:'area',w:1}],
  c:['nome','clinica','tipo','grupo','dias',['Horas',x=>fh(horas(x.id))+(x.meta?' de '+fh(+x.meta):'')],'status']},
@@ -31,8 +31,9 @@ estudos:{n:'Estudos',s:'material de estudo',a:'Novo',nome:x=>x.titulo,flt:'abord
 };
 const COLS=Object.keys(S),SUG=[['Terapia Cognitivo-Comportamental: Teoria e Prática','Judith S. Beck','TCC'],['Prevenção de Recaída','G. Alan Marlatt e Dennis M. Donovan','Prevenção de recaída'],['Entrevista Motivacional','William R. Miller e Stephen Rollnick','Entrevista motivacional'],['Terapia Familiar: Conceitos e Métodos','Michael P. Nichols','Sistêmica'],['Famílias: Funcionamento e Tratamento','Salvador Minuchin','Sistêmica']];
 const sugA=a=>a==='TCC'?ASS[1]:a==='Sistêmica'?ASS[2]:ASS[0];
+const EXT={relatorios:['Relatórios recebidos','Avaliação dos relatórios enviados pelos estagiários'],convites:['Convites','Entrada dos estagiários e política de uso'],historico:['Histórico','Quem mudou cada cadastro e cópia de segurança dos dados'],meus:['Meus relatórios','Envio, situação, notas e comentários']};
 const vazio=()=>Object.fromEntries(COLS.map(c=>[c,[]]));
-let adm=true,prev=false,ass=null,assu='',real=vazio(),D=real,demo=false,db=null,dl=null,pronto=new Set,erro='',clin='',view='semana',sem=0,busca='',filtro='',per='',ed=null,ver=null,envio='',tt;
+let adm=true,prev=false,ass=null,assu='',real=vazio(),D=real,demo=false,db=null,dl=null,pronto=new Set,erro='',clin='',view='semana',sem=0,busca='',filtro='',per='',ed=null,ver=null,tt;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dt=s=>{const[a,m,d]=String(s).split('-').map(Number);return new Date(a,m-1,d)};
 const fd=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.split('-').reverse().join('/'):'';
@@ -47,28 +48,27 @@ const cab=(c,col)=>Array.isArray(col)?col[0]:({nome:'Nome',titulo:'Título',psic
 const tag=v=>`<span class="tag ${CL.includes(v)?v:''}">${esc(v)}</span>`;
 const ordem=(c,a)=>[...a].sort((x,y)=>['atendimentos','horas','reunioes'].includes(c)?((y.data||'')+(y.hora||'')).localeCompare((x.data||'')+(x.hora||'')):S[c].nome(x).localeCompare(S[c].nome(y),'pt-BR'));
 const bloq=()=>!demo&&(!db||pronto.size<alvo().length);
-const LINK=/^https:\/\/script\.google\.com\/(a\/)?macros\/[\w.\/-]+\/exec$/;
-const alvo=()=>adm?COLS:['estudos'],port=()=>!adm||prev;
+const alvo=()=>adm?COLS:['estudos'],port=()=>(!adm&&view!=='meus')||prev;
 const segunda=n=>{const d=new Date;d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7+n*7);return d};
 
-const IC={historico:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v4l3 2',semana:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',estagiarios:'M12 4l9 4-9 4-9-4zM7 10.5v5c3 2 7 2 10 0v-5M21 8v6',grupos:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 19c0-4 12-4 12 0M16 11a2.5 2.5 0 1 0 0-5M17 14c3 0 4 2 4 5',horas:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2',pacientes:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20c0-6 16-6 16 0',atendimentos:'M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5',reunioes:'M7 4h10v16H7zM10 8h4M10 12h4M10 16h2',estudos:'M4 5c4-1 6 0 8 2 2-2 4-3 8-2v13c-4-1-6 0-8 2-2-2-4-3-8-2zM12 7v13'};
+const IC={relatorios:'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4',meus:'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4',convites:'M3 6h18v12H3zM3 7l9 7 9-7',historico:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v4l3 2',semana:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',estagiarios:'M12 4l9 4-9 4-9-4zM7 10.5v5c3 2 7 2 10 0v-5M21 8v6',grupos:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 19c0-4 12-4 12 0M16 11a2.5 2.5 0 1 0 0-5M17 14c3 0 4 2 4 5',horas:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2',pacientes:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20c0-6 16-6 16 0',atendimentos:'M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5',reunioes:'M7 4h10v16H7zM10 8h4M10 12h4M10 16h2',estudos:'M4 5c4-1 6 0 8 2 2-2 4-3 8-2v13c-4-1-6 0-8 2-2-2-4-3-8-2zM12 7v13'};
 const ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const SUB={estagiarios:'Fichas, faculdade, estágio e contato de urgência',grupos:'Dias, horários e quem participa',horas:'Quanto cada estagiário já cumpriu',pacientes:'Quem acompanha cada paciente',atendimentos:'Agenda, situação e encarregados',reunioes:'Encontros semanais e mensais de cada clínica',estudos:'Livros, vídeos e links para a turma'};
 function pintaTema(){const e=document.documentElement.dataset.tema==='escuro';$('tema').innerHTML=ico(e?'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1':'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z')+`<span>${e?'Tema claro':'Tema escuro'}</span>`;$('tema').setAttribute('aria-label',e?'Usar tema claro':'Usar tema escuro')}
 function topo(){
  const P=port(),h=new Date().getHours(),sm=view==='semana'&&!P;$('hd').className=sm||P?'g':'';
- $('ti').textContent=P?'Portal de Estudos':sm?(h<5||h>17?'Boa noite':h<12?'Bom dia':'Boa tarde')+', Volmir':view==='historico'?'Histórico':S[view].n;
- $('sub').textContent=view==='historico'&&!P?'Quem mudou cada cadastro e cópia de segurança dos dados':P?'Livros, vídeos e links escolhidos por Volmir Baez':sm?'Clínicas de Cachoeirinha e Canoas':SUB[view];
- $('clin').hidden=P||view==='estudos'||view==='historico';$('nav').hidden=P;$('vp').hidden=!prev;
+ $('ti').textContent=P?'Portal de Estudos':sm?(h<5||h>17?'Boa noite':h<12?'Bom dia':'Boa tarde')+', Volmir':EXT[view]?EXT[view][0]:S[view].n;
+ $('sub').textContent=EXT[view]&&!P?EXT[view][1]:P?'Livros, vídeos e links escolhidos por Volmir Baez':sm?'Clínicas de Cachoeirinha e Canoas':SUB[view];
+ $('clin').hidden=P||['estudos','convites','historico','meus'].includes(view);$('nav').hidden=prev;$('vp').hidden=!prev;
  $('clin').innerHTML=['',...CL].map(c=>`<button data-clin="${c}" aria-pressed="${c===clin}">${c||'As duas'}</button>`).join('');
- $('nav').innerHTML=[['semana','Semana'],...COLS.map(c=>[c,S[c].n]),['historico','Histórico']].map(([k,n])=>`<a href="#${k}" ${k===view?'aria-current="page"':''}>${ico(IC[k])}${n}</a>`).join('');
+ $('nav').innerHTML=(adm?[['semana','Semana'],...COLS.map(c=>[c,S[c].n]),['relatorios','Relatórios'],['convites','Convites'],['historico','Histórico']]:[['meus','Meus relatórios'],['estudos','Estudos']]).map(([k,n])=>`<a href="#${k}" ${k===view?'aria-current="page"':''}>${ico(IC[k])}${n}</a>`).join('');
  $('faixa').hidden=!demo;$('faixat').textContent='Você está vendo dados fictícios de exemplo. Nada do que mudar aqui fica salvo.';
 }
 function ferr(){
- if(port()){$('ferr').innerHTML=`${LINK.test(envio)?`<div class="bar"><h2>Materiais</h2><a class="bt" target="_blank" rel="noopener" href="${esc(envio)}">Enviar trabalho</a></div>`:''}<div class="filt"><input id="busca" type="search" placeholder="Buscar livro, vídeo ou tema" aria-label="Buscar material" value="${esc(busca)}"><select id="assu" aria-label="Assunto"><option value="">Todos os assuntos</option>${ASS.map(o=>`<option ${o===assu?'selected':''}>${o}</option>`).join('')}</select><select id="filtro" aria-label="Abordagem"><option value="">Todas as abordagens</option>${ABORD.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select></div>`;return}
- if(view==='semana'||view==='historico'){$('ferr').innerHTML='';return}
+ if(port()){$('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar livro, vídeo ou tema" aria-label="Buscar material" value="${esc(busca)}"><select id="assu" aria-label="Assunto"><option value="">Todos os assuntos</option>${ASS.map(o=>`<option ${o===assu?'selected':''}>${o}</option>`).join('')}</select><select id="filtro" aria-label="Abordagem"><option value="">Todas as abordagens</option>${ABORD.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select></div>`;return}
+ if(view==='semana'||EXT[view]){$('ferr').innerHTML=!demo&&E2.ferr[view]?.()||'';return}
  const s=S[view],f=s.f.find(f=>f.k===s.flt);
- $('ferr').innerHTML=`<div class="bar"><span class="esp"></span>${view==='estudos'?'<button id="pv">Ver como estagiário</button><button id="lk">Link de envio</button>':''}<button id="csv" ${dl?'':'hidden'}>Baixar planilha</button><button class="pri" data-novo="${view}">${s.a} ${s.s}</button></div><div class="filt"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar em ${s.n}" value="${esc(busca)}"><select id="filtro" aria-label="${f.l}"><option value="">${f.l}: todos</option>${f.o.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select>${s.f.some(f=>f.k==='data')?`<select id="per" aria-label="Período">${[['','Todas as datas'],['s','Esta semana'],['m','Este mês']].map(([v,l])=>`<option value="${v}" ${v===per?'selected':''}>${l}</option>`).join('')}</select>`:''}</div>`;
+ $('ferr').innerHTML=`<div class="bar"><span class="esp"></span>${view==='estudos'?'<button id="pv">Ver como estagiário</button>':''}<button id="csv" ${dl?'':'hidden'}>Baixar planilha</button><button class="pri" data-novo="${view}">${s.a} ${s.s}</button></div><div class="filt"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar em ${s.n}" value="${esc(busca)}"><select id="filtro" aria-label="${f.l}"><option value="">${f.l}: todos</option>${f.o.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select>${s.f.some(f=>f.k==='data')?`<select id="per" aria-label="Período">${[['','Todas as datas'],['s','Esta semana'],['m','Este mês']].map(([v,l])=>`<option value="${v}" ${v===per?'selected':''}>${l}</option>`).join('')}</select>`:''}</div>`;
 }
 function linhas(){
  const s=S[view],q=busca.trim().toLowerCase(),m=iso(new Date).slice(0,7),a=iso(segunda(0)),z=iso(segunda(1));
@@ -104,12 +104,14 @@ function pinta(){
  if(port()){v.innerHTML=portal();return}
  if(view==='semana'){v.innerHTML=semana();return}
  if(view==='historico'){v.innerHTML=historico();return}
+ if(EXT[view]){v.innerHTML=demo?'<p>Esta área só funciona com os dados reais. Saia do exemplo para usar.</p>':E2.telas[view]();return}
  const r=linhas(),s=S[view];let h='';
  if(view==='horas'){const e=ordem('estagiarios',da('estagiarios')).filter(e=>e.status==='Ativo');if(e.length)h=`<h3 style="margin-top:0">Total por estagiário</h3>${e.map(e=>{const t=horas(e.id),m=+e.meta||0;return `<div class="hr"><button class="link" data-ver="estagiarios" data-id="${esc(e.id)}">${esc(e.nome)}</button>${m?`<div class="tr"><i style="width:${Math.min(100,t/m*100)}%"></i></div>`:'<div class="none">Sem total exigido na ficha</div>'}<span>${fh(t)}${m?' de '+fh(m):''}</span></div>`}).join('')}<h3>Registros</h3>`}
  if(view==='estudos'&&!D.estudos.length)h=`<section class="vazio"><h2>Monte a biblioteca do estágio</h2><p>Adicione livros e temas, ou comece com ${SUG.length} obras conhecidas de TCC, sistêmica, entrevista motivacional e prevenção de recaída. Você pode editar ou excluir cada uma.</p><div><button class="pri" data-sug="1">Adicionar as ${SUG.length} sugestões</button></div></section>`;
  else h+=r.length?tabela(view,r):`<p>${da(view).length?'Nenhum resultado para esta busca.':'Nada cadastrado aqui ainda. Use o botão “'+s.a+' '+s.s+'”.'}</p>`;
  v.innerHTML=h;
 }
+const E2=telasDeEstagio({$,esc,toast:t=>toast(t),tag,CL,TIPO,D:()=>D,clin:()=>clin,adm:()=>adm,pinta:()=>pinta(),fecha:()=>fecha(),limpaDlg:()=>{ed=ver=null},salva:(...a)=>salva(...a),apaga:(...a)=>apaga(...a)});
 const tudo=()=>{topo();ferr();pinta()};
 function toast(t,fn){clearTimeout(tt);$('toast').innerHTML=`<span>${esc(t)}</span>${fn?'<button>Desfazer</button>':''}`;$('toast').hidden=false;if(fn)$('toast').querySelector('button').onclick=()=>{$('toast').hidden=true;fn()};tt=setTimeout(()=>$('toast').hidden=true,7000)}
 
@@ -136,15 +138,6 @@ function abre(c,id,vals){
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
 function le(){const o={};for(const f of S[ed.c].f){if(!f.k)continue;if(f.t==='file')continue;const e=$('c_'+f.k);if(!e)continue;o[f.k]=f.t==='dias'||f.t==='multi'?[...e.querySelectorAll(':checked')].map(i=>i.value):f.t==='number'?(e.value===''?'':+e.value):e.value.trim()}return o}
-function linkEnvio(){
- ed=ver=null;$('dlg').innerHTML=`<form id="flk" autocomplete="off"><h2 id="dt">Link de envio de trabalhos</h2><p>Cole o endereço do app da Web criado no Google Script. Os estagiários verão o botão “Enviar trabalho” no portal. Deixe vazio para esconder o botão.</p><label class="f w">Endereço<input id="c_envio" type="url" value="${esc(envio)}" placeholder="https://script.google.com/macros/s/…/exec"></label><p class="err" id="ferro" role="alert" hidden></p><div class="act" style="margin-top:20px"><button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">Salvar</button></div></form>`;$('dlg').showModal();
-}
-async function salvaLink(){
- const v=$('c_envio').value.trim(),F=m=>{$('ferro').textContent=m;$('ferro').hidden=false;$('ok').disabled=false};$('ok').disabled=true;
- if(v&&!LINK.test(v))return F('O endereço precisa começar com https://script.google.com/macros/ e terminar com /exec.');
- if(demo)return F('Saia do exemplo para salvar o link.');if(bloq())return F(FALHA);
- try{await db.doc('config/envio').set({url:v});envio=v;fecha();toast('Link salvo.')}catch(_){F(FALHA)}
-}
 function ficha(c,id){
  const x=D[c].find(y=>y.id===id);if(!x)return;ver={c,id};ed=null;const s=S[c];let m='';
  const lst=(t,cc,r)=>`<h3>${t}</h3>${r.length?r.slice(0,30).map(y=>`<div><button class="link" data-ver="${cc}" data-id="${esc(y.id)}">${esc(S[cc].nome(y))}</button>${cc==='atendimentos'?' '+tag(y.situacao):''}</div>`).join(''):'<p class="none">Nada registrado ainda.</p>'}`;
@@ -156,13 +149,13 @@ function ficha(c,id){
 }
 const fecha=()=>{ed=ver=null;$('dlg').close()};
 $('dlg').addEventListener('close',()=>{ed=ver=null});
-$('dlg').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='flk')return salvaLink();if(!ed)return;const b=$('ok'),{c,id,base}=ed;b.disabled=true;b.textContent='Salvando…';
+$('dlg').addEventListener('submit',async e=>{e.preventDefault();if(!ed)return;const b=$('ok'),{c,id,base}=ed;b.disabled=true;b.textContent='Salvando…';
  let sobe=null;try{const novo={...base,...le()},a=$('c_arquivo')?.files[0],velho=base.arquivo?.id;if(a){if(!/^(application\/pdf|video\/(mp4|webm))$/.test(a.type))throw{m:'Escolha um arquivo em PDF, MP4 ou WebM.'};if(a.size>32*1048576)throw{m:'O arquivo passa de 32 MB. Use um link para ele.'};b.textContent='Enviando arquivo…';try{sobe=await ass.upload(a)}catch(_){throw{m:'Não foi possível enviar o arquivo. Tente de novo ou use um link.'}}novo.arquivo={id:sobe.id,nome:a.name,tipo:a.type}}else if($('c_tira')?.checked)delete novo.arquivo;
  await salva(c,id||'i'+crypto.randomUUID(),novo);if(velho&&velho!==novo.arquivo?.id&&!demo)ass?.delete(velho).catch(()=>{});fecha();toast('Salvo.')}
  catch(x){if(sobe)ass.delete(sobe.id).catch(()=>{});if($('ferro')){$('ferro').textContent=x?.m||FALHA;$('ferro').hidden=false;b.disabled=false;b.textContent='Salvar'}}});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='c_clinica'){const v=le();for(const f of S[ed.c].f)if(f.t==='ref'||f.t==='multi'){const h=$('c_'+f.k),n=document.createElement('div');const keep=[].concat(v[f.k]||[]).filter(i=>D[f.r].find(x=>x.id===i)?.clinica===v.clinica);n.innerHTML=campo(f,f.t==='ref'?keep[0]||'':keep,v.clinica);(f.t==='ref'?h.closest('label'):h).replaceWith(n.firstElementChild)}}
  if(e.target.id==='c_paciente'&&ed.c==='atendimentos'){const p=D.pacientes.find(x=>x.id===e.target.value);if(p){if(!$('c_clinica').value){$('c_clinica').value=p.clinica;$('c_clinica').dispatchEvent(new Event('change',{bubbles:true}))}$('c_psicologo').value=p.psicologo||RESP;if([...$('c_estagiario').options].some(o=>o.value===p.estagiario))$('c_estagiario').value=p.estagiario}}});
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(await E2.clique(b))return;
  if(b.id==='tema'){const r=document.documentElement;if(r.dataset.tema)delete r.dataset.tema;else r.dataset.tema='escuro';try{localStorage.tema=r.dataset.tema||''}catch(_){}pintaTema()}
  else if('clin'in d){clin=d.clin;try{localStorage.clin=clin}catch(_){}topo();pinta()}
  else if(d.novo){if(bloq())return toast('Os dados ainda não abriram. Tente de novo em instantes.');abre(d.novo)}
@@ -172,20 +165,19 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.sem){sem=d.sem==='0'?0:sem+ +d.sem;pinta()}
  else if(d.demo){demo=true;D=exemplo();tudo()}
  else if(b.id==='pv'||b.id==='vp'){prev=b.id==='pv';busca=filtro=assu='';tudo()}
- else if(b.id==='lk')linkEnvio();
  else if(b.id==='mais')leHist(hist.at(-1)?.id);
  else if(b.id==='copiar')baixaCopia(b);
  else if(b.id==='escolhe')$('arqcopia').click();
  else if(b.id==='restaura')restauraCopia(b);
  else if(d.recupera)recupera(+d.recupera,b);
- else if(b.id==='sair'){demo=false;D=real;tudo()}
+ else if(b.id==='sair'){demo=false;D=real;rota()}
  else if(d.sug){b.disabled=true;try{for(const[titulo,autor,abordagem]of SUG)await salva('estudos','i'+crypto.randomUUID(),{titulo,autor,abordagem,assunto:sugA(abordagem),formato:'Livro',para:'Todos',prazo:'',link:'',feito:[],obs:''});toast('Sugestões adicionadas.')}catch(_){toast(FALHA)}}
  else if(b.id==='exc'){if(!d.ok){d.ok=1;b.textContent='Confirmar exclusão';return}const{c,id,base}=ed;try{await apaga(c,id);fecha();const q=!demo&&base.arquivo?.id;if(q)ass?.delete(q).catch(()=>{});toast('Excluído.',q?null:()=>salva(c,id,base).catch(()=>toast(FALHA)))}catch(_){toast(FALHA)}}
  else if(b.id==='csv'){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'},fs=S[view].f.filter(f=>f.k);const t='\ufeff'+[fs.map(f=>q(f.l)),...linhas().map(x=>fs.map(f=>q(val(view,f.k,x))))].map(r=>r.join(';')).join('\r\n');try{await dl.save({filename:view+'.csv',data:t})}catch(_){}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value;pinta()}});
 document.addEventListener('change',async e=>{const t=e.target;if(t.id==='arqcopia')return leCopia(t);if(t.id==='assu'){assu=t.value;pinta()}else if(t.id==='filtro'){filtro=t.value;pinta()}else if(t.id==='per'){per=t.value;pinta()}else if(t.dataset.sit){const x=D.atendimentos.find(a=>a.id===t.dataset.sit);if(x)try{await salva('atendimentos',x.id,{...x,situacao:t.value});toast('Situação atualizada.')}catch(_){toast(FALHA);pinta()}}});
-function rota(){prev=false;const h=location.hash.slice(1);const n=S[h]||h==='historico'?h:'semana';if(n!==view){view=n;busca=filtro=per=''}if(n==='historico')leHist();tudo();$('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+function rota(){prev=false;const h=location.hash.slice(1);const n=adm?(S[h]||(EXT[h]&&h!=='meus')?h:'semana'):h==='estudos'?h:'meus';if(n!==view){view=n;busca=filtro=per=''}if(n==='historico')leHist();else if(EXT[n]&&!demo)E2.abrir(n);tudo();$('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 addEventListener('hashchange',rota);
 
 // histórico e cópia de segurança
@@ -195,9 +187,12 @@ async function leHist(antes){
  try{const l=await seg.historico(antes);if(vez!==hVez)return;hist=[...hist,...l];hFim=l.length<50}catch(_){if(vez!==hVez)return;hErro='Não foi possível abrir o histórico. Verifique a internet e tente de novo.'}
  if(view==='historico'&&!port())pinta();
 }
-const hNome=h=>{const x=h.depois||h.antes||{};if(h.colecao==='config')return'Link de envio';const s=S[h.colecao];if(!s)return h.registro;try{return s.nome(x)||h.registro}catch(_){return h.registro}};
+const hOnde={relatorios:'Relatórios',convites:'Convites',politicas:'Política de uso',entrada:'Convites'};
+const hNome=h=>{const x=h.depois||h.antes||{};if(h.colecao==='relatorios')return x.titulo;if(h.colecao==='convites')return x.email||'Convite por link';if(h.colecao==='politicas')return'Versão '+x.versao;if(h.colecao==='entrada')return'Entrada dos estagiários '+(x.ligada?'ligada':'desligada');const s=S[h.colecao];if(!s)return h.registro;try{return s.nome(x)||h.registro}catch(_){return h.registro}};
 const igual=(a,b)=>JSON.stringify(a??'')===JSON.stringify(b??'');
 function hMuda(h){
+ if(h.acao==='alterou'&&h.colecao==='relatorios'&&h.antes)return`<br><small>${esc(h.antes.situacao)} passou para ${esc(h.depois.situacao)}</small>`;
+ if(h.acao==='alterou'&&h.colecao==='convites')return`<br><small>${h.depois.concluido_em?'Cadastro concluído':h.depois.cancelado_em?'Cancelado':''}</small>`;
  if(h.acao!=='alterou'||!S[h.colecao])return'';
  const l=S[h.colecao].f.filter(f=>f.k&&!igual(h.antes?.[f.k],h.depois?.[f.k]));
  return l.length?`<details><summary>${l.length===1?'1 campo alterado':l.length+' campos alterados'}</summary><dl>${l.map(f=>`<div><dt>${f.l}</dt><dd>${esc(val(h.colecao,f.k,h.antes||{})||'vazio')} <span class="none">passou para</span> ${esc(val(h.colecao,f.k,h.depois||{})||'vazio')}</dd></div>`).join('')}</dl></details>`:'';
@@ -205,7 +200,7 @@ function hMuda(h){
 function historico(){
  if(demo)return'<p>O histórico e a cópia de segurança só funcionam com os dados reais. Saia do exemplo para usar.</p>';
  const A={incluiu:'Incluiu',alterou:'Alterou',excluiu:'Excluiu'};
- return `<section><h2>Cópia de segurança</h2><p>Baixe um arquivo com todos os cadastros e guarde em local seguro. Ele contém dados pessoais. PDFs e vídeos dos estudos não entram na cópia.</p><div class="bar"><button class="pri" id="copiar">Baixar cópia de segurança</button><button id="escolhe">Restaurar de uma cópia</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section><h2>Alterações</h2>${hErro?`<p class="err" role="alert">${hErro}</p>`:!hist.length?`<p>${hFim?'Nenhuma alteração registrada ainda.':'Carregando o histórico…'}</p>`:`<table class="stack"><thead><tr><th>Quando</th><th>Quem</th><th>O que fez</th><th>Cadastro</th></tr></thead><tbody>${hist.map(h=>`<tr><td data-l="Quando"><div>${esc(new Date(h.quando).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}</div></td><td data-l="Quem"><div>${esc(h.quem)}</div></td><td data-l="O que fez"><div>${A[h.acao]||''}</div></td><td data-l="Cadastro"><div><span><b>${esc(hNome(h))}</b><br><small>${esc(S[h.colecao]?.n||'Configuração')}</small>${hMuda(h)}${h.acao==='excluiu'&&S[h.colecao]&&!D[h.colecao].some(x=>x.id===h.registro)?`<br><button data-recupera="${+h.id}">Recuperar</button>`:''}</span></div></td></tr>`).join('')}</tbody></table>${hFim?'':'<p><button id="mais">Ver alterações mais antigas</button></p>'}`}`;
+ return `<section><h2>Cópia de segurança</h2><p>Baixe um arquivo com todos os cadastros e guarde em local seguro. Ele contém dados pessoais. PDFs e vídeos dos estudos não entram na cópia.</p><div class="bar"><button class="pri" id="copiar">Baixar cópia de segurança</button><button id="escolhe">Restaurar de uma cópia</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section><h2>Alterações</h2>${hErro?`<p class="err" role="alert">${hErro}</p>`:!hist.length?`<p>${hFim?'Nenhuma alteração registrada ainda.':'Carregando o histórico…'}</p>`:`<table class="stack"><thead><tr><th>Quando</th><th>Quem</th><th>O que fez</th><th>Cadastro</th></tr></thead><tbody>${hist.map(h=>`<tr><td data-l="Quando"><div>${esc(new Date(h.quando).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}</div></td><td data-l="Quem"><div>${esc(h.quem)}</div></td><td data-l="O que fez"><div>${A[h.acao]||''}</div></td><td data-l="Cadastro"><div><span><b>${esc(hNome(h))}</b><br><small>${esc(S[h.colecao]?.n||hOnde[h.colecao]||'Configuração')}</small>${hMuda(h)}${h.acao==='excluiu'&&S[h.colecao]&&!D[h.colecao].some(x=>x.id===h.registro)?`<br><button data-recupera="${+h.id}">Recuperar</button>`:''}</span></div></td></tr>`).join('')}</tbody></table>${hFim?'':'<p><button id="mais">Ver alterações mais antigas</button></p>'}`}`;
 }
 async function recupera(id,b){
  const h=hist.find(x=>x.id===id);if(!h)return;b.disabled=true;
@@ -253,8 +248,7 @@ function inicia(st){
  conexao.use('seguranca').then(s=>{seg=s;if(view==='historico')leHist()}).catch(()=>{});
  conexao.use('assets').then(a=>{ass=a}).catch(()=>{});
  const t=setTimeout(()=>{if(pronto.size<alvo().length){erro='Os dados estão demorando para responder. Verifique a internet; a página continua tentando.';pinta()}},12000);
- Promise.all([conexao.use('db'),conexao.use('user').then(async u=>{if(u&&await u.canEdit()===false){adm=false;tudo()}}).catch(()=>{})]).then(([x])=>{db=x;if(!x){clearTimeout(t);erro=nao;pinta();return}
-  x.doc('config/envio').onSnapshot(s=>{const u=s.exists?String(s.data().url||''):'';if(u!==envio){envio=u;if(port())ferr()}},()=>{});
+ Promise.all([conexao.use('db'),conexao.use('user').then(async u=>{if(u&&await u.canEdit()===false){adm=false;rota()}}).catch(()=>{})]).then(([x])=>{db=x;if(!x){clearTimeout(t);erro=nao;pinta();return}
   for(const c of alvo())x.collection(c).onSnapshot(s=>{real[c]=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache)pronto.add(c);if(pronto.size===alvo().length){clearTimeout(t);erro=''}if(!demo)pinta()},()=>{clearTimeout(t);erro='A conexão com os dados foi interrompida. Feche e abra a página de novo.';pronto.delete(c);if(!demo)pinta()});
  }).catch(()=>{clearTimeout(t);erro=nao;pinta()});
 }

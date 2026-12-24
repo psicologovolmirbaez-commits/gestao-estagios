@@ -6,6 +6,11 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
   const CHAVE = 'sb_publishable_l0R_edmeEVGAjha0tbGl9Q_0wj5lK8Y';
   const sb = window.supabase.createClient(URL_BD, CHAVE, { auth: { flowType: 'pkce' } });
   const G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.900 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>';
+  // O convite chega depois do # e some do endereço na hora. Só o servidor diz se ele vale.
+  const convite = location.hash.match(/^#convite=([0-9a-f]{64})$/)?.[1];
+  if (convite) { try { sessionStorage.convite = convite; } catch (_) {} history.replaceState(null, '', location.pathname + location.search); }
+  const token = () => { try { return convite || sessionStorage.convite || ''; } catch (_) { return convite || ''; } };
+  const esquecer = () => { try { delete sessionStorage.convite; } catch (_) {} };
   let papel = null, liberar;
   window.entrada = new Promise(r => { liberar = r; });
 
@@ -20,7 +25,7 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
       document.body.append(p);
       document.getElementById('app').hidden = true;
     }
-    const cx = p.lastElementChild;
+    const cx = p.lastElementChild; cx.className = '';
     cx.replaceChildren();
     const h = document.createElement('h1'), t = document.createElement('p');
     h.textContent = titulo; t.textContent = texto;
@@ -39,7 +44,45 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     if (error) telaEntrar('Não foi possível abrir o login do Google. Tente de novo.');
   };
   const sair = async () => { await sb.auth.signOut({ scope: 'local' }); location.replace(location.pathname); };
-  const telaEntrar = msg => porta('Gestão de Estágios', msg || 'Entre com a conta Google autorizada.', [['Entrar com Google', entrar, true]]);
+  const telaEntrar = msg => porta('Gestão de Estágios', msg || (token() ? 'Você recebeu um convite. Entre com a sua conta Google para fazer o cadastro.' : 'Entre com a conta Google autorizada.'), [['Entrar com Google', entrar, true]]);
+
+  // Chamadas ao banco e ao servidor. O texto do erro só aparece quando foi escrito para a pessoa.
+  const PADRAO = 'Não foi possível concluir. Verifique a internet e tente de novo.';
+  async function rpc(nome, dados) {
+    const { data, error, status } = await sb.rpc(nome, dados);
+    if (error) throw { m: error.code === 'P0001' || status === 429 ? error.message : PADRAO };
+    if (data?.erro) throw { m: data.erro };
+    return data;
+  }
+  async function servidor(acao, corpo) {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) throw { m: 'Sua sessão terminou. Entre de novo.' };
+    const form = corpo instanceof FormData;
+    const r = await fetch(URL_BD + '/functions/v1/servidor/' + acao, {
+      method: 'POST', body: form ? corpo : JSON.stringify(corpo),
+      headers: { Authorization: 'Bearer ' + session.access_token, apikey: CHAVE, ...(form ? {} : { 'Content-Type': 'application/json' }) },
+    }).catch(() => { throw { m: PADRAO }; });
+    if (!r.ok) throw { m: (await r.json().catch(() => null))?.erro || PADRAO };
+    return acao === 'abrir' ? r.blob() : r.json();
+  }
+  const ler = async q => { const { data, error } = await q; if (error) throw { m: PADRAO }; return data; };
+  const linkDe = c => ({ link: location.origin + location.pathname + '#convite=' + c.token });
+  const sistema = {
+    relatorios: () => ler(sb.from('relatorios').select('*,relatorio_versoes(id,numero,nome,tamanho,comentario,criada_em)').order('enviado_em', { ascending: false }).order('numero', { referencedTable: 'relatorio_versoes', ascending: false })),
+    enviar: f => servidor('enviar', f),
+    abrir: versao => servidor('abrir', { versao }),
+    avaliar: (p_id, p_situacao, p_nota, p_comentario) => rpc('relatorio_avaliar', { p_id, p_situacao, p_nota, p_comentario }),
+    excluir: id => servidor('excluir', { id }),
+    convites: () => ler(sb.from('convites').select('id,email,clinica,tipo,grupo,criado_em,expira_em,concluido_em,cancelado_em').order('criado_em', { ascending: false }).limit(200)),
+    convite: async o => linkDe(await rpc('convite_criar', { p_email: null, p_clinica: o.clinica, p_tipo: o.tipo, p_grupo: o.grupo })),
+    refazer: async id => linkDe(await rpc('convite_reenviar', { p_id: id })),
+    convidar: o => servidor('convidar', o),
+    cancelar: id => rpc('convite_cancelar', { p_id: id }),
+    politica: async () => (await ler(sb.from('politicas').select('versao,texto,publicada_em').order('versao', { ascending: false }).limit(1)))[0] || null,
+    publicar: p_texto => rpc('politica_publicar', { p_texto }),
+    entradaLigada: () => rpc('entrada_ligada', {}),
+    entrada: p_ligada => rpc('entrada_mudar', { p_ligada }),
+  };
 
   async function comecar() {
     const falhou = new URLSearchParams(location.search).has('error');
@@ -48,6 +91,25 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     if (!session) return telaEntrar(falhou && 'O login não foi concluído. Confira se escolheu a conta autorizada e tente de novo.');
     const { data, error } = await sb.rpc('meu_papel');
     if (error) return porta('Sem conexão', 'Não foi possível conferir seu acesso. Verifique a internet.', [['Tentar de novo', () => location.reload()], ['Sair', sair]]);
+    const email = session.user.email, caixa = () => { porta('', '', []); return document.getElementById('porta').lastElementChild; };
+    if (data === 'aguardando') { esquecer(); return porta('Cadastro recebido', 'Agora é só esperar a autorização de Volmir Baez. Depois dela, entre de novo com a conta ' + email + '.', [['Conferir de novo', () => location.reload()], ['Sair', sair]]); }
+    if (data === 'aceite') {
+      const { data: p } = await sb.from('politicas').select('versao,texto').order('versao', { ascending: false }).limit(1).single();
+      if (!p) return porta('Sem conexão', 'Não foi possível abrir a política de uso.', [['Tentar de novo', () => location.reload()], ['Sair', sair]]);
+      return telasDeEntrada.aceite(caixa(), p, email, async f => { await rpc('politica_aceitar', { p_versao: p.versao, p_confirma: !!f.confirma, p_aceita: !!f.aceita }); location.reload(); }, sair);
+    }
+    if (!data && token()) {
+      const t = token();
+      let c;
+      try { c = await rpc('convite_ver', { p_token: t }); }
+      catch (x) { return porta('Convite não aceito', x.m, [['Usar outra conta', sair], ['Tentar de novo', () => location.reload()]]); }
+      return telasDeEntrada.cadastro(caixa(), c, email, async f => {
+        const { confirma, aceita, ...dados } = f;
+        await rpc('convite_concluir', { p_token: t, p_dados: dados, p_versao: c.politica.versao, p_confirma: !!confirma, p_aceita: !!aceita });
+        esquecer(); location.reload();
+      }, sair);
+    }
+    if (data) esquecer();
     if (!data) return porta('Acesso não liberado', 'A conta ' + session.user.email + ' não tem acesso a este sistema.', [['Usar outra conta', sair]]);
     papel = data;
     document.getElementById('porta')?.remove();
@@ -155,6 +217,6 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } };
   const user = { canEdit: async () => papel === 'adm' };
-  window.conexao = { use: async n => ({ db, user, downloads, assets: papel === 'adm' ? assets : null, seguranca: papel === 'adm' ? seguranca : null })[n] || null };
+  window.conexao = { use: async n => ({ db, user, downloads, assets: papel === 'adm' ? assets : null, seguranca: papel === 'adm' ? seguranca : null, sistema })[n] || null };
   comecar().catch(() => telaEntrar());
 })();

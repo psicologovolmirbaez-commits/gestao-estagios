@@ -106,6 +106,17 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;marg
 #porta h1{font-size:clamp(38px,6vw,64px)}
 #porta button{background:#fff;color:#1c2148;border:0;box-shadow:0 6px 22px #1c21483d;display:inline-flex;gap:12px;align-items:center;min-height:52px;padding:0 22px;margin:0 10px 10px 0;font-size:17px}
 @media(max-width:620px){#porta>svg{height:190px}}
+.op{font-weight:400;color:var(--mut)}
+.s0{background:#dbe9ff;color:#1a4fa8}.s1{background:#fff0c2;color:#6b4a00}.s2{background:#ffe1d9;color:#a8321f}.s3{background:#d6f3e3;color:#0f5c3a}
+.ace{display:grid;gap:8px;margin:0 0 18px}.ace label{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}.ace input{width:20px;height:20px;min-height:20px;flex:none;margin:2px 0 0;accent-color:var(--btn)}
+.lis{display:grid;gap:14px;margin:12px 0 26px}.lis article{border:1px solid var(--line);border-radius:14px;padding:16px 18px}.lis article>div:first-child{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.lis h3{margin:0}.lis p{margin:6px 0}.lis .bar{margin:12px 0 0}
+.ver{list-style:none;margin:8px 0 12px;padding:0}.ver p{margin:2px 0 8px;padding:8px 12px;background:var(--soft);border-radius:9px;white-space:pre-line}.ver .link{text-decoration:underline;text-underline-offset:4px}.ver small{color:var(--mut)}
+.cfg{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:14px;padding:14px 18px;margin-bottom:12px}.cfg p{margin:2px 0 0}.cfg+h2{margin-top:26px}
+#porta .cad{max-width:none;margin:0;padding:max(5vh,20px) max(5vw,16px);min-height:100dvh}#porta .cad>h1,#porta .cad>p,#porta .cad form{max-width:760px;margin-inline:auto}#porta .cad>h1{font-size:clamp(32px,5vw,48px)}
+.cad form{background:var(--bg);color:var(--ink);border-radius:18px;padding:clamp(18px,4vw,32px);box-shadow:0 10px 40px #1c21482e}#porta .cad form p{font-size:16px;font-weight:400;margin:6px 0}#porta .cad form .err{font-weight:600}
+#porta .cad form button{font-size:16px;min-height:46px;box-shadow:none;margin:0;border:1px solid var(--line);background:var(--bg);color:var(--ink)}#porta .cad form .pri{background:var(--btn);color:var(--btni)}
+.pol{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 18px 12px;margin:10px 0 16px}.pol h3{font-size:17px;margin:16px 0 4px}.pol ul{margin:4px 0;padding-left:20px}
+@media(max-width:760px){.stack td.nd{display:none}}
 </style></head><body>
 <div id="app"><aside id="lado"><div class="marca"><svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="13" fill="var(--canoa)"/><path fill="#fff" d="M7 19c8 3 20 3 28 0-1 7-5 9-9 9H16c-4 0-8-2-9-9z"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="M9 34c3-2 5-2 8 0s5 2 8 0 5-2 8 0"/></svg><b>Gestão de Estágios</b></div><nav id="nav" aria-label="Áreas"></nav><button id="tema"></button></aside><div>
 <header id="hd"><svg viewBox="0 0 1200 262" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
@@ -129,5 +140,8 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;marg
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="vendor/supabase-2.120.0.js"></script>
+<script src="politica.js"></script>
+<script src="cadastro.js"></script>
 <script src="conexao.js"></script>
+<script src="relatorios.js"></script>
 <script src="app.js"></script></body></html>
