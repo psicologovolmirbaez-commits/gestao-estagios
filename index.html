@@ -88,7 +88,7 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;marg
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1c2148;color:#fff;border-radius:12px;padding:8px 10px 8px 18px;display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px);box-shadow:0 8px 30px #0006;z-index:9}#toast button{background:#ffd76a;color:#33230a;border:0}
 @media(max-width:1180px){.week{grid-template-columns:repeat(3,minmax(0,1fr))}.day{min-height:220px}}
 @media(max-width:900px){#app{display:block}#lado{position:static;height:auto;padding:12px 16px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}#sairConta{grid-row:1;grid-column:3}.marca{padding:0}nav{grid-column:1/-1;grid-row:2;display:flex;overflow-x:auto;scrollbar-width:none}nav a{flex:none;padding:8px 13px}nav a svg{display:none}#tema{margin:0}header.g{min-height:240px}}
-@media(max-width:620px){.week{grid-template-columns:1fr}.day{min-height:0}#tema span{display:none}header{min-height:236px;background:var(--ceu1);padding-top:18px}header>svg{top:auto;height:84px}header.g{min-height:318px}header.g>svg{height:160px}#porta>svg{height:190px}.top{align-content:flex-start}}
+@media(max-width:620px){.week{grid-template-columns:1fr}.day{min-height:0}#tema span{display:none}header{min-height:236px;background:var(--ceu1);padding-top:18px}header>svg{top:auto;height:84px}header.g{min-height:318px}header.g>svg{height:160px}.top{align-content:flex-start}}
 @media(max-width:760px){.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px;border:0;padding:3px 0;align-items:center}.stack td::before{content:attr(data-l);color:var(--mut);font-size:14px}.stack td>*{justify-self:start}}
 @media(max-width:560px){fieldset,dl{grid-template-columns:1fr}.seg{width:100%}.seg button{flex:1;padding:6px 4px}.hr{grid-template-columns:minmax(0,1fr) auto}.hr .tr{grid-column:1/-1;grid-row:2}.bar h2{flex-basis:100%}}
 .as{font-size:22px;margin:26px 0 4px}section:first-child>.as{margin-top:6px}
@@ -101,6 +101,7 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;marg
 #porta>div{position:relative;max-width:620px;padding:max(9vh,28px) max(5vw,20px)}#porta p{font-size:19px;font-weight:500;margin:12px 0 22px}
 #porta h1{font-size:clamp(38px,6vw,64px)}
 #porta button{background:#fff;color:#1c2148;border:0;box-shadow:0 6px 22px #1c21483d;display:inline-flex;gap:12px;align-items:center;min-height:52px;padding:0 22px;margin:0 10px 10px 0;font-size:17px}
+@media(max-width:620px){#porta>svg{height:190px}}
 </style></head><body>
 <div id="app"><aside id="lado"><div class="marca"><svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="13" fill="var(--canoa)"/><path fill="#fff" d="M7 19c8 3 20 3 28 0-1 7-5 9-9 9H16c-4 0-8-2-9-9z"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="M9 34c3-2 5-2 8 0s5 2 8 0 5-2 8 0"/></svg><b>Gestão de Estágios</b></div><nav id="nav" aria-label="Áreas"></nav><button id="tema"></button></aside><div>
 <header id="hd"><svg viewBox="0 0 1200 262" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
