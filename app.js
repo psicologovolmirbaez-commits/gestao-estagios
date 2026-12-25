@@ -5,6 +5,7 @@ const CL=['Cachoeirinha','Canoas'],DIAS=['Segunda','Terça','Quarta','Quinta','S
 const TIPO=['Estágio básico','Estágio específico'],ABORD=['TCC','Sistêmica','Entrevista motivacional','Prevenção de recaída','Psicanálise','Humanista','Outra'];
 const ASS=['Dependência química','Técnicas da TCC','Família e sistêmica','Avaliação psicológica','Ética e documentos','Outro'];
 const SIT=['Agendado','Realizado','Faltou','Cancelado'];
+const EXTERNA='Transferência externa';
 const clinica={k:'clinica',l:'Clínica',t:'sel',o:CL,req:1};
 const psi={k:'psicologo',l:'Psicólogo encarregado',t:'text',req:1,d:RESP,list:1};
 // f = campos do formulário; c = colunas da tabela; flt = campo do filtro
@@ -18,7 +19,7 @@ faculdades:{n:'Faculdades',s:'faculdade',a:'Nova',nome:x=>x.nome,f:[{k:'nome',l:
  c:['nome','portal','coord',['Estagiários',x=>D.estagiarios.filter(e=>e.faculdade===x.id).length]]},
 horas:{n:'Horas',s:'registro de horas',a:'Novo',nome:x=>nm('estagiarios',x.estagiario)+', '+fd(x.data),flt:'atividade',f:[{k:'estagiario',l:'Estagiário',t:'ref',r:'estagiarios',req:1},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'horas',l:'Quantidade de horas',t:'number',req:1,step:'0.25'},{k:'atividade',l:'Atividade',t:'sel',o:ATIVIDADES,req:1},{k:'obs',l:'Observações',t:'area',w:1}],
  c:['data','estagiario','atividade','horas','obs']},
-pacientes:{n:'Pacientes',s:'paciente',a:'Novo',nome:x=>x.nome,flt:'status',f:[{k:'nome',l:'Nome do paciente',t:'text',req:1,w:1},clinica,psi,{k:'inicio',l:'Início do tratamento',t:'date'},{k:'status',l:'Situação',t:'sel',o:['Em tratamento','Alta','Desistência','Transferido'],d:'Em tratamento',req:1,soEd:1},{k:'obs',l:'Observações',t:'area',w:1,h:'Use para recados de organização. A evolução clínica fica no prontuário.'}],
+pacientes:{n:'Pacientes',s:'paciente',a:'Novo',nome:x=>x.nome,flt:'status',f:[{k:'nome',l:'Nome do paciente',t:'text',req:1,w:1},clinica,psi,{k:'inicio',l:'Início do tratamento',t:'date'},{k:'status',l:'Situação',t:'sel',o:['Em tratamento','Alta','Desistência',EXTERNA],d:'Em tratamento',req:1,soEd:1},{k:'obs',l:'Observações',t:'area',w:1,h:'Use para recados de organização. A evolução clínica fica no prontuário.'}],
  c:['nome','clinica','psicologo','inicio','status']},
 atendimentos:{n:'Atendimentos',s:'atendimento',a:'Novo',nome:x=>nm('pacientes',x.paciente)+', '+fd(x.data),flt:'situacao',f:[clinica,{k:'paciente',l:'Paciente',t:'ref',r:'pacientes',req:1},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time',req:1},psi,{k:'estagiario',l:'Estagiário que atende',t:'ref',r:'estagiarios'},{k:'duracao',l:'Duração em minutos',t:'number',d:50,req:1},{k:'situacao',l:'Situação',t:'sel',o:SIT,d:'Agendado',req:1},{k:'obs',l:'Observações',t:'area',w:1}],
  c:['data','hora','paciente','clinica','psicologo','estagiario','situacao']},
@@ -149,13 +150,26 @@ function ficha(c,id){
  const x=D[c].find(y=>y.id===id);if(!x)return;ver={c,id};ed=null;const s=S[c];let m='';
  const lst=(t,cc,r)=>`<h3>${t}</h3>${r.length?r.slice(0,30).map(y=>`<div><button class="link" data-ver="${cc}" data-id="${esc(y.id)}">${esc(S[cc].nome(y))}</button>${cc==='atendimentos'?' '+tag(y.situacao):''}</div>`).join(''):'<p class="none">Nada registrado ainda.</p>'}`;
  if(c==='estagiarios')m=fichaHoras(id,x)+lst('Pacientes','pacientes',ordem('pacientes',D.pacientes.filter(p=>D.atendimentos.some(a=>a.paciente===p.id&&a.estagiario===id))))+lst('Atendimentos','atendimentos',ordem('atendimentos',D.atendimentos.filter(p=>p.estagiario===id)));
- if(c==='pacientes')m=lst('Reuniões em que foi acompanhado','reunioes',ordem('reunioes',D.reunioes.filter(p=>(p.pacientes||[]).includes(id))))+lst('Atendimentos','atendimentos',ordem('atendimentos',D.atendimentos.filter(p=>p.paciente===id)));
- $('dlg').innerHTML=`<div><h2 id="dt">${esc(s.nome(x))}</h2><dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button><button class="pri" data-edit="${c}" data-id="${esc(id)}">Editar</button></div></div>`;
+ if(c==='pacientes')m=(x.transferencias?.length?`<h3>Transferências entre as clínicas</h3><ul class="ver">${x.transferencias.map(t=>`<li>${fd(t.data)}, de ${esc(t.de)} para ${esc(t.para)}</li>`).join('')}</ul>`:'')+(marcados(x).length?lst('Ainda marcados na outra clínica','atendimentos',marcados(x)):'')+lst('Reuniões em que foi acompanhado','reunioes',ordem('reunioes',D.reunioes.filter(p=>(p.pacientes||[]).includes(id))))+lst('Atendimentos','atendimentos',ordem('atendimentos',D.atendimentos.filter(p=>p.paciente===id)));
+ $('dlg').innerHTML=`<div><h2 id="dt">${esc(s.nome(x))}</h2><dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c==='pacientes'&&x.status==='Em tratamento'?`<button data-transf="${esc(id)}">Transferir de clínica</button>`:''}<button class="pri" data-edit="${c}" data-id="${esc(id)}">Editar</button></div></div>`;
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
+}
+// Transferência entre as duas clínicas: muda só a clínica. A situação e os atendimentos já registrados ficam como estão.
+const marcados=(x,cl=x.clinica)=>ordem('atendimentos',D.atendimentos.filter(a=>a.paciente===x.id&&a.clinica!==cl&&a.situacao==='Agendado'&&a.data>=iso(new Date)));
+function formTransf(id){
+ const x=D.pacientes.find(p=>p.id===id);if(!x)return;ed=ver=null;
+ const n=marcados(x,'').length;
+ $('dlg').innerHTML=`<form id="ftransf" data-id="${esc(id)}"><h2 id="dt">Transferir de clínica</h2><p>${esc(x.nome)} está em ${tag(x.clinica)} e continua em tratamento. Os atendimentos já registrados não mudam.</p><fieldset><label class="f">Nova clínica<select id="t_para" required>${CL.length>2?'<option value="">Escolher</option>':''}${CL.filter(c=>c!==x.clinica).map(c=>`<option>${c}</option>`).join('')}</select></label><label class="f">Data da transferência<input id="t_data" type="date" required max="${iso(new Date)}" value="${iso(new Date)}"></label></fieldset>${n?`<p><b>${n===1?'Há 1 atendimento marcado':`Há ${n} atendimentos marcados`} de hoje em diante.</b> Depois de transferir, remarque ou cancele pela ficha do paciente.</p>`:''}<p class="err" id="ferro" role="alert" hidden></p><div class="act"><button type="button" class="r" data-ver="pacientes" data-id="${esc(id)}">Voltar</button><button class="pri" id="ok">Transferir</button></div></form>`;
+ if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
+}
+async function transfere(id){
+ const x=D.pacientes.find(p=>p.id===id),para=$('t_para').value,data=$('t_data').value,b=$('ok');if(!x||x.clinica===para)return;b.disabled=true;b.textContent='Transferindo…';
+ try{const novo={...x,clinica:para,transferencias:[...(x.transferencias||[]),{de:x.clinica,para,data}]};await salva('pacientes',id,novo);if(!demo){const i=D.pacientes.findIndex(p=>p.id===id);if(i>=0)D.pacientes[i]=novo}ficha('pacientes',id);toast('Paciente transferido para '+para+'.')}
+ catch(_){$('ferro').textContent=FALHA;$('ferro').hidden=false;b.disabled=false;b.textContent='Transferir'}
 }
 const fecha=()=>{ed=ver=null;$('dlg').close()};
 $('dlg').addEventListener('close',()=>{ed=ver=null});
-$('dlg').addEventListener('submit',async e=>{e.preventDefault();if(!ed)return;const b=$('ok'),{c,id,base}=ed;b.disabled=true;b.textContent='Salvando…';
+$('dlg').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='ftransf')return transfere(e.target.dataset.id);if(!ed)return;const b=$('ok'),{c,id,base}=ed;b.disabled=true;b.textContent='Salvando…';
  let sobe=null;try{const novo={...base,...le()},a=$('c_arquivo')?.files[0],velho=base.arquivo?.id,tempo=ed.c==='estagiarios'&&confereTempo(novo);if(tempo)throw tempo;if(a){if(!/^(application\/pdf|video\/(mp4|webm))$/.test(a.type))throw{m:'Escolha um arquivo em PDF, MP4 ou WebM.'};if(a.size>32*1048576)throw{m:'O arquivo passa de 32 MB. Use um link para ele.'};b.textContent='Enviando arquivo…';try{sobe=await ass.upload(a)}catch(_){throw{m:'Não foi possível enviar o arquivo. Tente de novo ou use um link.'}}novo.arquivo={id:sobe.id,nome:a.name,tipo:a.type}}else if($('c_tira')?.checked)delete novo.arquivo;
  await salva(c,id||'i'+crypto.randomUUID(),novo);if(velho&&velho!==novo.arquivo?.id&&!demo)ass?.delete(velho).catch(()=>{});fecha();toast('Salvo.')}
  catch(x){if(sobe)ass.delete(sobe.id).catch(()=>{});if($('ferro')){$('ferro').textContent=x?.m||FALHA;$('ferro').hidden=false;b.disabled=false;b.textContent='Salvar'}}});
@@ -168,6 +182,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.ir)location.hash=d.ir;
  else if(d.ver)ficha(d.ver,d.id);
  else if(d.edit)abre(d.edit,d.id);
+ else if(d.transf)formTransf(d.transf);
  else if(d.fecha)fecha();
  else if(d.sem){sem=d.sem==='0'?0:sem+ +d.sem;pinta()}
  else if(d.demo){demo=true;D=exemplo();tudo()}
@@ -257,7 +272,7 @@ function inicia(st){
  conexao.use('assets').then(a=>{ass=a}).catch(()=>{});
  const t=setTimeout(()=>{if(pronto.size<alvo().length){erro='Os dados estão demorando para responder. Verifique a internet; a página continua tentando.';pinta()}},12000);
  Promise.all([conexao.use('db'),conexao.use('user').then(async u=>{if(u&&await u.canEdit()===false){adm=false;rota()}}).catch(()=>{})]).then(([x])=>{db=x;if(!x){clearTimeout(t);erro=nao;pinta();return}
-  for(const c of alvo())x.collection(c).onSnapshot(s=>{real[c]=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache)pronto.add(c);if(pronto.size===alvo().length){clearTimeout(t);erro=''}if(!demo)pinta()},()=>{clearTimeout(t);erro='A conexão com os dados foi interrompida. Feche e abra a página de novo.';pronto.delete(c);if(!demo)pinta()});
+  for(const c of alvo())x.collection(c).onSnapshot(s=>{real[c]=s.docs.map(d=>({...d.data(),id:d.id}));if(c==='pacientes')for(const p of real[c])if(p.status==='Transferido')p.status=EXTERNA;if(!s.metadata.fromCache)pronto.add(c);if(pronto.size===alvo().length){clearTimeout(t);erro=''}if(!demo)pinta()},()=>{clearTimeout(t);erro='A conexão com os dados foi interrompida. Feche e abra a página de novo.';pronto.delete(c);if(!demo)pinta()});
  }).catch(()=>{clearTimeout(t);erro=nao;pinta()});
 }
 pintaTema();entrada.then(()=>inicia());
