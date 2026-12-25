@@ -13,8 +13,9 @@ estagiarios:{n:'Estagiários',s:'estagiário',a:'Novo',nome:x=>x.nome,flt:'tipo'
  ...CAMPOS_FICHA.flatMap(f=>f.k==='clinica'?[f,{k:'status',l:'Situação',t:'sel',o:['Ativo','Aguardando autorização','Concluído','Afastado'],d:'Ativo',req:1}]:[f]),
  {g:'Anotações'},{k:'obs',l:'Observações',t:'area',w:1}],
  c:['nome','clinica','tipo','dias',['Horas',x=>fh(horas(x.id))+(x.meta?' de '+fh(+x.meta):'')],'status']},
-faculdades:{n:'Faculdades',s:'faculdade',a:'Nova',nome:x=>x.nome,f:[{k:'nome',l:'Nome da instituição de ensino',t:'text',req:1,w:1,h:'O estagiário escolhe nesta lista ao fazer o cadastro.'},{k:'portal',l:'Link do portal',t:'url',w:1,h:'Endereço que começa com https://'}],
- c:['nome','portal',['Estagiários',x=>D.estagiarios.filter(e=>e.faculdade===x.id).length]]},
+faculdades:{n:'Faculdades',s:'faculdade',a:'Nova',nome:x=>x.nome,f:[{k:'nome',l:'Nome da instituição de ensino',t:'text',req:1,w:1,h:'O estagiário escolhe nesta lista ao fazer o cadastro.'},{k:'portal',l:'Link do portal',t:'url',w:1,h:'Endereço que começa com https://'},
+ {g:'Coordenação do curso'},{k:'coord',l:'Nome do coordenador',t:'text',w:1,h:'Só o administrador vê estes contatos. Prefira os institucionais.'},{k:'coordEmail',l:'E-mail',t:'email'},{k:'coordTel',l:'Telefone',t:'tel'},{k:'coordObs',l:'Outros contatos ou recados',t:'area',w:1}],
+ c:['nome','portal','coord',['Estagiários',x=>D.estagiarios.filter(e=>e.faculdade===x.id).length]]},
 horas:{n:'Horas',s:'registro de horas',a:'Novo',nome:x=>nm('estagiarios',x.estagiario)+', '+fd(x.data),flt:'atividade',f:[{k:'estagiario',l:'Estagiário',t:'ref',r:'estagiarios',req:1},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'horas',l:'Quantidade de horas',t:'number',req:1,step:'0.25'},{k:'atividade',l:'Atividade',t:'sel',o:ATIVIDADES,req:1},{k:'obs',l:'Observações',t:'area',w:1}],
  c:['data','estagiario','atividade','horas','obs']},
 pacientes:{n:'Pacientes',s:'paciente',a:'Novo',nome:x=>x.nome,flt:'status',f:[{k:'nome',l:'Nome do paciente',t:'text',req:1,w:1},clinica,{k:'status',l:'Situação',t:'sel',o:['Em tratamento','Alta','Desistência','Transferido'],d:'Em tratamento',req:1},psi,{k:'estagiario',l:'Estagiário que atende',t:'ref',r:'estagiarios'},{k:'inicio',l:'Início do acompanhamento',t:'date'},{k:'telefone',l:'Telefone',t:'tel'},{k:'dias',l:'Dias de atendimento',t:'dias',w:1},{k:'obs',l:'Observações',t:'area',w:1,h:'Use para recados de organização. A evolução clínica fica no prontuário.'}],
@@ -42,7 +43,7 @@ const clinDe=(c,x)=>c==='horas'?D.estagiarios.find(e=>e.id===x.estagiario)?.clin
 const da=c=>D[c].filter(x=>!clin||['estudos','faculdades'].includes(c)||clinDe(c,x)===clin);
 const val=(c,k,x)=>{const f=S[c].f.find(f=>f.k===k),v=x[k];if(!f)return'';if(f.t==='ref')return nm(f.r,v);if(f.t==='date')return fd(v);if(f.t==='dias')return(v||[]).map(d=>f.o?d:d.slice(0,3)).join(', ');if(f.t==='multi')return(v||[]).map(i=>nm(f.r,i)).join(', ');if(f.t==='file')return v?.nome||'';if(k==='horas')return fh(+v||0);return v??''};
 const cel=(c,col,x)=>Array.isArray(col)?col[1](x):val(c,col,x);
-const cab=(c,col)=>Array.isArray(col)?col[0]:({nome:'Nome',titulo:'Título',psicologo:'Psicólogo',estagiario:'Estagiário',tipo:'Tipo',para:'Estágio',dias:'Dias',portal:'Portal',horas:'Horas'})[col]||S[c].f.find(f=>f.k===col).l;
+const cab=(c,col)=>Array.isArray(col)?col[0]:({nome:'Nome',titulo:'Título',psicologo:'Psicólogo',estagiario:'Estagiário',tipo:'Tipo',para:'Estágio',dias:'Dias',portal:'Portal',coord:'Coordenador',horas:'Horas'})[col]||S[c].f.find(f=>f.k===col).l;
 const tag=v=>`<span class="tag ${CL.includes(v)?v:''}">${esc(v)}</span>`;
 const ordem=(c,a)=>[...a].sort((x,y)=>['atendimentos','horas','reunioes'].includes(c)?((y.data||'')+(y.hora||'')).localeCompare((x.data||'')+(x.hora||'')):S[c].nome(x).localeCompare(S[c].nome(y),'pt-BR'));
 const bloq=()=>!demo&&(!db||pronto.size<alvo().length);
@@ -51,7 +52,7 @@ const segunda=n=>{const d=new Date;d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.
 
 const IC={manual:'M6 3h11a1 1 0 0 1 1 1v16H7a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1M5 18a2 2 0 0 1 2-2h11M9 7h5M9 10h5',relatorios:'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4',meus:'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4',convites:'M3 6h18v12H3zM3 7l9 7 9-7',historico:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v4l3 2',semana:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',estagiarios:'M12 4l9 4-9 4-9-4zM7 10.5v5c3 2 7 2 10 0v-5M21 8v6',faculdades:'M4 9l8-5 8 5M4 9h16M6 9v8M10 9v8M14 9v8M18 9v8M4 20h16',horas:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2',pacientes:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20c0-6 16-6 16 0',atendimentos:'M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5',reunioes:'M7 4h10v16H7zM10 8h4M10 12h4M10 16h2',estudos:'M4 5c4-1 6 0 8 2 2-2 4-3 8-2v13c-4-1-6 0-8 2-2-2-4-3-8-2zM12 7v13'};
 const ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const SUB={estagiarios:'Fichas, horas cumpridas e contato de urgência',faculdades:'Lista do cadastro e portal de cada uma',pacientes:'Quem acompanha cada paciente',atendimentos:'Agenda, situação e encarregados',reunioes:'Encontros semanais e mensais de cada clínica',estudos:'Livros, vídeos e links para a turma'};
+const SUB={estagiarios:'Fichas, horas cumpridas e contato de urgência',faculdades:'Lista do cadastro, portal e contato da coordenação',pacientes:'Quem acompanha cada paciente',atendimentos:'Agenda, situação e encarregados',reunioes:'Encontros semanais e mensais de cada clínica',estudos:'Livros, vídeos e links para a turma'};
 function pintaTema(){const e=document.documentElement.dataset.tema==='escuro';$('tema').innerHTML=ico(e?'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1':'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z')+`<span>${e?'Tema claro':'Tema escuro'}</span>`;$('tema').setAttribute('aria-label',e?'Usar tema claro':'Usar tema escuro')}
 function topo(){
  const P=port(),h=new Date().getHours(),sm=view==='semana'&&!P;$('hd').className=sm||P?'g':'';
@@ -65,7 +66,7 @@ function topo(){
 function ferr(){
  if(port()){$('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar livro, vídeo ou tema" aria-label="Buscar material" value="${esc(busca)}"><select id="assu" aria-label="Assunto"><option value="">Todos os assuntos</option>${ASS.map(o=>`<option ${o===assu?'selected':''}>${o}</option>`).join('')}</select><select id="filtro" aria-label="Abordagem"><option value="">Todas as abordagens</option>${ABORD.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select></div>`;return}
  if(view==='semana'||EXT[view]){$('ferr').innerHTML=!demo&&E2.ferr[view]?.()||'';return}
- const s=S[view],f=s.f.find(f=>f.k===s.flt);
+ const s=S[view],f=s.f.find(f=>f.k&&f.k===s.flt);
  $('ferr').innerHTML=`<div class="bar"><span class="esp"></span>${view==='estudos'?'<button id="pv">Ver como estagiário</button>':''}<button id="csv" ${dl?'':'hidden'}>Baixar planilha</button><button class="pri" data-novo="${view}">${s.a} ${s.s}</button></div><div class="filt"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar em ${s.n}" value="${esc(busca)}">${f?`<select id="filtro" aria-label="${f.l}"><option value="">${f.l}: todos</option>${f.o.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select>`:''}${s.f.some(f=>f.k==='data')?`<select id="per" aria-label="Período">${[['','Todas as datas'],['s','Esta semana'],['m','Este mês']].map(([v,l])=>`<option value="${v}" ${v===per?'selected':''}>${l}</option>`).join('')}</select>`:''}</div>`;
 }
 function linhas(){
