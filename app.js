@@ -154,14 +154,14 @@ function ficha(c,id){
  $('dlg').innerHTML=`<div><h2 id="dt">${esc(s.nome(x))}</h2><dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c==='pacientes'&&x.status==='Em tratamento'?`<button data-transf="${esc(id)}">Transferir de clínica</button>`:''}<button class="pri" data-edit="${c}" data-id="${esc(id)}">Editar</button></div></div>`;
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
-// O atendimento vem sempre depois do início do tratamento (o mesmo dia não vale).
-const antes=(data,inicio)=>data<=inicio;
+// O atendimento nunca vem antes do início do tratamento (o mesmo dia vale).
+const antes=(data,inicio)=>data<inicio;
 function confereInicio(c,id,x){
  if(c==='atendimentos'){const p=D.pacientes.find(p=>p.id===x.paciente);if(!p)return;
   if(!p.inicio)return{m:`Preencha o início do tratamento na ficha de ${p.nome} antes de marcar o atendimento.`};
-  if(antes(x.data,p.inicio))return{m:`A data do atendimento precisa ser posterior ao início do tratamento, ${fd(p.inicio)}.`}}
+  if(antes(x.data,p.inicio))return{m:`A data do atendimento não pode ser anterior ao início do tratamento, ${fd(p.inicio)}.`}}
  if(c==='pacientes'&&id){const r=D.atendimentos.filter(a=>a.paciente===id&&antes(a.data,x.inicio)).map(a=>a.data).sort();
-  if(r.length)return{m:`O início do tratamento precisa ser anterior aos atendimentos. O primeiro registrado é de ${fd(r[0])}.`}}
+  if(r.length)return{m:`O início do tratamento não pode ser depois de um atendimento já registrado. O primeiro é de ${fd(r[0])}.`}}
 }
 // Transferência entre as duas clínicas: muda só a clínica. A situação e os atendimentos já registrados ficam como estão.
 const marcados=(x,cl=x.clinica)=>ordem('atendimentos',D.atendimentos.filter(a=>a.paciente===x.id&&a.clinica!==cl&&a.situacao==='Agendado'&&a.data>=iso(new Date)));
