@@ -67,7 +67,7 @@ const ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>
 const SUB={estagiarios:'Fichas, horas cumpridas e contato de urgência',faculdades:'Lista do cadastro, portal e contato da coordenação',pacientes:'Clínica, encarregado e situação de cada um',atendimentos:'Agenda, situação e encarregados',reunioes:'Encontros semanais e mensais de cada clínica',estudos:'Livros, vídeos e links para a turma'};
 function pintaTema(){const e=document.documentElement.dataset.tema==='escuro';$('tema').innerHTML=ico(e?'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1':'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z')+`<span>${e?'Tema claro':'Tema escuro'}</span>`;$('tema').setAttribute('aria-label',e?'Usar tema claro':'Usar tema escuro')}
 function topo(){
- const P=port(),h=new Date().getHours(),sm=view==='semana'&&!P;$('hd').className=sm||P?'g':'';
+ const P=port(),h=new Date().getHours(),sm=view==='semana'&&!P;$('hd').className=sm||P?'g':'';document.body.classList.toggle('fixa',!P&&['semana','agenda'].includes(view));
  $('ti').textContent=P?'Portal de Estudos':sm?(h<5||h>17?'Boa noite':h<12?'Bom dia':'Boa tarde')+', Volmir':EXT[view]?EXT[view][0]:S[view].n;
  $('sub').textContent=EXT[view]&&!P?EXT[view][1]:P?'Livros, vídeos e links escolhidos por Volmir Baez':sm?'Clínicas de Cachoeirinha e Canoas':SUB[view];
  $('clin').hidden=P||['estudos','faculdades','convites','historico','agenda','meus','horas','manual'].includes(view);$('nav').hidden=prev;$('vp').hidden=!prev;
@@ -81,7 +81,7 @@ function ferr(){
  if(port()){$('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar livro, vídeo ou tema" aria-label="Buscar material" value="${esc(busca)}"><select id="assu" aria-label="Assunto"><option value="">Todos os assuntos</option>${ASS.map(o=>`<option ${o===assu?'selected':''}>${o}</option>`).join('')}</select><select id="filtro" aria-label="Abordagem"><option value="">Todas as abordagens</option>${ABORD.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select></div>`;return}
  if(view==='semana'||EXT[view]){$('ferr').innerHTML=!demo&&E2.ferr[view]?.()||'';return}
  const s=S[view],f=s.f.find(f=>f.k&&f.k===s.flt);
- $('ferr').innerHTML=`<div class="bar"><span class="esp"></span>${view==='estudos'?'<button id="pv">Ver como estagiário</button>':''}<button id="csv" ${dl?'':'hidden'}>Baixar planilha</button>${view==='estagiarios'?CONVIDA():`<button class="pri" data-novo="${view}">${s.a} ${s.s}</button>`}</div><div class="filt"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar em ${s.n}" value="${esc(busca)}">${f?`<select id="filtro" aria-label="${f.l}"><option value="">${f.l}: todos</option>${f.o.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select>`:''}${s.f.some(f=>f.k==='data')?`<select id="per" aria-label="Período">${[['','Todas as datas'],['s','Esta semana'],['m','Este mês']].map(([v,l])=>`<option value="${v}" ${v===per?'selected':''}>${l}</option>`).join('')}</select>`:''}</div>`;
+ $('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar em ${s.n}" value="${esc(busca)}">${f?`<select id="filtro" aria-label="${f.l}"><option value="">${f.l}: todos</option>${f.o.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select>`:''}${s.f.some(f=>f.k==='data')?`<select id="per" aria-label="Período">${[['','Todas as datas'],['s','Esta semana'],['m','Este mês']].map(([v,l])=>`<option value="${v}" ${v===per?'selected':''}>${l}</option>`).join('')}</select>`:''}${view==='estudos'?'<button id="pv">Ver como estagiário</button>':''}<button id="csv" ${dl?'':'hidden'}>Baixar planilha</button>${view==='estagiarios'?CONVIDA():`<button class="pri" data-novo="${view}">${s.a} ${s.s}</button>`}</div>`;
 }
 function linhas(){
  const s=S[view],q=busca.trim().toLowerCase(),m=iso(new Date).slice(0,7),a=iso(segunda(0)),z=iso(segunda(1));
@@ -94,7 +94,8 @@ function tabela(c,r){
 function inicio(){return `<section class="vazio"><h2>Comece pelo primeiro cadastro</h2><p>Convide os estagiários, que preenchem a própria ficha, e cadastre os pacientes. Os atendimentos que você marcar aparecem aqui, dia a dia.</p><div>${CONVIDA()}<button data-novo="pacientes">Novo paciente</button><button data-demo="1">Ver com dados de exemplo</button></div></section>`}
 // Semana em colunas, usada pelo administrador e pelo estagiário. O domingo só aparece quando há algo marcado nele.
 const diasDe=ini=>[...DIAS,'Domingo'].map((n,i)=>{const d=new Date(ini);d.setDate(d.getDate()+i);return[n,iso(d)]});
-const CABE=5,LINHAS=12,LIVRE=30;
+// Em telas grandes a agenda ocupa a altura da janela e rola por dentro, então a coluna lista tudo. No celular, o excedente abre na visão do dia.
+const CABE=5,LINHAS=12,LIVRE=30,grande=matchMedia('(min-width:901px)');grande.addEventListener('change',()=>{if(['semana','agenda'].includes(view))pinta()});
 const porHora=(a,b)=>(a.hora||'99').localeCompare(b.hora||'99'),minutos=h=>+h.slice(0,2)*60+ +h.slice(3,5),relogio=m=>[m/60%24|0,m%60].map(n=>String(n).padStart(2,'0')).join(':');
 const fora=e=>EXCECAO.includes(e.situacao),nEv=l=>{const a=l.filter(e=>e.situacao).length,r=l.length-a;return[a?a+(a===1?' atendimento':' atendimentos'):'',r?r+(r===1?' reunião':' reuniões'):''].filter(Boolean).join(' e ')};
 // Um evento na agenda: cartão ou, com "linha", uma linha curta. Só abre a ficha na agenda do administrador.
@@ -106,7 +107,7 @@ function evento(e,quando,linha){
 function colunaDia(d,evs){
  const l=evs.filter(e=>e.data===d).sort(porHora);if(!l.length)return'<span class="none">Sem atendimentos</span>';
  const card=e=>evento(e,e.quando??e.hora??'');if(l.length<=CABE)return l.map(card).join('');
- const at=l.filter(e=>!fora(e)),off=l.filter(fora),v=at.length>LINHAS?at.slice(0,LINHAS-1):at,resto=at.slice(v.length);
+ const at=l.filter(e=>!fora(e)),off=l.filter(fora),v=at.length>LINHAS&&!grande.matches?at.slice(0,LINHAS-1):at,resto=at.slice(v.length);
  // Só o primeiro nome, a menos que dois pacientes do dia tenham o mesmo.
  const p1=e=>e.titulo.split(' ')[0],nome=e=>!e.situacao||at.some(o=>o.situacao&&o.titulo!==e.titulo&&p1(o)===p1(e))?e.titulo:p1(e);
  return `${at.length>CABE?`<div class="lin">${v.map(e=>evento(e,e.quando??e.hora??'',nome(e))).join('')}</div>`:at.map(card).join('')}${resto.length?`<button class="maisn" data-abredia="${d}">+ ${nEv(resto)}</button>`:''}${off.length?`<details><summary>${off.length} ${off.length===1?'cancelado ou falta':'cancelados e faltas'}</summary><div class="lin">${off.map(e=>evento(e,(e.quando??e.hora??'')+', '+e.situacao,nome(e))).join('')}</div></details>`:''}`;
@@ -115,12 +116,12 @@ function colunaDia(d,evs){
 function grade(ini,evs,rodape=()=>'',novo=false){
  if(diaV)return visaoDia(diaV,evs,rodape,novo);
  const hj=iso(new Date),ds=diasDe(ini).filter(([,d],i)=>i<6||evs.some(e=>e.data===d));
- return `<div class="week ${ds.length>6?'sete':''}">${ds.map(([n,d])=>`<div class="day ${d===hj?'hoje':''} ${novo?'livre':''}" ${novo?`data-novodia="${d}"`:''}><b><button data-abredia="${d}" title="Ver o dia">${n} <span>${fd(d).slice(0,5)}</span></button></b>${novo?`<button class="mais" data-novodia="${d}" aria-label="Novo evento, ${n}, ${fd(d).slice(0,5)}" title="Novo evento">+</button>`:''}${colunaDia(d,evs)}${rodape(n)}</div>`).join('')}</div>`;
+ return `<div class="week ${ds.length>6?'sete':''}">${ds.map(([n,d])=>`<div class="day ${d===hj?'hoje':''} ${novo?'livre':''}" ${novo?`data-novodia="${d}"`:''}><b><button data-abredia="${d}" title="Ver o dia">${n} <span>${fd(d).slice(0,5)}${(q=>q>CABE?` · ${q} no dia`:'')(evs.filter(e=>e.data===d&&!fora(e)).length)}</span></button></b>${novo?`<button class="mais" data-novodia="${d}" aria-label="Novo evento, ${n}, ${fd(d).slice(0,5)}" title="Novo evento">+</button>`:''}<div class="evs" data-rola="${d}">${colunaDia(d,evs)}</div>${rodape(n)}</div>`).join('')}</div>`;
 }
 // Um dia inteiro em sequência, com uma coluna por clínica. Lista todos os eventos, sem limite, e mostra os intervalos livres.
 function visaoDia(d,evs,rodape,novo){
  const l=evs.filter(e=>e.data===d).sort(porHora),canc=l.filter(e=>e.situacao==='Cancelado'),v=l.filter(e=>e.situacao!=='Cancelado'),cs=clin&&novo?[clin]:CL.filter(c=>novo||l.some(e=>e.clinica===c));
- const n=diasDe(segunda(sem)).find(x=>x[1]===d)[0],card=e=>evento({...e,quem:[e.quem,novo&&fora(e)?e.situacao:''].filter(Boolean).join(' · ')},e.hora?e.hora+(e.duracao?' às '+relogio(minutos(e.hora)+ +e.duracao):''):'Sem horário');
+ const n=diasDe(segunda(sem)).find(x=>x[1]===d)[0],card=e=>evento({...e,quem:[e.quem,novo&&fora(e)?e.situacao:''].filter(Boolean).join(' · ')},e.hora?e.hora+(e.duracao?' às '+relogio(minutos(e.hora)+ +e.duracao):''):'');
  let h='',fim=null;
  for(const t of[...new Set(v.map(e=>e.hora||''))]){
   const m=t?minutos(t):null,g=v.filter(e=>(e.hora||'')===t);
@@ -129,7 +130,7 @@ function visaoDia(d,evs,rodape,novo){
   // Reunião não tem duração: depois dela, não dá para dizer quando o horário fica livre.
   if(t)fim=g.some(e=>!e.duracao)?null:Math.max(fim??0,...g.map(e=>m+ +e.duracao));
  }
- return `<section class="dia" style="--n:${cs.length||1}">${l.length?`<p>${nEv(v)||'Nada marcado'}${canc.length?`, além de ${canc.length} ${canc.length===1?'cancelado':'cancelados'}`:''}.</p>`:''}${rodape(n)}${v.length?`<div class="dlin cab"><span></span>${cs.map(c=>`<b>${tag(c)}</b>`).join('')}</div>${h}`:'<p class="none">Nada marcado neste dia.</p>'}${canc.length?`<details><summary>${canc.length===1?'1 cancelado':canc.length+' cancelados'}</summary><div class="canc">${canc.map(card).join('')}</div></details>`:''}</section>`;
+ return `<section class="dia ${v.length>LINHAS?'cheio':''}" data-rola="dia" data-dia="${d}" style="--n:${cs.length||1}">${l.length?`<p>${nEv(v)||'Nada marcado'}${canc.length?`, além de ${canc.length} ${canc.length===1?'cancelado':'cancelados'}`:''}.</p>`:''}${rodape(n)}${v.length?`<div class="dlin cab"><span></span>${cs.map(c=>`<b>${tag(c)}</b>`).join('')}</div>${h}`:'<p class="none">Nada marcado neste dia.</p>'}${canc.length?`<details><summary>${canc.length===1?'1 cancelado':canc.length+' cancelados'}</summary><div class="canc">${canc.map(card).join('')}</div></details>`:''}</section>`;
 }
 const fig=(n,a,b)=>`<div><b>${n}</b>${n===1?a:b}</div>`;
 const barraSemana=(ini,extra='')=>{
@@ -150,7 +151,12 @@ function portal(){
 // Atualiza a situação dos atendimentos que já terminaram. Diz se algum mudou.
 const emDia=()=>{let m=false;for(const a of D.atendimentos){const s=situacao(a);if(a.situacao!==s){a.situacao=s;m=true}}return m};
 setInterval(()=>{if(adm&&emDia()&&!$('v').contains(document.activeElement))pinta()},6e4);
+// Repintar a agenda não pode perder o ponto em que a pessoa estava.
 function pinta(){
+ const era=Object.fromEntries([...document.querySelectorAll('[data-rola]')].map(e=>[e.dataset.rola==='dia'?'dia'+e.dataset.dia:e.dataset.rola,e.scrollTop]));
+ pintaTela();for(const e of document.querySelectorAll('[data-rola]')){const t=era[e.dataset.rola==='dia'?'dia'+e.dataset.dia:e.dataset.rola];if(t)e.scrollTop=t}
+}
+function pintaTela(){
  emDia();
  const v=$('v');
  if(!demo&&erro){v.innerHTML=`<section class="vazio"><h2>Não foi possível abrir os dados</h2><p>${esc(erro)}</p><div><button data-demo="1" ${adm?'':'hidden'}>Ver com dados de exemplo</button></div></section>`;return}
@@ -301,7 +307,7 @@ async function mudaSit(t){
 }
 // "#semana/2026-12-25" abre um dia da agenda; assim o botão voltar do navegador retorna à semana.
 const semanaDe=d=>{const x=new Date(d+'T00:00');x.setDate(x.getDate()-(x.getDay()+6)%7);return Math.round((x-segunda(0))/6048e5)};
-function rota(){prev=false;const[h,dv='']=location.hash.slice(1).split('/'),era=diaV;diaV=/^20\d\d-\d\d-\d\d$/.test(dv)&&!isNaN(new Date(dv+'T00:00'))&&iso(new Date(dv+'T00:00'))===dv?dv:'';const n=adm?(TELAS.includes(h)||['relatorios','convites','historico'].includes(h)?h:'semana'):['meus','horas','estudos','manual'].includes(h)?h:'agenda';if(!['semana','agenda'].includes(n))diaV='';if(diaV)sem=semanaDe(diaV);if(n!==view){view=n;busca=filtro=per=''}if(n==='historico')leHist();else if(EXT[n]&&n!=='manual'&&!demo)E2.abrir(n);tudo();$('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});if(diaV&&diaV!==era){$('v').scrollIntoView();$('v').querySelector('h2')?.focus({preventScroll:true})}}
+function rota(){prev=false;const[h,dv='']=location.hash.slice(1).split('/'),era=diaV;diaV=/^20\d\d-\d\d-\d\d$/.test(dv)&&!isNaN(new Date(dv+'T00:00'))&&iso(new Date(dv+'T00:00'))===dv?dv:'';const n=adm?(TELAS.includes(h)||['relatorios','convites','historico'].includes(h)?h:'semana'):['meus','horas','estudos','manual'].includes(h)?h:'agenda';if(!['semana','agenda'].includes(n))diaV='';if(diaV)sem=semanaDe(diaV);if(n!==view){view=n;busca=filtro=per=''}if(n==='historico')leHist();else if(EXT[n]&&n!=='manual'&&!demo)E2.abrir(n);tudo();$('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});if(diaV&&diaV!==era){if(!grande.matches)$('v').scrollIntoView();$('v').querySelector('h2')?.focus({preventScroll:true})}}
 addEventListener('hashchange',rota);
 
 // histórico e cópia de segurança
