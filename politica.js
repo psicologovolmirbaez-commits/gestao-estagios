@@ -7,7 +7,7 @@ O responsável por este sistema é o psicólogo Volmir Baez, CRP [número do CRP
 O sistema organiza o estágio de psicologia nas clínicas de Cachoeirinha e Canoas: grupos, horas, atendimentos, materiais de estudo e relatórios.
 
 # Quais dados são guardados
-- Seus dados: nome, data de nascimento, e-mail da conta Google, telefone e endereço.
+- Seus dados: nome, data de nascimento, e-mail da conta Google, telefone e endereço. O CEP digitado no cadastro é consultado no serviço ViaCEP, sem nenhum outro dado seu.
 - Contato de emergência: nome, telefone e parentesco ou vínculo. Avise essa pessoa de que você informou os dados dela.
 - Dados acadêmicos: instituição, semestre e modalidade.
 - Dados do estágio: clínica, grupo, tipo, período, dias, carga horária, horas, documentos entregues, disponibilidade para supervisão, atendimentos, relatórios, notas e comentários.

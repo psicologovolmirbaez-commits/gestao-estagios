@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src https://tjcirvjfzwlqaqbmzobw.supabase.co; connect-src https://tjcirvjfzwlqaqbmzobw.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src https://tjcirvjfzwlqaqbmzobw.supabase.co; connect-src https://tjcirvjfzwlqaqbmzobw.supabase.co https://viacep.com.br; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <link rel="icon" href="marca/logo.svg">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gestão de Estágios</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <meta name="referrer" content="no-referrer">
-<script src="inicio.js?v=9"></script>
+<script src="inicio.js?v=10"></script>
 <style>
 :root{color-scheme:light;--bg:light-dark(#fff,#151936);--ink:light-dark(#1c2148,#eef0ff);--mut:light-dark(#5b6085,#aab0d6);--line:light-dark(#dfe1ee,#343a66);--soft:light-dark(#f4f3fa,#1f2447);--btn:light-dark(#2b3a9e,#a9b8ff);--btni:light-dark(#fff,#131736);--cac:light-dark(#1a4fa8,#a6cbff);--cacb:light-dark(#dbe9ff,#213c72);--can:light-dark(#a8321f,#ffb9a8);--canb:light-dark(#ffe1d9,#5c2a2c);--bad:light-dark(#b3261e,#ff9d94);
 --ceu1:light-dark(#ffc9b5,#1a1f4d);--ceu2:light-dark(#ffe9d6,#3a3a7c);--sol:light-dark(#fff6e2,#f4efd2);--m1:light-dark(#c9b4dc,#2f3170);--m2:light-dark(#aaa2d6,#262a61);--mata:light-dark(#2f7d64,#1d4a4a);--mata2:light-dark(#1f5f4f,#143738);--rio:light-dark(#3f74d8,#23408f);--rio2:light-dark(#6b9bee,#345bb8);--esp:light-dark(#fff,#cfdcff);--rocha:light-dark(#5a5490,#1c1f4c);--canoa:light-dark(#e2492f,#e8654d);--tit:light-dark(#1c2148,#fff)}
@@ -85,6 +85,8 @@ label.f,.f{display:block;font-weight:600;font-size:15px}.f>input,.f>select,.f>te
 .w{grid-column:1/-1}.f em{display:block;font-style:normal;font-weight:400;color:var(--mut);font-size:14px;margin-top:4px}
 .chk{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .chk label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:0 12px;min-height:44px;font-weight:500}
+.chk.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.chk.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.chk.g2 label{padding-block:8px}
+.combo{position:relative}.combo ul{position:absolute;z-index:5;left:0;right:0;margin:4px 0 0;padding:4px;list-style:none;max-height:230px;overflow:auto;overscroll-behavior:contain;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #1c214833;font-weight:400;font-size:16px}.combo li{padding:10px;border-radius:7px;cursor:pointer}.combo li:hover,.combo li[aria-selected=true]{background:var(--btn);color:var(--btni)}.combo li.nada{background:none;color:var(--mut);cursor:default}
 .chk input{width:18px;min-height:18px;height:18px;margin:0;accent-color:var(--btn)}
 .act{display:flex;flex-wrap:wrap;gap:10px;position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)}.act .r{margin-left:auto}
 .bad{color:var(--bad)}.err{color:var(--bad);font-weight:600;margin:0 0 10px}
@@ -94,7 +96,7 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;marg
 @media(max-width:900px){#app{display:block}#lado{position:static;height:auto;padding:12px 16px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}#sairConta{grid-row:1;grid-column:3}.marca{padding:0}nav{grid-column:1/-1;grid-row:2;display:flex;overflow-x:auto;scrollbar-width:none}nav a{flex:none;padding:8px 13px}nav a svg{display:none}#tema{margin:0}header.g{min-height:240px}}
 @media(max-width:620px){.week{grid-template-columns:1fr}.day{min-height:0}#tema span{display:none}header{min-height:236px;background:var(--ceu1);padding-top:18px}header>svg{top:auto;height:84px}header.g{min-height:318px}header.g>svg{height:160px}.top{align-content:flex-start}}
 @media(max-width:760px){.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px;border:0;padding:3px 0;align-items:center}.stack td::before{content:attr(data-l);color:var(--mut);font-size:14px}.stack td>*{justify-self:start}}
-@media(max-width:560px){fieldset,dl{grid-template-columns:1fr}.seg{width:100%}.seg button{flex:1;padding:6px 4px}.hr{grid-template-columns:minmax(0,1fr) auto}.hr .tr{grid-column:1/-1;grid-row:2}.bar h2{flex-basis:100%}}
+@media(max-width:560px){.chk.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.chk.g2{grid-template-columns:1fr}fieldset,dl{grid-template-columns:1fr}.seg{width:100%}.seg button{flex:1;padding:6px 4px}.hr{grid-template-columns:minmax(0,1fr) auto}.hr .tr{grid-column:1/-1;grid-row:2}.bar h2{flex-basis:100%}}
 .as{font-size:22px;margin:26px 0 4px}section:first-child>.as{margin-top:6px}
 .est{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:24px 28px;margin:12px 0 30px}
 .mat{display:grid;grid-template-columns:128px minmax(0,1fr);gap:16px;align-items:start}.mat b{font-size:17px;line-height:1.3;display:block}.mat p{margin:4px 0;color:var(--mut);font-size:15px}.mat .ob{color:inherit;white-space:pre-line}.mat video{width:100%;border-radius:10px;margin-top:8px;grid-column:1/-1}
@@ -147,10 +149,10 @@ dd{white-space:pre-line}
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="vendor/supabase-2.120.0.js"></script>
-<script src="politica.js?v=9"></script>
-<script src="cidades.js?v=9"></script>
-<script src="ficha.js?v=9"></script>
-<script src="cadastro.js?v=9"></script>
-<script src="conexao.js?v=9"></script>
-<script src="relatorios.js?v=9"></script>
-<script src="app.js?v=9"></script></body></html>
+<script src="politica.js?v=10"></script>
+<script src="cidades.js?v=10"></script>
+<script src="ficha.js?v=10"></script>
+<script src="cadastro.js?v=10"></script>
+<script src="conexao.js?v=10"></script>
+<script src="relatorios.js?v=10"></script>
+<script src="app.js?v=10"></script></body></html>

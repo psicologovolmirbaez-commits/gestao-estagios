@@ -2,18 +2,22 @@
 // Campos da ficha do estagiário. Servem ao cadastro por convite e à tela do administrador.
 // g: grupo; passo: começa uma etapa do cadastro; adm: só na tela do administrador; hc: dica no cadastro.
 // op: não obrigatório no cadastro, com o texto que aparece ao lado do nome do campo.
+// Horários da supervisão, de meia em meia hora, das 7h às 22h.
+const HORARIOS = Array.from({ length: 31 }, (_, i) => String(7 + (i >> 1)).padStart(2, '0') + (i % 2 ? ':30' : ':00'));
 window.CAMPOS_FICHA = [
   { g: 'Dados pessoais', passo: 'Dados pessoais' },
   { k: 'nome', l: 'Nome completo', t: 'text', w: 1, req: 1, ac: 'name' },
   { k: 'email', l: 'E-mail', t: 'email', adm: 1, h: 'Com o e-mail da conta Google, o estagiário ativo entra no sistema.' },
   { k: 'nascimento', l: 'Data de nascimento', t: 'date', ac: 'bday', hc: 'Idade mínima de 18 anos' },
   { k: 'telefone', l: 'Telefone ou WhatsApp', t: 'tel', ac: 'tel-national', hc: 'Ex.: (51) 99999-9999' },
-  { k: 'endereco', l: 'Endereço', t: 'text', w: 1, ac: 'address-line1', hc: 'Rua ou avenida e bairro' },
+  { k: 'cep', l: 'CEP', t: 'text', ac: 'postal-code', hc: 'Preenche rua, bairro e cidade.' },
+  { k: 'cidade', l: 'Cidade', t: 'sel', o: CIDADES_RS, busca: 1, hc: 'Digite para procurar. Só cidades do RS.' },
+  { k: 'endereco', l: 'Endereço', t: 'text', w: 1, ac: 'address-line1', hc: 'Rua ou avenida' },
   { k: 'numero', l: 'Número', t: 'text', hc: 'Se não houver, escreva S/N.' },
   { k: 'complemento', l: 'Complemento', t: 'text', ac: 'address-line2', hc: 'Ex.: casa ou apto 101' },
-  { k: 'cidade', l: 'Cidade', t: 'sel', o: CIDADES_RS, w: 1, hc: 'Municípios do Rio Grande do Sul' },
+  { k: 'bairro', l: 'Bairro', t: 'text', w: 1 },
   { g: 'Contato de emergência' },
-  { k: 'urgNome', l: 'Nome do contato', t: 'text' },
+  { k: 'urgNome', l: 'Nome do contato', t: 'text', w: 1 },
   { k: 'urgPar', l: 'Parentesco ou vínculo', t: 'sel', o: ['Mãe', 'Pai', 'Cônjuge ou companheiro(a)', 'Filho(a)', 'Irmão ou irmã', 'Avó ou avô', 'Tio(a)', 'Primo(a)', 'Amigo(a)', 'Outro'] },
   { k: 'urgTel', l: 'Telefone ou WhatsApp do contato', t: 'tel', hc: 'Ex.: (51) 99999-9999' },
   { g: 'Dados acadêmicos', passo: 'Faculdade e estágio' },
@@ -29,10 +33,10 @@ window.CAMPOS_FICHA = [
   { k: 'dias', l: 'Dias do estágio', t: 'dias', w: 1, op: 'se souber' },
   { g: 'Supervisão', passo: 'Supervisão e documentos' },
   { k: 'supDia', l: 'Dia da supervisão', t: 'sel', o: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'] },
-  { k: 'supHora', l: 'Horário da supervisão', t: 'time' },
+  { k: 'supHora', l: 'Horário da supervisão', t: 'sel', o: HORARIOS },
   { k: 'supDia2', l: 'Segundo dia possível', t: 'sel', o: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'], op: 'opcional' },
-  { k: 'supHora2', l: 'Horário do segundo dia', t: 'time', op: 'opcional' },
-  { k: 'supForma', l: 'Preferência de supervisão', t: 'sel', o: ['Presencial', 'On-line', 'Indiferente'] },
+  { k: 'supHora2', l: 'Horário do segundo dia', t: 'sel', o: HORARIOS, op: 'opcional' },
+  { k: 'supForma', l: 'Preferência de supervisão', t: 'sel', o: ['Presencial', 'On-line', 'Indiferente'], w: 1 },
   { g: 'Documentação do estágio' },
   { k: 'docs', l: 'Documentos já entregues', t: 'dias', o: ['Termo de Compromisso de Estágio', 'Plano de Atividades', 'Convênio ou termo institucional', 'Documentação da faculdade', 'Documentação do local de estágio', 'Seguro', 'Nenhum até agora'], w: 1 },
   { k: 'docsOutros', l: 'Outros documentos', t: 'text', op: 'opcional' },

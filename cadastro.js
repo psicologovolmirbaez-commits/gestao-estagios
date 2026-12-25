@@ -34,9 +34,69 @@ window.telasDeEntrada = (() => {
     if (n.length === 13 && n.startsWith('55')) n = n.slice(2);
     return /^[1-9]{2}9\d{8}$/.test(n) ? `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}` : '';
   }
+  // Compara nomes sem acento, espaço, hífen nem apóstrofo.
+  const chave = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  const naLista = (lista, v) => lista.find(x => chave(x) === chave(v)) || '';
+  // Campo de texto que filtra uma lista enquanto a pessoa digita.
+  function combo(inp, lista) {
+    const ul = inp.nextElementSibling;
+    let itens = [], sel = -1;
+    const fecha = () => { ul.hidden = true; sel = -1; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); };
+    const marca = n => {
+      sel = n;
+      [...ul.children].forEach((li, i) => li.setAttribute('aria-selected', i === n));
+      if (n < 0) return inp.removeAttribute('aria-activedescendant');
+      inp.setAttribute('aria-activedescendant', ul.children[n].id); ul.children[n].scrollIntoView({ block: 'nearest' });
+    };
+    const abre = tudo => {
+      const v = tudo ? '' : chave(inp.value);
+      itens = lista.filter(x => chave(x).includes(v)).sort((a, b) => chave(b).startsWith(v) - chave(a).startsWith(v));
+      ul.innerHTML = itens.map((x, i) => `<li id="${ul.id}_${i}" role="option" aria-selected="false">${esc(x)}</li>`).join('') || '<li class="nada">Nenhuma cidade encontrada</li>';
+      ul.hidden = false; ul.scrollTop = 0; inp.setAttribute('aria-expanded', 'true'); marca(v && itens.length ? 0 : -1);
+    };
+    const escolhe = x => { inp.value = x; inp.setCustomValidity(''); fecha(); };
+    inp.addEventListener('focus', () => abre(!!naLista(lista, inp.value)));
+    inp.addEventListener('click', () => { if (ul.hidden) abre(!!naLista(lista, inp.value)); });
+    inp.addEventListener('input', () => { inp.setCustomValidity(''); abre(); });
+    inp.addEventListener('blur', () => { inp.value = naLista(lista, inp.value) || inp.value; fecha(); });
+    inp.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        if (ul.hidden) return abre(true);
+        if (itens.length) marca((sel + (ev.key === 'ArrowDown' ? 1 : sel < 0 ? 0 : -1) + itens.length) % itens.length);
+      } else if (ev.key === 'Enter' && !ul.hidden && sel >= 0) { ev.preventDefault(); escolhe(itens[sel]); }
+      else if (ev.key === 'Escape') fecha();
+    });
+    ul.addEventListener('mousedown', ev => ev.preventDefault());
+    ul.addEventListener('click', ev => { const n = [...ul.children].indexOf(ev.target.closest('[role=option]')); if (n >= 0) escolhe(itens[n]); });
+  }
+  // O CEP busca rua, bairro e cidade no ViaCEP. Só o número do CEP sai daqui; se falhar, a pessoa preenche à mão.
+  function buscaCep(e) {
+    const dica = e.cep.parentElement.querySelector('em');
+    let ultimo = '';
+    dica.setAttribute('role', 'status');
+    e.cep.inputMode = 'numeric'; e.cep.maxLength = 10;
+    e.cep.addEventListener('input', async () => {
+      const n = e.cep.value.replace(/\D/g, '');
+      if (n.length !== 8) { ultimo = ''; return; }
+      e.cep.value = n.slice(0, 5) + '-' + n.slice(5);
+      if (n === ultimo) return;
+      ultimo = n; dica.textContent = 'Buscando o endereço…';
+      let r = null;
+      try { r = await (await fetch(`https://viacep.com.br/ws/${n}/json/`, { signal: AbortSignal.timeout(6000), referrerPolicy: 'no-referrer', credentials: 'omit' })).json(); } catch (_) {}
+      if (n !== ultimo) return;
+      if (!r) { dica.textContent = 'Não foi possível buscar agora. Preencha o endereço.'; return; }
+      if (r.erro) { dica.textContent = 'CEP não encontrado. Confira o número.'; return; }
+      if (r.uf !== 'RS') { dica.textContent = 'Este CEP não é do Rio Grande do Sul.'; return; }
+      for (const [campo, v] of [[e.endereco, r.logradouro], [e.bairro, r.bairro], [e.cidade, naLista(CIDADES_RS, r.localidade || '')]]) if (v) { campo.value = v; campo.setCustomValidity(''); }
+      dica.textContent = r.logradouro ? 'Endereço preenchido. Confira os dados.' : 'Cidade preenchida. Complete a rua e o bairro.';
+      if (document.activeElement === e.cep) (r.logradouro ? e.numero : e.endereco).focus();
+    });
+  }
   function campo(f) {
     const dica = f.hc ? `<em>${f.hc}</em>` : '', at = `name="${f.k}" ${f.op ? '' : 'required'}`, w = f.w ? ' w' : '';
-    if (f.t === 'dias') return `<div class="f${w}" role="group" aria-label="${f.l}">${rotulo(f)}<div class="chk" ${f.op ? '' : 'data-um="1"'}>${(f.o || DIAS).map(o => `<label><input type="checkbox" name="${f.k}" value="${o}">${o}</label>`).join('')}</div></div>`;
+    if (f.busca) return `<div class="f combo${w}"><label for="cb_${f.k}">${rotulo(f)}</label><input id="cb_${f.k}" ${at} type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="li_${f.k}" autocomplete="off" maxlength="60"><ul id="li_${f.k}" role="listbox" aria-label="${f.l}" hidden></ul>${dica}</div>`;
+    if (f.t === 'dias') return `<div class="f${w}" role="group" aria-label="${f.l}">${rotulo(f)}<div class="chk g${f.o ? 2 : 3}" ${f.op ? '' : 'data-um="1"'}>${(f.o || DIAS).map(o => `<label><input type="checkbox" name="${f.k}" value="${o}">${o}</label>`).join('')}</div></div>`;
     if (f.t === 'sel' || f.t === 'ref') return `<label class="f${w}">${rotulo(f)}<select ${at}><option value="">Escolher</option>${(f.o || []).map(o => `<option value="${esc(o.id || o)}">${esc(o.nome || o)}</option>`).join('')}</select>${dica}</label>`;
     if (f.t === 'area') return `<label class="f${w}">${rotulo(f)}<textarea ${at} maxlength="1000"></textarea>${dica}</label>`;
     const num = f.t === 'number' ? 'min="0.5" max="5000" step="0.5" inputmode="decimal"' : f.t === 'date' ? 'min="1920-01-01" max="2100-12-31"' : 'maxlength="200"';
@@ -81,6 +141,7 @@ window.telasDeEntrada = (() => {
     q('.sairc').onclick = sair;
 
     const e = form.elements;
+    combo(e.cidade, CIDADES_RS); buscaCep(e);
     const limite = new Date(); limite.setFullYear(limite.getFullYear() - 18);
     const adulto = [limite.getFullYear(), limite.getMonth() + 1, limite.getDate()].map(x => String(x).padStart(2, '0')).join('-');
     const tels = [e.telefone, e.urgTel];
@@ -89,6 +150,9 @@ window.telasDeEntrada = (() => {
       secs[n].querySelectorAll('[data-um]').forEach(g => g.querySelector('input').setCustomValidity(g.querySelector(':checked') ? '' : 'Escolha pelo menos uma opção.'));
       e.fim.setCustomValidity(e.fim.value && e.inicio.value && e.fim.value < e.inicio.value ? 'O término precisa ser depois do início.' : '');
       e.nascimento.setCustomValidity(e.nascimento.value > adulto ? 'É preciso ter 18 anos ou mais.' : '');
+      e.cep.setCustomValidity(e.cep.value && !/^\d{5}-?\d{3}$/.test(e.cep.value) ? 'O CEP tem 8 números, no formato 00000-000.' : '');
+      e.cidade.value = naLista(CIDADES_RS, e.cidade.value) || e.cidade.value;
+      e.cidade.setCustomValidity(e.cidade.value && !naLista(CIDADES_RS, e.cidade.value) ? 'Escolha uma cidade da lista.' : '');
       tels.forEach(x => { const t = telefone(x.value); if (t) x.value = t; x.setCustomValidity(x.value && !t ? 'Informe o DDD e os 9 dígitos, como (51) 99999-9999.' : ''); });
       e.supDia2.setCustomValidity(e.supDia2.value && e.supDia2.value === e.supDia.value ? 'Escolha um dia diferente do primeiro.' : !e.supDia2.value && e.supHora2.value ? 'Escolha o dia deste horário.' : '');
       e.supHora2.setCustomValidity(e.supDia2.value && !e.supHora2.value ? 'Informe o horário do segundo dia.' : '');
