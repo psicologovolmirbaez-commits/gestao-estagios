@@ -7,7 +7,7 @@
 <title>Gestão de Estágios</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <meta name="referrer" content="no-referrer">
-<script src="inicio.js?v=37"></script>
+<script src="inicio.js?v=38"></script>
 <style>
 :root{color-scheme:light;--bg:light-dark(#fff,#151936);--ink:light-dark(#1c2148,#eef0ff);--mut:light-dark(#5b6085,#aab0d6);--line:light-dark(#d6d8e8,#3a4070);--hair:light-dark(#e6e7f0,#2c3260);--campo:light-dark(#a9adc9,#535a8c);--soft:light-dark(#f4f3fa,#1f2447);--hoje:light-dark(#f8f8fd,#1a1f42);--sel:light-dark(#e6e8f7,#2b3268);--selt:light-dark(#2b3a9e,#d3dbff);--btn:light-dark(#2b3a9e,#a9b8ff);--btni:light-dark(#fff,#131736);--cac:light-dark(#1a4fa8,#a6cbff);--cacb:light-dark(#dbe9ff,#213c72);--cacp:light-dark(#2f6fd6,#7fb0ff);--can:light-dark(#a8321f,#ffb9a8);--canb:light-dark(#ffe1d9,#5c2a2c);--canp:light-dark(#dc4a30,#ff9680);--bad:light-dark(#b3261e,#ff9d94);--ok:light-dark(#0f5c3a,#8fd8bd);--okb:light-dark(#e1f3ec,#1d4440);--av:light-dark(#6b4a00,#ffe08a);--avb:light-dark(#fff0c2,#4d4220);
 --ceu1:light-dark(#ffc9b5,#1a1f4d);--ceu2:light-dark(#ffe9d6,#3a3a7c);--sol:light-dark(#fff6e2,#f4efd2);--m1:light-dark(#c9b4dc,#2f3170);--m2:light-dark(#aaa2d6,#262a61);--mata:light-dark(#2f7d64,#1d4a4a);--mata2:light-dark(#1f5f4f,#143738);--rio:light-dark(#3f74d8,#23408f);--rio2:light-dark(#6b9bee,#345bb8);--esp:light-dark(#fff,#cfdcff);--rocha:light-dark(#5a5490,#1c1f4c);--canoa:light-dark(#e2492f,#e8654d);--tit:light-dark(#1c2148,#fff);--pad:max(2.2vw,16px)}
@@ -138,6 +138,8 @@ label.f,.f{display:block;font-weight:600;font-size:15px}.f>input,.f>select,.f>te
 .chk{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .chk label{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:46px;font-weight:500}
 .chk.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.chk.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.chk.g2 label{padding-block:8px}
+.chk .nao{color:var(--mut);background:var(--soft)}.chk small{color:var(--mut);font-weight:400}
+.chk.g3 label:has(small){padding-block:7px}
 .chk input{width:18px;min-height:18px;height:18px;margin:0;flex:none;accent-color:var(--btn)}
 #form .f:has(>.chk #c_participa){padding-top:29px}#form .f:has(>.chk #c_participa) .chk{margin:0}
 .data{display:flex;align-items:center;margin-top:6px;min-height:46px;border:1px solid var(--campo);border-radius:8px;background:var(--bg);padding:0 4px 0 9px;font-weight:400;font-size:16px;cursor:text}.data:focus-within{outline:3px solid #ff8b3d;outline-offset:2px}.data [data-n]{width:2.1em;min-height:42px;border:0;padding:0;background:none;text-align:center;outline:0}.data [data-n="4"]{width:3.2em}.data span{color:var(--mut)}.data .cal{position:relative;display:grid;place-items:center;width:42px;height:42px;margin-left:auto;color:var(--ink);overflow:hidden}.cal svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.8}.cal input{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;opacity:0;cursor:pointer}.cal input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
@@ -215,11 +217,11 @@ fieldset,#form fieldset{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 1
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="vendor/supabase-2.120.0.js"></script>
-<script src="politica.js?v=37"></script>
-<script src="cidades.js?v=37"></script>
-<script src="ficha.js?v=37"></script>
-<script src="manual.js?v=37"></script>
-<script src="cadastro.js?v=37"></script>
-<script src="conexao.js?v=37"></script>
-<script src="relatorios.js?v=37"></script>
-<script src="app.js?v=37"></script></body></html>
+<script src="politica.js?v=38"></script>
+<script src="cidades.js?v=38"></script>
+<script src="ficha.js?v=38"></script>
+<script src="manual.js?v=38"></script>
+<script src="cadastro.js?v=38"></script>
+<script src="conexao.js?v=38"></script>
+<script src="relatorios.js?v=38"></script>
+<script src="app.js?v=38"></script></body></html>
