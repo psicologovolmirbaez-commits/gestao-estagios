@@ -11,8 +11,8 @@ window.telasDeEntrada = (() => {
     }
     return h + (lista ? '</ul>' : '');
   };
-  const confirmacoes = `<div class="ace"><label><input type="checkbox" name="confirma" required><span>Confirmo o envio dos meus dados à plataforma, para a gestão do meu estágio, como explica a política de uso.</span></label>
-    <label><input type="checkbox" name="aceita" required><span>Li e aceito a política de uso, incluindo as regras de sigilo sobre os pacientes.</span></label></div>`;
+  const caixaDe = (nome, texto) => `<label><input type="checkbox" name="${nome}" required><span>${esc(texto)}</span></label>`;
+  const aceitePolitica = caixaDe('aceita', 'Confirmo o envio dos meus dados à plataforma e aceito a política de uso, incluindo as regras de sigilo sobre os pacientes.');
   const quadro = p => `<h2>Política de uso</h2><div class="pol" tabindex="0" role="region" aria-label="Política de uso">${politicaHtml(p.texto)}</div>`;
   function montar(caixa, titulo, texto, miolo, rotulo, enviar, sair, email) {
     caixa.classList.add('cad');
@@ -113,30 +113,31 @@ window.telasDeEntrada = (() => {
       else p.h += campo(f.t === 'ref' ? { ...f, o: c[f.r] } : f);
     }
     passos.forEach(p => { p.h += '</fieldset>'; });
-    passos.at(-1).h += `<fieldset><legend>Política de uso</legend><p class="w">Explica quais dados são guardados, quem vê e as regras de sigilo. <button type="button" class="lerpol">Ler a política de uso</button></p></fieldset>${confirmacoes}`;
+    passos.at(-1).h += `<fieldset><legend>Leitura e confirmação</legend><p class="w">Leia os dois textos antes de confirmar. O que você preencheu fica guardado enquanto lê.</p><div class="w ler"><button type="button" data-ler="politica">Ler a política de uso</button><button type="button" data-ler="manual">Ler o manual do estagiário</button></div></fieldset><div class="ace">${aceitePolitica}${caixaDe('manual', MANUAL.declaracao)}</div>`;
     caixa.classList.add('cad');
     caixa.innerHTML = `<div class="telaform"><h1>Cadastro de estagiário</h1><p>O convite só é usado quando você concluir.</p><form novalidate autocomplete="on"><p class="etapa" tabindex="-1"></p><div class="barra" aria-hidden="true">${passos.map(() => '<i></i>').join('')}</div>${passos.map(p => `<section>${p.h}</section>`).join('')}<p class="err" role="alert" hidden></p><div class="act"><button type="button" class="volta">Voltar</button><button class="pri"></button></div><small>Conta: ${esc(email)} <button type="button" class="link sairc">Sair</button></small></form></div>
-      <div class="pagpol" hidden><h1 tabindex="-1">Política de uso</h1><article>${politicaHtml(c.politica.texto)}<div class="act"><button type="button" class="pri">Voltar ao cadastro</button></div></article></div>`;
-    const q = x => caixa.querySelector(x), form = q('form'), secs = [...form.querySelectorAll('section')], er = q('.err'), ok = form.querySelector('.pri'), pg = q('.pagpol'), tela = q('.telaform');
-    let atual = 0, y = 0;
-    // As etapas e a política entram no histórico do navegador: o botão voltar funciona e nada digitado se perde.
+      ${[['politica', 'Política de uso', '', c.politica.texto], ['manual', MANUAL.titulo, MANUAL.local, MANUAL.texto]].map(([k, t, sub, x]) => `<div class="pagpol" data-doc="${k}" hidden><h1 tabindex="-1">${esc(t)}</h1><article>${sub ? `<p><b>${esc(sub)}</b></p>` : ''}${politicaHtml(x)}<div class="act"><button type="button" class="pri">Voltar ao cadastro</button></div></article></div>`).join('')}`;
+    const q = x => caixa.querySelector(x), form = q('form'), secs = [...form.querySelectorAll('section')], er = q('.err'), ok = form.querySelector('.pri'), docs = [...caixa.querySelectorAll('.pagpol')], tela = q('.telaform');
+    let atual = 0, y = 0, lido = '';
+    // As etapas, a política e o manual entram no histórico do navegador: o botão voltar funciona e nada digitado se perde.
     function mostra(foco) {
-      const e = history.state || {}, lendo = !!e.politica;
+      const e = history.state || {}, lendo = docs.find(d => d.dataset.doc === e.doc);
       atual = Math.min(e.passo || 0, secs.length - 1);
-      tela.hidden = lendo; pg.hidden = !lendo;
+      tela.hidden = !!lendo; docs.forEach(d => { d.hidden = d !== lendo; });
       secs.forEach((x, n) => { x.hidden = n !== atual; });
       q('.etapa').innerHTML = `Etapa ${atual + 1} de ${secs.length}: <b>${passos[atual].n}</b>`;
       form.querySelectorAll('.barra i').forEach((x, n) => { x.className = n <= atual ? 'on' : ''; });
       q('.volta').hidden = !atual; ok.textContent = atual === secs.length - 1 ? 'Concluir cadastro' : 'Continuar'; er.hidden = true;
       if (!foco) return;
-      scrollTo(0, foco === 'pol' && !lendo ? y : 0);
-      (lendo ? pg.querySelector('h1') : foco === 'pol' ? q('.lerpol') : q('.etapa')).focus({ preventScroll: true });
+      const volta = !lendo && lido; lido = lendo ? e.doc : '';
+      scrollTo(0, volta ? y : 0);
+      (lendo ? lendo.querySelector('h1') : volta ? q(`[data-ler=${volta}]`) : q('.etapa')).focus({ preventScroll: true });
     }
-    const vai = (passo, politica) => { history.pushState({ passo, politica }, ''); mostra(politica ? 'pol' : 'passo'); };
+    const vai = (passo, doc) => { history.pushState({ passo, doc }, ''); mostra(true); };
     history.replaceState(null, ''); mostra();
-    addEventListener('popstate', () => { if (caixa.contains(form)) mostra(pg.hidden ? 'passo' : 'pol'); });
-    q('.lerpol').onclick = () => { y = scrollY; vai(atual, true); };
-    pg.querySelector('.pri').onclick = () => history.back();
+    addEventListener('popstate', () => { if (caixa.contains(form)) mostra(true); });
+    form.querySelectorAll('[data-ler]').forEach(b => { b.onclick = () => { y = scrollY; vai(atual, b.dataset.ler); }; });
+    docs.forEach(d => { d.querySelector('.pri').onclick = () => history.back(); });
     q('.volta').onclick = () => history.back();
     q('.sairc').onclick = sair;
 
@@ -176,12 +177,12 @@ window.telasDeEntrada = (() => {
         d[f.k] = f.t === 'dias' ? fd.getAll(f.k) : f.t === 'number' && fd.get(f.k) !== '' ? +fd.get(f.k) : fd.get(f.k).trim();
       }
       ok.disabled = true; ok.textContent = 'Enviando…';
-      try { await enviar({ ...d, confirma: e.confirma.checked, aceita: e.aceita.checked }); }
+      try { await enviar({ ...d, aceita: e.aceita.checked, manual: e.manual.checked }); }
       catch (x) { er.textContent = x?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'; er.hidden = false; ok.disabled = false; ok.textContent = 'Concluir cadastro'; }
     };
   }
   return {
     politicaHtml, cadastro,
-    aceite: (caixa, p, email, enviar, sair) => montar(caixa, 'Política de uso', 'Leia e aceite a versão atual para continuar.', quadro(p) + confirmacoes, 'Aceitar e continuar', enviar, sair, email),
+    aceite: (caixa, p, email, enviar, sair) => montar(caixa, 'Política de uso', 'Leia e aceite a versão atual para continuar.', quadro(p) + `<div class="ace">${aceitePolitica}</div>`, 'Aceitar e continuar', enviar, sair, email),
   };
 })();

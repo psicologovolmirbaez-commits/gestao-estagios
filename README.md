@@ -11,7 +11,8 @@ Site para gerir estágios de psicologia em duas clínicas (Cachoeirinha e Canoas
 ## Convites e relatórios
 
 - `supabase/03_convites_relatorios.sql`: convites de uso único, política de uso, relatórios e limites de uso (rate limit).
-- `ficha.js`: campos da ficha do estagiário. Mudou um campo aqui, mude também em `supabase/07_cep_bairro.sql` (a versão mais nova de `convite_concluir`).
+- `ficha.js`: campos da ficha do estagiário. Mudou um campo aqui, mude também em `supabase/08_manual.sql` (a versão mais nova de `convite_concluir`).
+- `manual.js`: texto do manual do estagiário e a declaração confirmada no cadastro. Mudou o texto, mude a versão.
 - `cidades.js`: municípios do Rio Grande do Sul, para o campo Cidade.
 - `cadastro.js`: cadastro por convite e aceite da política. `relatorios.js`: envio, avaliação e convites. `politica.js`: rascunho da política.
 - `supabase/functions/servidor/index.ts`: única ponte entre o site e o Google Drive. Confere o login e a permissão antes de entregar qualquer arquivo.

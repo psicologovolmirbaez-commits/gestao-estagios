@@ -96,7 +96,7 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     if (data === 'aceite') {
       const { data: p } = await sb.from('politicas').select('versao,texto').order('versao', { ascending: false }).limit(1).single();
       if (!p) return porta('Sem conexão', 'Não foi possível abrir a política de uso.', [['Tentar de novo', () => location.reload()], ['Sair', sair]]);
-      return telasDeEntrada.aceite(caixa(), p, email, async f => { await rpc('politica_aceitar', { p_versao: p.versao, p_confirma: !!f.confirma, p_aceita: !!f.aceita }); location.reload(); }, sair);
+      return telasDeEntrada.aceite(caixa(), p, email, async f => { await rpc('politica_aceitar', { p_versao: p.versao, p_confirma: !!f.aceita, p_aceita: !!f.aceita }); location.reload(); }, sair);
     }
     if (!data && token()) {
       const t = token();
@@ -105,8 +105,8 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
       catch (x) { return porta('Convite não aceito', x.m, [['Usar outra conta', sair], ['Tentar de novo', () => location.reload()]]); }
       if (!c.faculdades?.length) return porta('Cadastro ainda não disponível', 'Volmir Baez precisa cadastrar as faculdades antes. Seu convite continua valendo.', [['Tentar de novo', () => location.reload()], ['Sair', sair]]);
       return telasDeEntrada.cadastro(caixa(), c, email, async f => {
-        const { confirma, aceita, ...dados } = f;
-        await rpc('convite_concluir', { p_token: t, p_dados: dados, p_versao: c.politica.versao, p_confirma: !!confirma, p_aceita: !!aceita });
+        const { aceita, manual, ...dados } = f;
+        await rpc('convite_concluir', { p_token: t, p_dados: dados, p_versao: c.politica.versao, p_confirma: !!aceita, p_aceita: !!aceita, p_manual: manual ? MANUAL.versao : null });
         esquecer(); location.reload();
       }, sair);
     }
