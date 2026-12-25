@@ -21,7 +21,7 @@ horas:{n:'Horas',s:'registro de horas',a:'Novo',nome:x=>nm('estagiarios',x.estag
  c:['data','estagiario','atividade','horas','obs']},
 pacientes:{n:'Pacientes',s:'paciente',a:'Novo',nome:x=>x.nome,flt:'status',f:[{k:'nome',l:'Nome do paciente',t:'text',req:1,w:1},clinica,psi,{k:'inicio',l:'Início do tratamento',t:'date',req:1},{k:'status',l:'Situação',t:'sel',o:['Em tratamento','Alta','Desistência',EXTERNA],d:'Em tratamento',req:1,soEd:1},{k:'obs',l:'Observações',t:'area',w:1,h:'Use para recados de organização. A evolução clínica fica no prontuário.'}],
  c:['nome','clinica','psicologo','inicio','status']},
-atendimentos:{n:'Atendimentos',s:'atendimento',a:'Novo',nome:x=>nm('pacientes',x.paciente)+', '+fd(x.data),flt:'situacao',f:[clinica,{k:'paciente',l:'Paciente',t:'ref',r:'pacientes',req:1},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time',req:1},psi,{k:'estagiario',l:'Estagiário que atende',t:'ref',r:'estagiarios'},{k:'duracao',l:'Duração em minutos',t:'number',d:50,req:1},{k:'situacao',l:'Situação',t:'sel',o:SIT,d:'Agendado',req:1},{k:'obs',l:'Observações',t:'area',w:1}],
+atendimentos:{n:'Atendimentos',s:'atendimento',a:'Novo',nome:x=>nm('pacientes',x.paciente)+', '+fd(x.data),flt:'situacao',f:[clinica,{k:'paciente',l:'Paciente',t:'ref',r:'pacientes',req:1},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time',req:1},psi,{k:'estagiario',l:'Quem atende',t:'ref',r:'estagiarios',vz:'O psicólogo encarregado',h:'Sem estagiário, o atendimento é do psicólogo.'},{k:'duracao',l:'Duração em minutos',t:'number',d:50,req:1},{k:'situacao',l:'Situação',t:'sel',o:SIT,d:'Agendado',req:1},{k:'obs',l:'Observações',t:'area',w:1}],
  c:['data','hora','paciente','clinica','psicologo','estagiario','situacao']},
 reunioes:{n:'Reuniões',s:'reunião',a:'Nova',nome:x=>'Reunião '+(x.tipo||'').toLowerCase()+', '+fd(x.data),flt:'tipo',f:[{k:'tipo',l:'Tipo de reunião',t:'sel',o:['Semanal','Mensal'],req:1,d:'Semanal'},clinica,{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time'},{k:'pauta',l:'Pauta',t:'area',w:1,req:1},{k:'presentes',l:'Estagiários presentes',t:'multi',r:'estagiarios',w:1},{k:'pacientes',l:'Pacientes acompanhados na reunião',t:'multi',r:'pacientes',w:1},{k:'encaminhamentos',l:'Encaminhamentos',t:'area',w:1}],
  c:['data','tipo','clinica','pauta',['Presentes',x=>(x.presentes||[]).length],['Pacientes',x=>(x.pacientes||[]).length]]},
@@ -42,9 +42,9 @@ const nm=(c,i)=>i?(D[c].find(x=>x.id===i)?S[c].nome(D[c].find(x=>x.id===i)):'Cad
 const horas=i=>D.horas.filter(h=>h.estagiario===i).reduce((s,h)=>s+(+h.horas||0),0)+D.atendimentos.filter(a=>a.estagiario===i&&a.situacao==='Realizado').reduce((s,a)=>s+(+a.duracao||0)/60,0);
 const clinDe=(c,x)=>c==='horas'?D.estagiarios.find(e=>e.id===x.estagiario)?.clinica:x.clinica;
 const da=c=>D[c].filter(x=>!clin||['estudos','faculdades'].includes(c)||clinDe(c,x)===clin);
-const val=(c,k,x)=>{const f=S[c].f.find(f=>f.k===k),v=x[k];if(!f)return'';if(f.t==='ref')return nm(f.r,v);if(f.t==='date')return fd(v);if(f.t==='dias')return(v||[]).map(d=>f.o?d:d.slice(0,3)).join(', ');if(f.t==='multi')return(v||[]).map(i=>nm(f.r,i)).join(', ');if(f.t==='file')return v?.nome||'';if(k==='horas')return fh(+v||0);return v??''};
+const val=(c,k,x)=>{const f=S[c].f.find(f=>f.k===k),v=x[k];if(!f)return'';if(f.t==='ref')return nm(f.r,v)||(f.vz?x.psicologo||RESP:'');if(f.t==='date')return fd(v);if(f.t==='dias')return(v||[]).map(d=>f.o?d:d.slice(0,3)).join(', ');if(f.t==='multi')return(v||[]).map(i=>nm(f.r,i)).join(', ');if(f.t==='file')return v?.nome||'';if(k==='horas')return fh(+v||0);return v??''};
 const cel=(c,col,x)=>Array.isArray(col)?col[1](x):val(c,col,x);
-const cab=(c,col)=>Array.isArray(col)?col[0]:({nome:'Nome',titulo:'Título',psicologo:'Psicólogo',estagiario:'Estagiário',tipo:'Tipo',para:'Estágio',dias:'Dias',portal:'Portal',coord:'Coordenador',horas:'Horas'})[col]||S[c].f.find(f=>f.k===col).l;
+const cab=(c,col)=>Array.isArray(col)?col[0]:({nome:'Nome',titulo:'Título',psicologo:'Psicólogo',estagiario:'Estagiário',tipo:'Tipo',para:'Estágio',dias:'Dias',portal:'Portal',coord:'Coordenador',horas:'Horas'})[c==='atendimentos'&&col==='estagiario'?'':col]||S[c].f.find(f=>f.k===col).l;
 const tag=v=>`<span class="tag ${CL.includes(v)?v:''}">${esc(v)}</span>`;
 const ordem=(c,a)=>[...a].sort((x,y)=>['atendimentos','horas','reunioes'].includes(c)?((y.data||'')+(y.hora||'')).localeCompare((x.data||'')+(x.hora||'')):S[c].nome(x).localeCompare(S[c].nome(y),'pt-BR'));
 const bloq=()=>!demo&&(!db||pronto.size<alvo().length);
@@ -124,9 +124,9 @@ const FALHA='Não foi possível salvar. Verifique a conexão e tente de novo.';
 // formulário
 const ops=(f,cl,sel)=>ordem(f.r,D[f.r]).filter(x=>!cl||!x.clinica||x.clinica===cl||[].concat(sel||[]).includes(x.id));
 function campo(f,v,cl){
- if(f.g)return'';const i='c_'+f.k,r=f.req?'required':'',L=f.l+(f.req?'':' <span style="font-weight:400;color:var(--mut)">(opcional)</span>'),h=f.h?`<em>${f.h}</em>`:'';
+ if(f.g)return'';const i='c_'+f.k,r=f.req?'required':'',L=f.l+(f.req||f.vz?'':' <span style="font-weight:400;color:var(--mut)">(opcional)</span>'),h=f.h?`<em>${f.h}</em>`:'';
  if(f.t==='dias'||f.t==='multi'){const o=f.t==='dias'?(f.o||DIAS).map(d=>[d,d]):ops(f,cl,v).map(x=>[x.id,S[f.r].nome(x)]);return `<div class="f w" id="${i}" role="group" aria-label="${f.l}">${f.l}<div class="chk">${o.map(([a,b])=>`<label><input type="checkbox" value="${esc(a)}" ${(v||[]).includes(a)?'checked':''}>${esc(b)}</label>`).join('')||`<span class="none">Nenhum cadastro nesta clínica ainda.</span>`}</div></div>`}
- if(f.t==='sel'||f.t==='ref'){const o=f.t==='sel'?f.o.map(x=>[x,x]):ops(f,cl,v).map(x=>[x.id,S[f.r].nome(x)]);return `<label class="f ${f.w?'w':''}">${L}<select id="${i}" ${r}><option value="">Escolher</option>${o.map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('')}</select>${f.t==='ref'&&!o.length?`<em>Cadastre primeiro em ${S[f.r].n}.</em>`:h}</label>`}
+ if(f.t==='sel'||f.t==='ref'){const o=f.t==='sel'?f.o.map(x=>[x,x]):ops(f,cl,v).map(x=>[x.id,S[f.r].nome(x)]);return `<label class="f ${f.w?'w':''}">${L}<select id="${i}" ${r}><option value="">${f.vz||'Escolher'}</option>${o.map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('')}</select>${f.t==='ref'&&!f.vz&&!o.length?`<em>Cadastre primeiro em ${S[f.r].n}.</em>`:h}</label>`}
  if(f.t==='file')return `<div class="f w"><label for="${i}">${L}</label><input id="${i}" type="file" accept="application/pdf,video/mp4,video/webm" ${ass?'':'disabled'}>${v?`<em>Arquivo atual: ${esc(v.nome)}</em><div class="chk"><label><input type="checkbox" id="c_tira">Remover o arquivo atual</label></div>`:''}${h}</div>`;
  if(f.t==='area')return `<label class="f w">${L}<textarea id="${i}" ${r} maxlength="5000">${esc(v)}</textarea>${h}</label>`;
  return `<label class="f ${f.w?'w':''}">${L}<input id="${i}" type="${f.t}" ${r} value="${esc(v)}" ${f.t==='number'?`min="0" step="${f.step||1}"`:'maxlength="300"'} ${f.list?'list="psis"':f.sug?`list="l_${f.k}"`:''} ${f.t==='url'?'pattern="https://.+" title="O link precisa começar com https://"':''}>${f.sug?`<datalist id="l_${f.k}">${f.sug.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}${h}</label>`;
@@ -154,12 +154,29 @@ function ficha(c,id){
  $('dlg').innerHTML=`<div><h2 id="dt">${esc(s.nome(x))}</h2><dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c==='pacientes'&&x.status==='Em tratamento'?`<button data-transf="${esc(id)}">Transferir de clínica</button>`:''}<button class="pri" data-edit="${c}" data-id="${esc(id)}">Editar</button></div></div>`;
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
+// Ninguém fica em dois atendimentos ao mesmo tempo, em nenhuma das clínicas. Na mesma clínica, começar no minuto em que outro termina vale. Entre clínicas, precisa sobrar TROCA minutos. Cancelado não ocupa horário.
+const TROCA=20;
+const quemAtende=a=>a.estagiario||'psi:'+(a.psicologo||RESP).trim().toLowerCase();
+const faixa=a=>{const i=new Date(a.data+'T'+a.hora).getTime();return[i,i+(+a.duracao||0)*6e4]};
+const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+function conflito(id,x){
+ if(x.situacao==='Cancelado')return;
+ if(!(+x.duracao>0))return{m:'Informe a duração do atendimento em minutos.'};
+ const[i,f]=faixa(x);
+ for(const a of ordem('atendimentos',D.atendimentos)){
+  if(a.id===id||a.situacao==='Cancelado')continue;const[j,g]=faixa(a),t=a.clinica===x.clinica?0:TROCA*6e4;if(!(i<g+t&&j<f+t))continue;
+  const quando=`em ${fd(a.data)}, das ${hm(j)} às ${hm(g)}, em ${a.clinica}.${i<g&&j<f?'':` Entre uma clínica e outra, deixe pelo menos ${TROCA} minutos.`}`,txt=i<g&&j<f?'Conflito de horário':'Intervalo curto entre as clínicas';
+  if(a.paciente===x.paciente)return{m:`${txt}: ${nm('pacientes',a.paciente)} já tem atendimento com ${val('atendimentos','estagiario',a)} ${quando}`};
+  if(quemAtende(a)===quemAtende(x))return{m:`${txt}: ${val('atendimentos','estagiario',a)} já atende ${nm('pacientes',a.paciente)} ${quando}`};
+ }
+}
 // O atendimento nunca vem antes do início do tratamento (o mesmo dia vale).
 const antes=(data,inicio)=>data<inicio;
 function confereInicio(c,id,x){
  if(c==='atendimentos'){const p=D.pacientes.find(p=>p.id===x.paciente);if(!p)return;
   if(!p.inicio)return{m:`Preencha o início do tratamento na ficha de ${p.nome} antes de marcar o atendimento.`};
-  if(antes(x.data,p.inicio))return{m:`A data do atendimento não pode ser anterior ao início do tratamento, ${fd(p.inicio)}.`}}
+  if(antes(x.data,p.inicio))return{m:`A data do atendimento não pode ser anterior ao início do tratamento, ${fd(p.inicio)}.`};
+  return conflito(id,x)}
  if(c==='pacientes'&&id){const r=D.atendimentos.filter(a=>a.paciente===id&&antes(a.data,x.inicio)).map(a=>a.data).sort();
   if(r.length)return{m:`O início do tratamento não pode ser depois de um atendimento já registrado. O primeiro é de ${fd(r[0])}.`}}
 }
@@ -207,7 +224,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(b.id==='csv'){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'},fs=S[view].f.filter(f=>f.k);const t='\ufeff'+[fs.map(f=>q(f.l)),...linhas().map(x=>fs.map(f=>q(val(view,f.k,x))))].map(r=>r.join(';')).join('\r\n');try{await dl.save({filename:view+'.csv',data:t})}catch(_){}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value;pinta()}});
-document.addEventListener('change',async e=>{const t=e.target;if(t.id==='arqcopia')return leCopia(t);if(t.id==='assu'){assu=t.value;pinta()}else if(t.id==='filtro'){filtro=t.value;pinta()}else if(t.id==='per'){per=t.value;pinta()}else if(t.dataset.sit){const x=D.atendimentos.find(a=>a.id===t.dataset.sit);if(x)try{await salva('atendimentos',x.id,{...x,situacao:t.value});toast('Situação atualizada.')}catch(_){toast(FALHA);pinta()}}});
+document.addEventListener('change',async e=>{const t=e.target;if(t.id==='arqcopia')return leCopia(t);if(t.id==='assu'){assu=t.value;pinta()}else if(t.id==='filtro'){filtro=t.value;pinta()}else if(t.id==='per'){per=t.value;pinta()}else if(t.dataset.sit){const x=D.atendimentos.find(a=>a.id===t.dataset.sit);const cf=x&&x.situacao==='Cancelado'&&conflito(x.id,{...x,situacao:t.value});if(cf){toast(cf.m);pinta();return}if(x)try{await salva('atendimentos',x.id,{...x,situacao:t.value});toast('Situação atualizada.')}catch(_){toast(FALHA);pinta()}}});
 function rota(){prev=false;const h=location.hash.slice(1);const n=adm?(TELAS.includes(h)||['relatorios','convites','historico'].includes(h)?h:'semana'):['horas','estudos','manual'].includes(h)?h:'meus';if(n!==view){view=n;busca=filtro=per=''}if(n==='historico')leHist();else if(EXT[n]&&n!=='manual'&&!demo)E2.abrir(n);tudo();$('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 addEventListener('hashchange',rota);
 
@@ -236,6 +253,7 @@ function historico(){
 async function recupera(id,b){
  const h=hist.find(x=>x.id===id);if(!h)return;b.disabled=true;
  const{arquivo,...x}=h.antes;
+ const cf=h.colecao==='atendimentos'&&conflito(h.registro,x);if(cf){b.disabled=false;return toast(cf.m)}
  try{await salva(h.colecao,h.registro,x);toast(arquivo?'Cadastro recuperado, sem o arquivo anexado.':'Cadastro recuperado.');leHist()}catch(_){b.disabled=false;toast(FALHA)}
 }
 async function baixaCopia(b){
