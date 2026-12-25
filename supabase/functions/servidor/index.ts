@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
     }
     if (acao === 'convidar') { // cria (ou refaz) o convite e manda o link por e-mail
       const c = corpo.id ? await chamar('convite_reenviar', { p_id: corpo.id })
-        : await chamar('convite_criar', { p_email: corpo.email, p_clinica: corpo.clinica, p_tipo: corpo.tipo, p_grupo: corpo.grupo });
+        : await chamar('convite_criar', { p_email: corpo.email, p_clinica: corpo.clinica });
       if (!c.email) throw new Aviso('Informe o e-mail do estagiário.');
       const link = `${SITE}/gestao-estagios/#convite=${c.token}`;
       try { await script({ acao: 'email', para: c.email, link }); }

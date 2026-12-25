@@ -49,7 +49,7 @@ window.telasDeEntrada = (() => {
       if (f.adm) continue;
       if (f.passo) passos.push({ n: f.passo, h: '' });
       const p = passos.at(-1);
-      if (f.g) p.h += `${p.h ? '</fieldset>' : ''}<fieldset><legend>${f.g}</legend>${f.vinculo ? `<p class="w">Clínica de ${esc(c.clinica)}${c.grupo ? ', ' + esc(c.grupo) : ''}. Definido no convite.</p>` : ''}`;
+      if (f.g) p.h += `${p.h ? '</fieldset>' : ''}<fieldset><legend>${f.g}</legend>${f.vinculo ? `<p class="w">Clínica de ${esc(c.clinica)}. Definida no convite.</p>` : ''}`;
       else p.h += campo(f.t === 'ref' ? { ...f, o: c[f.r] } : f);
     }
     passos.forEach(p => { p.h += '</fieldset>'; });
@@ -81,7 +81,6 @@ window.telasDeEntrada = (() => {
     q('.sairc').onclick = sair;
 
     const e = form.elements;
-    e.tipo.value = c.tipo;
     const limite = new Date(); limite.setFullYear(limite.getFullYear() - 18);
     const adulto = [limite.getFullYear(), limite.getMonth() + 1, limite.getDate()].map(x => String(x).padStart(2, '0')).join('-');
     const tels = [e.telefone, e.urgTel];
