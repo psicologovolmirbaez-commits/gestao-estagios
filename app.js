@@ -26,7 +26,7 @@ horas:{n:'Horas',s:'registro de horas',a:'Novo',nome:x=>nm('estagiarios',x.estag
  c:['data','estagiario','atividade','horas','obs']},
 pacientes:{n:'Pacientes',s:'paciente',a:'Novo',nome:x=>x.nome,flt:'status',f:[{k:'nome',l:'Nome do paciente',t:'text',req:1,w:1},clinica,psi,{k:'inicio',l:'Início do tratamento',t:'date',req:1},{k:'status',l:'Situação',t:'sel',o:['Em tratamento','Alta','Desistência',EXTERNA],d:'Em tratamento',req:1,soEd:1},{k:'obs',l:'Observações',t:'area',w:1,h:'Use para recados de organização. A evolução clínica fica no prontuário.'}],
  c:['nome','clinica','psicologo','inicio','status']},
-atendimentos:{n:'Atendimentos',s:'atendimento',a:'Novo',nome:x=>nm('pacientes',x.paciente)+', '+fd(x.data),flt:'situacao',f:[clinica,{k:'paciente',l:'Paciente',t:'ref',r:'pacientes',req:1},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time',req:1},psi,{k:'estagiario',l:'Estagiário',t:'ref',r:'estagiarios',vz:'Nenhum, só o psicólogo',papel:1},{k:'participa',l:'Psicólogo participa do atendimento',t:'marca',d:true,w:1,h:'Com a marcação, o horário fica ocupado para o estagiário e para o psicólogo.'},{k:'duracao',l:'Duração em minutos',t:'number',d:50,req:1,min:1},{k:'situacao',l:'Situação',t:'sel',o:SIT,d:'Agendado',req:1,h:'Passa a Realizado sozinho quando o horário termina.'},{k:'obs',l:'Observações',t:'area',w:1}],
+atendimentos:{n:'Atendimentos',s:'atendimento',a:'Novo',nome:x=>nm('pacientes',x.paciente)+', '+fd(x.data),flt:'situacao',f:[clinica,{k:'paciente',l:'Paciente',t:'ref',r:'pacientes',req:1,so:'Em tratamento'},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time',req:1},psi,{k:'estagiario',l:'Estagiário',t:'ref',r:'estagiarios',vz:'Nenhum, só o psicólogo',papel:1,so:'Ativo'},{k:'participa',l:'Psicólogo participa do atendimento',t:'marca',d:true,w:1,h:'Com a marcação, o horário fica ocupado para o estagiário e para o psicólogo.'},{k:'duracao',l:'Duração em minutos',t:'number',d:50,req:1,min:1},{k:'situacao',l:'Situação',t:'sel',o:SIT,d:'Agendado',req:1,h:'Passa a Realizado sozinho quando o horário termina.'},{k:'obs',l:'Observações',t:'area',w:1}],
  c:['data','hora','paciente','clinica','psicologo','estagiario','situacao']},
 reunioes:{n:'Reuniões',s:'reunião',a:'Nova',nome:x=>'Reunião '+(x.tipo||'').toLowerCase()+', '+fd(x.data),flt:'tipo',f:[{k:'tipo',l:'Tipo de reunião',t:'sel',o:['Semanal','Mensal'],req:1,d:'Semanal'},clinica,{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time'},{k:'pauta',l:'Pauta',t:'area',w:1,req:1},{k:'presentes',l:'Estagiários presentes',t:'multi',r:'estagiarios',w:1,ativos:1},{k:'encaminhamentos',l:'Encaminhamentos',t:'area',w:1}],
  c:['data','tipo','clinica','pauta',['Presentes',x=>(x.presentes||[]).length]]},
@@ -177,14 +177,19 @@ function toast(t,fn){clearTimeout(tt);$('toast').innerHTML=`<span>${esc(t)}</spa
 
 async function salva(c,id,x){const{id:_,...b}=x;if(demo){D[c]=[...D[c].filter(y=>y.id!==id),{...b,id}];pinta();return}if(bloq())throw 0;await db.doc(c+'/'+id).set(b)}
 async function apaga(c,id){if(demo){D[c]=D[c].filter(y=>y.id!==id);pinta();return}if(bloq())throw 0;await db.doc(c+'/'+id).delete()}
+// Grava vários cadastros de uma coleção em um só pedido.
+async function salvaVarios(c,l){if(!l.length)return;if(demo){for(const x of l)await salva(c,x.id,x);return}if(bloq()||!seg)throw 0;await seg.restaurar(l.map(({id,...dados})=>({colecao:c,id,dados})))}
+// Excluir um paciente desmarca o que ele ainda tem pela frente. Realizados e faltas ficam, porque contam nas horas e no histórico.
+const aDesmarcar=id=>D.atendimentos.filter(a=>a.paciente===id&&situacao(a)==='Agendado').map(a=>({...a}));
 const FALHA='Não foi possível salvar. Verifique a conexão e tente de novo.';
 
 // formulário
-const ops=(f,cl,sel)=>ordem(f.r,D[f.r]).filter(x=>[].concat(sel||[]).includes(x.id)||(f.ativos?x.status==='Ativo'&&x.clinica===cl:!cl||!x.clinica||x.clinica===cl));
+// "so" limita a lista a uma situação. Quem já está no registro continua aparecendo, mesmo que a situação tenha mudado.
+const ops=(f,cl,sel)=>ordem(f.r,D[f.r]).filter(x=>[].concat(sel||[]).includes(x.id)||(f.ativos?x.status==='Ativo'&&x.clinica===cl:(!f.so||x.status===f.so)&&(!cl||!x.clinica||x.clinica===cl)));
 function campo(f,v,cl){
  if(f.g)return'';const i='c_'+f.k,r=f.req?'required':'',L=f.l+(f.req||f.vz?'':' <span style="font-weight:400;color:var(--mut)">(opcional)</span>'),h=f.h?`<em>${f.h}</em>`:'';
  if(f.t==='dias'||f.t==='multi'){const o=f.t==='dias'?(f.o||DIAS).map(d=>[d,d]):ops(f,cl,v).map(x=>[x.id,S[f.r].nome(x)]);return `<div class="f w" id="${i}" role="group" aria-label="${f.l}">${f.l}<div class="chk">${o.map(([a,b])=>`<label><input type="checkbox" value="${esc(a)}" ${(v||[]).includes(a)?'checked':''}>${esc(b)}</label>`).join('')||`<span class="none">${f.ativos?cl?'Nenhum estagiário ativo nesta clínica.':'Escolha a clínica para ver os estagiários ativos dela.':'Nenhum cadastro nesta clínica ainda.'}</span>`}</div></div>`}
- if(f.t==='sel'||f.t==='ref'){const o=f.t==='sel'?f.o.map(x=>[x,x]):ops(f,cl,v).map(x=>[x.id,f.papel?nmPapel(x.id):S[f.r].nome(x)]);return `<label class="f ${f.w?'w':''}">${L}<select id="${i}" ${r}><option value="">${f.vz||'Escolher'}</option>${o.map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('')}</select>${f.t==='ref'&&!f.vz&&!o.length?`<em>Cadastre primeiro em ${S[f.r].n}.</em>`:h}</label>`}
+ if(f.t==='sel'||f.t==='ref'){const o=f.t==='sel'?f.o.map(x=>[x,x]):ops(f,cl,v).map(x=>[x.id,f.papel?nmPapel(x.id):S[f.r].nome(x)]);return `<label class="f ${f.w?'w':''}">${L}<select id="${i}" ${r}><option value="">${f.vz||'Escolher'}</option>${o.map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('')}</select>${f.t==='ref'&&!f.vz&&!o.length?`<em>${f.so&&D[f.r].length?`Nenhum ${S[f.r].s} com a situação “${f.so}”${cl?' nesta clínica':''}.`:`Cadastre primeiro em ${S[f.r].n}.`}</em>`:h}</label>`}
  if(f.t==='file')return `<div class="f w"><label for="${i}">${L}</label><input id="${i}" type="file" accept="application/pdf,video/mp4,video/webm" ${ass?'':'disabled'}>${v?`<em>Arquivo atual: ${esc(v.nome)}</em><div class="chk"><label><input type="checkbox" id="c_tira">Remover o arquivo atual</label></div>`:''}${h}</div>`;
  if(f.t==='marca')return `<div class="f ${f.w?'w':''}"><div class="chk"><label><input type="checkbox" id="${i}" ${v??f.d?'checked':''}>${f.l}</label></div>${h}</div>`;
  if(f.t==='area')return `<label class="f w">${L}<textarea id="${i}" ${r} maxlength="5000">${esc(v)}</textarea>${h}</label>`;
@@ -292,7 +297,11 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
  else if(d.recupera)recupera(+d.recupera,b);
  else if(b.id==='sair'){demo=false;D=real;rota()}
  else if(d.sug){b.disabled=true;try{for(const[titulo,autor,abordagem]of SUG)await salva('estudos','i'+crypto.randomUUID(),{titulo,autor,abordagem,assunto:sugA(abordagem),formato:'Livro',para:'Todos',prazo:'',link:'',obs:''});toast('Sugestões adicionadas.')}catch(_){toast(FALHA)}}
- else if(b.id==='exc'){if(!d.ok){d.ok=1;b.textContent='Confirmar exclusão';return}const{c,id,base}=ed;try{await apaga(c,id);fecha();const q=!demo&&base.arquivo?.id;if(q)ass?.delete(q).catch(()=>{});toast('Excluído.',q?null:()=>salva(c,id,base).catch(()=>toast(FALHA)))}catch(_){toast(FALHA)}}
+ else if(b.id==='exc'){
+  const{c,id,base}=ed,desm=c==='pacientes'?aDesmarcar(id):[],n=desm.length;
+  if(!d.ok){d.ok=1;b.textContent='Confirmar exclusão';if(n){$('ferro').textContent=n===1?'O atendimento que ainda não aconteceu será cancelado.':`Os ${n} atendimentos que ainda não aconteceram serão cancelados.`;$('ferro').hidden=false}return}
+  try{await salvaVarios('atendimentos',desm.map(a=>({...a,situacao:'Cancelado'})));try{await apaga(c,id)}catch(x){await salvaVarios('atendimentos',desm).catch(()=>{});throw x}fecha();const q=!demo&&base.arquivo?.id;if(q)ass?.delete(q).catch(()=>{});
+   toast(n?`Excluído. ${n===1?'1 atendimento cancelado':n+' atendimentos cancelados'}.`:'Excluído.',q?null:async()=>{try{await salva(c,id,base);await salvaVarios('atendimentos',desm)}catch(_){toast(FALHA)}})}catch(_){toast(FALHA)}}
  else if(b.id==='csv'){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'},fs=S[view].f.filter(f=>f.k);const t='\ufeff'+[fs.map(f=>q(f.l)),...linhas().map(x=>fs.map(f=>q(val(view,f.k,x))))].map(r=>r.join(';')).join('\r\n');try{await dl.save({filename:view+'.csv',data:t})}catch(_){}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value;pinta()}});
