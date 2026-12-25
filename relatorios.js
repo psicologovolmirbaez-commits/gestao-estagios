@@ -1,14 +1,14 @@
 'use strict';
 // Relatórios (envio e avaliação), convites e política de uso. O app.js chama estas telas e passa as ferramentas em "h".
 window.telasDeEstagio = h => {
-  const { $, esc, toast, tag, CL, TIPO } = h;
+  const { $, esc, toast, tag } = h;
   const TIPOS = ['Atendimento', 'Parcial', 'Final', 'Resenha de estudo'], SITS = ['Enviado', 'Em avaliação', 'Devolvido', 'Aprovado'];
   const quando = d => d ? new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
   const tam = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB';
   const nota = n => n === null || n === undefined ? '' : (+n).toLocaleString('pt-BR');
   const op = (l, v, vazio) => (vazio ? `<option value="">${vazio}</option>` : '') + l.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(b)}</option>`; }).join('');
   const falha = x => x?.m || 'Não foi possível concluir. Verifique a internet e tente de novo.';
-  let sis = null, rel = null, conv = null, pol, ligada = false, erro = '', sit = '', tipo = '', busca = '', vez = 0;
+  let sis = null, rel = null, hor = null, conv = null, pol, ligada = false, erro = '', sit = '', tipo = '', busca = '', vez = 0;
 
   const abreDlg = html => { h.limpaDlg(); $('dlg').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0; };
   const acoes = (ok, extra = '') => `<p class="err" id="ferro" role="alert" hidden></p><div class="act">${extra}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">${ok}</button></div>`;
@@ -30,6 +30,7 @@ window.telasDeEstagio = h => {
     const n = ++vez; erro = '';
     try {
       if (view === 'convites') { const r = await Promise.all([sis.convites(), sis.politica(), sis.entradaLigada()]); if (n !== vez) return; [conv, pol, ligada] = r; }
+      else if (view === 'horas') { const r = await sis.horas(); if (n !== vez) return; hor = r; }
       else { const r = await sis.relatorios(); if (n !== vez) return; rel = r; }
     } catch (x) { if (n !== vez) return; erro = falha(x); }
     h.pinta();
@@ -54,6 +55,23 @@ window.telasDeEstagio = h => {
       if (r) f.set('relatorio', r.id);
       await sis.enviar(f); h.fecha(); toast('Relatório enviado.'); abrir('meus');
     }, 'Enviando…');
+  }
+
+  // ---------- Estagiário: horas ----------
+  const hoje = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); };
+  function horas() {
+    const p = espera(hor); if (p) return p;
+    const at = +hor.atendimentos || 0, t = at + hor.registros.reduce((s, r) => s + +r.horas, 0), m = +hor.meta || 0;
+    return `<section class="cfg"><div style="flex:1"><b>${h.fh(t)} cumpridas${m ? ' de ' + h.fh(m) : ''}</b>${m ? `<div class="tr" style="margin:10px 0 6px;background:var(--line)"><i style="width:${Math.min(100, t / m * 100)}%"></i></div>` : ''}<p>${at ? `Inclui ${h.fh(at)} de atendimentos realizados, que contam sozinhos.` : 'Os atendimentos marcados como realizados contam sozinhos. Não registre de novo aqui.'}</p></div></section>
+    <div class="bar" style="margin-top:22px"><h2>Registros</h2><button class="pri" data-hora="novo">Registrar horas</button></div>${hor.registros.length ? `<table class="stack"><thead><tr><th>Data</th><th>Horas</th><th>Atividade</th><th>Observações</th><th></th></tr></thead><tbody>${hor.registros.map(r => `<tr>${[['Data', h.fd(r.data)], ['Horas', h.fh(+r.horas)], ['Atividade', esc(r.atividade)], ['Observações', esc(r.obs)], ['Ações', `<button data-hora="${esc(r.id)}">Editar</button>`]].map(([a, b]) => b === '' ? '<td class="nd"></td>' : `<td data-l="${a}"><div>${b}</div></td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p>Nenhuma hora registrada ainda.</p>'}`;
+  }
+  function formHoras(id) {
+    const r = id && hor.registros.find(x => x.id === id) || {};
+    abreDlg(`<form><h2 id="dt" style="margin-bottom:18px">${r.id ? 'Editar registro' : 'Registrar horas'}</h2><fieldset><label class="f">Data<input name="data" type="date" required min="2020-01-01" max="${hoje()}" value="${esc(r.data || hoje())}"></label><label class="f">Quantidade de horas<input name="horas" type="number" required min="0.25" max="24" step="0.25" inputmode="decimal" value="${esc(r.horas ?? '')}"><em>Meia hora é 0,5.</em></label><label class="f w">Atividade<select name="atividade" required>${op(ATIVIDADES, r.atividade, 'Escolher')}</select></label><label class="f w">Observações <span class="op">(opcional)</span><textarea name="obs" maxlength="500">${esc(r.obs)}</textarea><em>Não inclua dados que identifiquem pacientes.</em></label></fieldset>${acoes('Salvar', r.id ? `<button type="button" class="bad" data-horaexc="${esc(r.id)}">Excluir</button>` : '')}</form>`);
+    aoEnviar(async f => {
+      await sis.horasSalvar({ ...Object.fromEntries(f), id: r.id });
+      h.fecha(); toast('Horas salvas.'); abrir('horas');
+    }, 'Salvando…');
   }
 
   // ---------- Administrador: relatórios ----------
@@ -98,17 +116,17 @@ window.telasDeEstagio = h => {
     return `<section class="cfg"><div><b>Entrada dos estagiários: ${ligada ? 'ligada' : 'desligada'}</b><p>${ligada ? 'Convidados e estagiários ativos conseguem entrar.' : pol ? 'Nenhum estagiário entra e os convites não funcionam.' : 'Publique a política de uso para poder ligar.'}</p></div><button data-entrada="${ligada ? '' : '1'}" ${pol || ligada ? '' : 'disabled'}>${ligada ? 'Desligar entrada' : 'Ligar entrada'}</button></section>
     <section class="cfg"><div><b>Política de uso: ${pol ? 'versão ' + +pol.versao : 'não publicada'}</b><p>${pol ? 'Publicada em ' + esc(quando(pol.publicada_em)) + '.' : 'Há um rascunho pronto para revisar.'}</p></div><button data-politica="1">${pol ? 'Ver e atualizar' : 'Revisar rascunho'}</button></section>
     ${esperando.length ? `<h2>Aguardando sua autorização</h2><div class="lis">${esperando.map(e => `<article><div><h3>${esc(e.nome)}</h3>${tag(e.clinica)}</div><p>${esc([e.email, e.tipo, h.D().faculdades.find(x => x.id === e.faculdade)?.nome, e.semestre && e.semestre + ' semestre'].filter(Boolean).join(' · '))}</p><div class="bar"><button class="pri" data-autoriza="${esc(e.id)}">Autorizar</button><button data-ver="estagiarios" data-id="${esc(e.id)}">Ver ficha</button><button class="bad" data-recusa="${esc(e.id)}">Recusar</button></div></article>`).join('')}</div>` : ''}
-    <div class="bar" style="margin-top:26px"><h2>Convites</h2><button class="pri" data-convite="1" ${pol && h.D().faculdades.length ? '' : 'disabled'}>Convidar estagiário</button></div>${h.D().faculdades.length ? '' : '<p><b>Cadastre as faculdades primeiro.</b> O estagiário escolhe a dele em uma lista. <a href="#faculdades">Abrir Faculdades</a></p>'}${conv.length ? `<table class="stack"><thead><tr><th>Para</th><th>Clínica</th><th>Vale até</th><th>Situação</th><th></th></tr></thead><tbody>${conv.map(c => { const s = sitConv(c); return `<tr>${[['Para', esc(c.email || 'Quem receber o link')], ['Clínica', tag(c.clinica)], ['Vale até', esc(quando(c.expira_em))], ['Situação', esc(s)], ['Ações', s === 'Pendente' || s === 'Vencido' ? `<button data-refaz="${esc(c.id)}">Gerar novo link</button> ${s === 'Pendente' ? `<button class="bad" data-cancela="${esc(c.id)}">Cancelar</button>` : ''}` : '']].map(([a, b]) => b === '' ? '<td class="nd"></td>' : `<td data-l="${a}"><div>${b}</div></td>`).join('')}</tr>`; }).join('')}</tbody></table>` : '<p>Nenhum convite enviado ainda.</p>'}`;
+    <div class="bar" style="margin-top:26px"><h2>Convites</h2><button class="pri" data-convite="1" ${pol && h.D().faculdades.length ? '' : 'disabled'}>Convidar estagiário</button></div>${h.D().faculdades.length ? '' : '<p><b>Cadastre as faculdades primeiro.</b> O estagiário escolhe a dele em uma lista. <a href="#faculdades">Abrir Faculdades</a></p>'}${conv.length ? `<table class="stack"><thead><tr><th>Para</th><th>Vale até</th><th>Situação</th><th></th></tr></thead><tbody>${conv.map(c => { const s = sitConv(c); return `<tr>${[['Para', esc(c.email || 'Quem receber o link')], ['Vale até', esc(quando(c.expira_em))], ['Situação', esc(s)], ['Ações', s === 'Pendente' || s === 'Vencido' ? `<button data-refaz="${esc(c.id)}">Gerar novo link</button> ${s === 'Pendente' ? `<button class="bad" data-cancela="${esc(c.id)}">Cancelar</button>` : ''}` : '']].map(([a, b]) => b === '' ? '<td class="nd"></td>' : `<td data-l="${a}"><div>${b}</div></td>`).join('')}</tr>`; }).join('')}</tbody></table>` : '<p>Nenhum convite enviado ainda.</p>'}`;
   }
   function formConvite() {
-    abreDlg(`<form><h2 id="dt" style="margin-bottom:18px">Convidar estagiário</h2><fieldset><legend>Como enviar</legend><div class="ace w"><label><input type="radio" name="forma" value="email" checked><span><b>Enviar por e-mail</b><br>Só esta conta Google conclui o cadastro, com acesso imediato.</span></label><label><input type="radio" name="forma" value="link"><span><b>Copiar um link</b><br>Você envia por WhatsApp ou outro meio. O acesso espera sua autorização.</span></label></div><label class="f w" id="cemail">E-mail Google do estagiário<input name="email" type="email" required maxlength="200"></label></fieldset><fieldset><label class="f w">Clínica<select name="clinica" required>${op(CL, h.clin(), 'Escolher')}</select></label></fieldset>${ligada ? '' : '<p><b>A entrada está desligada.</b> O link só vai funcionar depois que você ligar.</p>'}${acoes('Criar convite')}</form>`);
+    abreDlg(`<form><h2 id="dt" style="margin-bottom:18px">Convidar estagiário</h2><fieldset><legend>Como enviar</legend><div class="ace w"><label><input type="radio" name="forma" value="email" checked><span><b>Enviar por e-mail</b><br>Só esta conta Google conclui o cadastro, com acesso imediato.</span></label><label><input type="radio" name="forma" value="link"><span><b>Copiar um link</b><br>Você envia por WhatsApp ou outro meio. O acesso espera sua autorização.</span></label></div><label class="f w" id="cemail">E-mail Google do estagiário<input name="email" type="email" required maxlength="200"></label></fieldset>${ligada ? '' : '<p><b>A entrada está desligada.</b> O link só vai funcionar depois que você ligar.</p>'}${acoes('Criar convite')}</form>`);
     const f = $('dlg').querySelector('form');
     f.addEventListener('change', e => {
       if (e.target.name === 'forma') { const m = f.forma.value === 'email'; $('cemail').hidden = !m; f.email.required = m; }
     });
     aoEnviar(async d => {
       const o = Object.fromEntries(d);
-      mostraLink(o.forma === 'email' ? await sis.convidar(o) : await sis.convite(o), o.forma === 'email');
+      mostraLink(o.forma === 'email' ? await sis.convidar(o) : await sis.convite(), o.forma === 'email');
       abrir('convites');
     }, 'Criando…');
   }
@@ -129,6 +147,8 @@ window.telasDeEstagio = h => {
     const d = b.dataset, tenta = async (fn, msg, view) => { b.disabled = true; try { await fn(); if (msg) toast(msg); if (view) abrir(view); } catch (x) { b.disabled = false; toast(falha(x)); } };
     const confirma = txt => { if (d.certeza) return true; d.certeza = 1; b.textContent = txt; return false; };
     if (d.rel) formEnvio(d.rel === 'novo' ? null : d.rel);
+    else if (d.hora) formHoras(d.hora === 'novo' ? null : d.hora);
+    else if (d.horaexc) { if (confirma('Confirmar exclusão')) tenta(async () => { await sis.horasExcluir(d.horaexc); h.fecha(); }, 'Registro excluído.', 'horas'); }
     else if (d.abre) abreArquivo(b);
     else if (d.aval) formAvalia(d.aval);
     else if (d.relexc) { if (confirma('Confirmar exclusão')) tenta(async () => { const r = await sis.excluir(d.relexc); h.fecha(); toast(r.arquivos ? 'Relatório excluído. Os arquivos foram para a lixeira do Drive.' : 'Relatório excluído, mas os arquivos continuam no Drive.'); }, '', 'relatorios'); }
@@ -144,5 +164,5 @@ window.telasDeEstagio = h => {
     return true;
   }
   document.addEventListener('input', e => { const v = e.target.value; if (e.target.id === 'rbusca') busca = v; else if (e.target.id === 'rsit') sit = v; else if (e.target.id === 'rtipo') tipo = v; else return; h.pinta(); });
-  return { abrir, clique, telas: { meus, relatorios: recebidos, convites }, ferr: { relatorios: ferrRecebidos } };
+  return { abrir, clique, telas: { meus, horas, relatorios: recebidos, convites }, ferr: { relatorios: ferrRecebidos } };
 };

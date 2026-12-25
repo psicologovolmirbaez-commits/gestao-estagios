@@ -152,7 +152,7 @@ window.telasDeEntrada = (() => {
       if (f.adm) continue;
       if (f.passo) passos.push({ n: f.passo, h: '' });
       const p = passos.at(-1);
-      if (f.g) p.h += `${p.h ? '</fieldset>' : ''}<fieldset><legend>${f.g}</legend>${f.vinculo ? `<p class="w">Clínica de ${esc(c.clinica)}. Definida no convite.</p>` : ''}`;
+      if (f.g) p.h += `${p.h ? '</fieldset>' : ''}<fieldset><legend>${f.g}</legend>`;
       else p.h += campo(f.t === 'ref' ? { ...f, o: c[f.r] } : f);
     }
     passos.forEach(p => { p.h += '</fieldset>'; });

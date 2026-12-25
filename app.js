@@ -10,14 +10,12 @@ const psi={k:'psicologo',l:'Psicólogo encarregado',t:'text',req:1,d:RESP,list:1
 // f = campos do formulário; c = colunas da tabela; flt = campo do filtro
 const S={
 estagiarios:{n:'Estagiários',s:'estagiário',a:'Novo',nome:x=>x.nome,flt:'tipo',f:[
- ...CAMPOS_FICHA.flatMap(f=>f.vinculo?[f,clinica,{k:'grupo',l:'Grupo de estágio',t:'ref',r:'grupos'},{k:'status',l:'Situação',t:'sel',o:['Ativo','Aguardando autorização','Concluído','Afastado'],d:'Ativo',req:1}]:[f]),
+ ...CAMPOS_FICHA.flatMap(f=>f.k==='clinica'?[f,{k:'status',l:'Situação',t:'sel',o:['Ativo','Aguardando autorização','Concluído','Afastado'],d:'Ativo',req:1}]:[f]),
  {g:'Anotações'},{k:'obs',l:'Observações',t:'area',w:1}],
- c:['nome','clinica','tipo','grupo','dias',['Horas',x=>fh(horas(x.id))+(x.meta?' de '+fh(+x.meta):'')],'status']},
-grupos:{n:'Grupos',s:'grupo de estágio',a:'Novo',nome:x=>x.nome,flt:'tipo',f:[{k:'nome',l:'Nome do grupo',t:'text',req:1,w:1},clinica,{k:'tipo',l:'Tipo de estágio',t:'sel',o:TIPO,req:1},{k:'supervisor',l:'Supervisor',t:'text',d:RESP,list:1},{k:'hora',l:'Horário',t:'time'},{k:'dias',l:'Dias do grupo',t:'dias',w:1},{k:'obs',l:'Observações',t:'area',w:1}],
- c:['nome','clinica','tipo','dias','hora','supervisor',['Estagiários',x=>D.estagiarios.filter(e=>e.grupo===x.id).length]]},
-faculdades:{n:'Faculdades',s:'faculdade',a:'Nova',nome:x=>x.nome,f:[{k:'nome',l:'Nome da instituição de ensino',t:'text',req:1,w:1,h:'O estagiário escolhe nesta lista ao fazer o cadastro.'}],
- c:['nome',['Estagiários',x=>D.estagiarios.filter(e=>e.faculdade===x.id).length]]},
-horas:{n:'Horas',s:'registro de horas',a:'Novo',nome:x=>nm('estagiarios',x.estagiario)+', '+fd(x.data),flt:'atividade',f:[{k:'estagiario',l:'Estagiário',t:'ref',r:'estagiarios',req:1},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'horas',l:'Quantidade de horas',t:'number',req:1,step:'0.25'},{k:'atividade',l:'Atividade',t:'sel',o:['Supervisão','Grupo terapêutico','Reunião','Estudo','Observação','Outra'],req:1,h:'Os atendimentos realizados já contam sozinhos.'},{k:'obs',l:'Observações',t:'area',w:1}],
+ c:['nome','clinica','tipo','dias',['Horas',x=>fh(horas(x.id))+(x.meta?' de '+fh(+x.meta):'')],'status']},
+faculdades:{n:'Faculdades',s:'faculdade',a:'Nova',nome:x=>x.nome,f:[{k:'nome',l:'Nome da instituição de ensino',t:'text',req:1,w:1,h:'O estagiário escolhe nesta lista ao fazer o cadastro.'},{k:'portal',l:'Link do portal',t:'url',w:1,h:'Endereço que começa com https://'}],
+ c:['nome','portal',['Estagiários',x=>D.estagiarios.filter(e=>e.faculdade===x.id).length]]},
+horas:{n:'Horas',s:'registro de horas',a:'Novo',nome:x=>nm('estagiarios',x.estagiario)+', '+fd(x.data),flt:'atividade',f:[{k:'estagiario',l:'Estagiário',t:'ref',r:'estagiarios',req:1},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'horas',l:'Quantidade de horas',t:'number',req:1,step:'0.25'},{k:'atividade',l:'Atividade',t:'sel',o:ATIVIDADES,req:1},{k:'obs',l:'Observações',t:'area',w:1}],
  c:['data','estagiario','atividade','horas','obs']},
 pacientes:{n:'Pacientes',s:'paciente',a:'Novo',nome:x=>x.nome,flt:'status',f:[{k:'nome',l:'Nome do paciente',t:'text',req:1,w:1},clinica,{k:'status',l:'Situação',t:'sel',o:['Em tratamento','Alta','Desistência','Transferido'],d:'Em tratamento',req:1},psi,{k:'estagiario',l:'Estagiário que atende',t:'ref',r:'estagiarios'},{k:'inicio',l:'Início do acompanhamento',t:'date'},{k:'telefone',l:'Telefone',t:'tel'},{k:'dias',l:'Dias de atendimento',t:'dias',w:1},{k:'obs',l:'Observações',t:'area',w:1,h:'Use para recados de organização. A evolução clínica fica no prontuário.'}],
  c:['nome','clinica','psicologo','estagiario','dias','status']},
@@ -25,12 +23,13 @@ atendimentos:{n:'Atendimentos',s:'atendimento',a:'Novo',nome:x=>nm('pacientes',x
  c:['data','hora','paciente','clinica','psicologo','estagiario','situacao']},
 reunioes:{n:'Reuniões',s:'reunião',a:'Nova',nome:x=>'Reunião '+(x.tipo||'').toLowerCase()+', '+fd(x.data),flt:'tipo',f:[{k:'tipo',l:'Tipo de reunião',t:'sel',o:['Semanal','Mensal'],req:1,d:'Semanal'},clinica,{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time'},{k:'pauta',l:'Pauta',t:'area',w:1,req:1},{k:'presentes',l:'Estagiários presentes',t:'multi',r:'estagiarios',w:1},{k:'pacientes',l:'Pacientes acompanhados na reunião',t:'multi',r:'pacientes',w:1},{k:'encaminhamentos',l:'Encaminhamentos',t:'area',w:1}],
  c:['data','tipo','clinica','pauta',['Presentes',x=>(x.presentes||[]).length],['Pacientes',x=>(x.pacientes||[]).length]]},
-estudos:{n:'Estudos',s:'material de estudo',a:'Novo',nome:x=>x.titulo,flt:'abordagem',f:[{k:'titulo',l:'Título do livro ou tema',t:'text',req:1,w:1},{k:'formato',l:'Formato',t:'sel',o:['Livro','Tema','Artigo','Vídeo'],d:'Livro',req:1},{k:'autor',l:'Autor',t:'text'},{k:'abordagem',l:'Abordagem',t:'sel',o:ABORD,d:'TCC',req:1},{k:'para',l:'Para qual estágio',t:'sel',o:['Todos',...TIPO],d:'Todos',req:1},{k:'prazo',l:'Estudar até',t:'date'},{k:'assunto',l:'Assunto',t:'sel',o:ASS,d:ASS[0],req:1},{k:'link',l:'Link do vídeo ou da página',t:'url',w:1,h:'Endereço que começa com https://'},{k:'arquivo',l:'Arquivo em PDF ou vídeo',t:'file',w:1,h:'Até 32 MB, em PDF, MP4 ou WebM. Publique o que você tem autorização para distribuir. Para arquivos maiores, use o link.'},{k:'feito',l:'Quem já estudou',t:'multi',r:'estagiarios',w:1},{k:'obs',l:'O que observar na leitura',t:'area',w:1}],
- c:['titulo','formato','assunto','abordagem','para','prazo',['Já estudaram',x=>(x.feito||[]).length]]}
+estudos:{n:'Estudos',s:'material de estudo',a:'Novo',nome:x=>x.titulo,flt:'abordagem',f:[{k:'titulo',l:'Título do livro ou tema',t:'text',req:1,w:1},{k:'formato',l:'Formato',t:'sel',o:['Livro','Tema','Artigo','Vídeo'],d:'Livro',req:1},{k:'autor',l:'Autor',t:'text'},{k:'abordagem',l:'Abordagem',t:'sel',o:ABORD,d:'TCC',req:1},{k:'para',l:'Para qual estágio',t:'sel',o:['Todos',...TIPO],d:'Todos',req:1},{k:'prazo',l:'Estudar até',t:'date'},{k:'assunto',l:'Assunto',t:'sel',o:ASS,d:ASS[0],req:1},{k:'link',l:'Link do vídeo ou da página',t:'url',w:1,h:'Endereço que começa com https://'},{k:'arquivo',l:'Arquivo em PDF ou vídeo',t:'file',w:1,h:'Até 32 MB, em PDF, MP4 ou WebM. Publique o que você tem autorização para distribuir. Para arquivos maiores, use o link.'},{k:'obs',l:'O que observar na leitura',t:'area',w:1}],
+ c:['titulo','formato','assunto','abordagem','para','prazo']}
 };
-const COLS=Object.keys(S),SUG=[['Terapia Cognitivo-Comportamental: Teoria e Prática','Judith S. Beck','TCC'],['Prevenção de Recaída','G. Alan Marlatt e Dennis M. Donovan','Prevenção de recaída'],['Entrevista Motivacional','William R. Miller e Stephen Rollnick','Entrevista motivacional'],['Terapia Familiar: Conceitos e Métodos','Michael P. Nichols','Sistêmica'],['Famílias: Funcionamento e Tratamento','Salvador Minuchin','Sistêmica']];
+// As horas são registradas pelo estagiário; o administrador confere na ficha, por isso não têm tela própria aqui.
+const COLS=Object.keys(S),TELAS=COLS.filter(c=>c!=='horas'),SUG=[['Terapia Cognitivo-Comportamental: Teoria e Prática','Judith S. Beck','TCC'],['Prevenção de Recaída','G. Alan Marlatt e Dennis M. Donovan','Prevenção de recaída'],['Entrevista Motivacional','William R. Miller e Stephen Rollnick','Entrevista motivacional'],['Terapia Familiar: Conceitos e Métodos','Michael P. Nichols','Sistêmica'],['Famílias: Funcionamento e Tratamento','Salvador Minuchin','Sistêmica']];
 const sugA=a=>a==='TCC'?ASS[1]:a==='Sistêmica'?ASS[2]:ASS[0];
-const EXT={manual:['Manual do estagiário',MANUAL.local],relatorios:['Relatórios recebidos','Avaliação dos relatórios enviados pelos estagiários'],convites:['Convites','Entrada dos estagiários e política de uso'],historico:['Histórico','Quem mudou cada cadastro e cópia de segurança dos dados'],meus:['Meus relatórios','Envio, situação, notas e comentários']};
+const EXT={manual:['Manual do estagiário',MANUAL.local],relatorios:['Relatórios recebidos','Avaliação dos relatórios enviados pelos estagiários'],convites:['Convites','Entrada dos estagiários e política de uso'],historico:['Histórico','Quem mudou cada cadastro e cópia de segurança dos dados'],meus:['Meus relatórios','Envio, situação, notas e comentários'],horas:['Minhas horas','Registro das atividades do estágio']};
 const vazio=()=>Object.fromEntries(COLS.map(c=>[c,[]]));
 let adm=true,prev=false,ass=null,assu='',real=vazio(),D=real,demo=false,db=null,dl=null,pronto=new Set,erro='',clin='',view='semana',sem=0,busca='',filtro='',per='',ed=null,ver=null,tt;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -43,24 +42,24 @@ const clinDe=(c,x)=>c==='horas'?D.estagiarios.find(e=>e.id===x.estagiario)?.clin
 const da=c=>D[c].filter(x=>!clin||['estudos','faculdades'].includes(c)||clinDe(c,x)===clin);
 const val=(c,k,x)=>{const f=S[c].f.find(f=>f.k===k),v=x[k];if(!f)return'';if(f.t==='ref')return nm(f.r,v);if(f.t==='date')return fd(v);if(f.t==='dias')return(v||[]).map(d=>f.o?d:d.slice(0,3)).join(', ');if(f.t==='multi')return(v||[]).map(i=>nm(f.r,i)).join(', ');if(f.t==='file')return v?.nome||'';if(k==='horas')return fh(+v||0);return v??''};
 const cel=(c,col,x)=>Array.isArray(col)?col[1](x):val(c,col,x);
-const cab=(c,col)=>Array.isArray(col)?col[0]:({nome:'Nome',titulo:'Título',psicologo:'Psicólogo',estagiario:'Estagiário',tipo:'Tipo',para:'Estágio',dias:'Dias',grupo:'Grupo',horas:'Horas'})[col]||S[c].f.find(f=>f.k===col).l;
+const cab=(c,col)=>Array.isArray(col)?col[0]:({nome:'Nome',titulo:'Título',psicologo:'Psicólogo',estagiario:'Estagiário',tipo:'Tipo',para:'Estágio',dias:'Dias',portal:'Portal',horas:'Horas'})[col]||S[c].f.find(f=>f.k===col).l;
 const tag=v=>`<span class="tag ${CL.includes(v)?v:''}">${esc(v)}</span>`;
 const ordem=(c,a)=>[...a].sort((x,y)=>['atendimentos','horas','reunioes'].includes(c)?((y.data||'')+(y.hora||'')).localeCompare((x.data||'')+(x.hora||'')):S[c].nome(x).localeCompare(S[c].nome(y),'pt-BR'));
 const bloq=()=>!demo&&(!db||pronto.size<alvo().length);
 const alvo=()=>adm?COLS:['estudos'],port=()=>(!adm&&view==='estudos')||prev;
 const segunda=n=>{const d=new Date;d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7+n*7);return d};
 
-const IC={manual:'M6 3h11a1 1 0 0 1 1 1v16H7a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1M5 18a2 2 0 0 1 2-2h11M9 7h5M9 10h5',relatorios:'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4',meus:'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4',convites:'M3 6h18v12H3zM3 7l9 7 9-7',historico:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v4l3 2',semana:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',estagiarios:'M12 4l9 4-9 4-9-4zM7 10.5v5c3 2 7 2 10 0v-5M21 8v6',grupos:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 19c0-4 12-4 12 0M16 11a2.5 2.5 0 1 0 0-5M17 14c3 0 4 2 4 5',faculdades:'M4 9l8-5 8 5M4 9h16M6 9v8M10 9v8M14 9v8M18 9v8M4 20h16',horas:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2',pacientes:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20c0-6 16-6 16 0',atendimentos:'M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5',reunioes:'M7 4h10v16H7zM10 8h4M10 12h4M10 16h2',estudos:'M4 5c4-1 6 0 8 2 2-2 4-3 8-2v13c-4-1-6 0-8 2-2-2-4-3-8-2zM12 7v13'};
+const IC={manual:'M6 3h11a1 1 0 0 1 1 1v16H7a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1M5 18a2 2 0 0 1 2-2h11M9 7h5M9 10h5',relatorios:'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4',meus:'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4',convites:'M3 6h18v12H3zM3 7l9 7 9-7',historico:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v4l3 2',semana:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',estagiarios:'M12 4l9 4-9 4-9-4zM7 10.5v5c3 2 7 2 10 0v-5M21 8v6',faculdades:'M4 9l8-5 8 5M4 9h16M6 9v8M10 9v8M14 9v8M18 9v8M4 20h16',horas:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2',pacientes:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20c0-6 16-6 16 0',atendimentos:'M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5',reunioes:'M7 4h10v16H7zM10 8h4M10 12h4M10 16h2',estudos:'M4 5c4-1 6 0 8 2 2-2 4-3 8-2v13c-4-1-6 0-8 2-2-2-4-3-8-2zM12 7v13'};
 const ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const SUB={estagiarios:'Fichas, faculdade, estágio e contato de urgência',grupos:'Dias, horários e quem participa',faculdades:'Lista em que o estagiário escolhe a própria faculdade',horas:'Quanto cada estagiário já cumpriu',pacientes:'Quem acompanha cada paciente',atendimentos:'Agenda, situação e encarregados',reunioes:'Encontros semanais e mensais de cada clínica',estudos:'Livros, vídeos e links para a turma'};
+const SUB={estagiarios:'Fichas, horas cumpridas e contato de urgência',faculdades:'Lista do cadastro e portal de cada uma',pacientes:'Quem acompanha cada paciente',atendimentos:'Agenda, situação e encarregados',reunioes:'Encontros semanais e mensais de cada clínica',estudos:'Livros, vídeos e links para a turma'};
 function pintaTema(){const e=document.documentElement.dataset.tema==='escuro';$('tema').innerHTML=ico(e?'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1':'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z')+`<span>${e?'Tema claro':'Tema escuro'}</span>`;$('tema').setAttribute('aria-label',e?'Usar tema claro':'Usar tema escuro')}
 function topo(){
  const P=port(),h=new Date().getHours(),sm=view==='semana'&&!P;$('hd').className=sm||P?'g':'';
  $('ti').textContent=P?'Portal de Estudos':sm?(h<5||h>17?'Boa noite':h<12?'Bom dia':'Boa tarde')+', Volmir':EXT[view]?EXT[view][0]:S[view].n;
  $('sub').textContent=EXT[view]&&!P?EXT[view][1]:P?'Livros, vídeos e links escolhidos por Volmir Baez':sm?'Clínicas de Cachoeirinha e Canoas':SUB[view];
- $('clin').hidden=P||['estudos','faculdades','convites','historico','meus','manual'].includes(view);$('nav').hidden=prev;$('vp').hidden=!prev;
+ $('clin').hidden=P||['estudos','faculdades','convites','historico','meus','horas','manual'].includes(view);$('nav').hidden=prev;$('vp').hidden=!prev;
  $('clin').innerHTML=['',...CL].map(c=>`<button data-clin="${c}" aria-pressed="${c===clin}">${c||'As duas'}</button>`).join('');
- $('nav').innerHTML=(adm?[['semana','Semana'],...COLS.map(c=>[c,S[c].n]),['relatorios','Relatórios'],['convites','Convites'],['manual','Manual'],['historico','Histórico']]:[['meus','Meus relatórios'],['estudos','Estudos'],['manual','Manual']]).map(([k,n])=>`<a href="#${k}" ${k===view?'aria-current="page"':''}>${ico(IC[k])}${n}</a>`).join('');
+ $('nav').innerHTML=(adm?[['semana','Semana'],...TELAS.map(c=>[c,S[c].n]),['relatorios','Relatórios'],['convites','Convites'],['historico','Histórico']]:[['meus','Meus relatórios'],['horas','Minhas horas'],['estudos','Estudos'],['manual','Manual']]).map(([k,n])=>`<a href="#${k}" ${k===view?'aria-current="page"':''}>${ico(IC[k])}${n}</a>`).join('');
  $('faixa').hidden=!demo;$('faixat').textContent='Você está vendo dados fictícios de exemplo. Nada do que mudar aqui fica salvo.';
 }
 function ferr(){
@@ -75,15 +74,15 @@ function linhas(){
 }
 const inic=v=>{const a=String(v).replace(/^Paciente /,'').split(/\s+/).filter(Boolean);return((a[0]||'')[0]||'')+(a.length>1?a.at(-1)[0]:'')};
 function tabela(c,r){
- return `<table class="stack"><thead><tr>${S[c].c.map(k=>`<th>${cab(c,k)}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${S[c].c.map((k,i)=>{const v=cel(c,k,x);let h=i===0||(c==='atendimentos'&&k==='paciente')?`${i===0&&['estagiarios','pacientes'].includes(c)?`<span class="av ${esc(x.clinica)}" aria-hidden="true">${esc(inic(v))}</span>`:''}<button class="link" data-ver="${c}" data-id="${esc(x.id)}">${esc(v)}</button>`:k==='clinica'?tag(v):k==='situacao'?`<select data-sit="${esc(x.id)}" aria-label="Situação de ${esc(S[c].nome(x))}">${SIT.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`:`<span>${esc(v)}</span>`;return v===''&&i?'':`<td data-l="${cab(c,k)}"><div>${h}</div></td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+ return `<table class="stack"><thead><tr>${S[c].c.map(k=>`<th>${cab(c,k)}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${S[c].c.map((k,i)=>{const v=cel(c,k,x);let h=i===0||(c==='atendimentos'&&k==='paciente')?`${i===0&&['estagiarios','pacientes'].includes(c)?`<span class="av ${esc(x.clinica)}" aria-hidden="true">${esc(inic(v))}</span>`:''}<button class="link" data-ver="${c}" data-id="${esc(x.id)}">${esc(v)}</button>`:k==='clinica'?tag(v):k==='situacao'?`<select data-sit="${esc(x.id)}" aria-label="Situação de ${esc(S[c].nome(x))}">${SIT.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`:k==='portal'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">Abrir portal</a>`:`<span>${esc(v)}</span>`;return v===''&&i?'':`<td data-l="${cab(c,k)}"><div>${h}</div></td>`}).join('')}</tr>`).join('')}</tbody></table>`;
 }
-function inicio(){return `<section class="vazio"><h2>Comece pelo primeiro cadastro</h2><p>Cadastre os grupos e os estagiários de cada clínica, depois os pacientes. Os atendimentos que você marcar aparecem aqui, dia a dia.</p><div><button class="pri" data-novo="estagiarios">Novo estagiário</button><button data-novo="grupos">Novo grupo</button><button data-novo="pacientes">Novo paciente</button><button data-demo="1">Ver com dados de exemplo</button></div></section>`}
+function inicio(){return `<section class="vazio"><h2>Comece pelo primeiro cadastro</h2><p>Cadastre os estagiários de cada clínica, depois os pacientes. Os atendimentos que você marcar aparecem aqui, dia a dia.</p><div><button class="pri" data-novo="estagiarios">Novo estagiário</button><button data-novo="pacientes">Novo paciente</button><button data-demo="1">Ver com dados de exemplo</button></div></section>`}
 function semana(){
  const ini=segunda(sem),hj=iso(new Date),fim=new Date(ini);fim.setDate(fim.getDate()+5);
  const ds=DIAS.map((n,i)=>{const d=new Date(ini);d.setDate(d.getDate()+i);return[n,iso(d)]});
  const ats=da('atendimentos').filter(a=>a.data>=ds[0][1]&&a.data<=ds[5][1]),at=da('estagiarios').filter(e=>e.status==='Ativo');
  const q=ds.map(([n,d])=>{
-  const ev=[...ats.filter(a=>a.data===d).map(a=>['atendimentos',a,nm('pacientes',a.paciente),nm('estagiarios',a.estagiario)||a.psicologo]),...da('reunioes').filter(r=>r.data===d).map(r=>['reunioes',r,'Reunião '+r.tipo.toLowerCase(),'']),...da('grupos').filter(g=>(g.dias||[]).includes(n)).map(g=>['grupos',g,g.nome,g.supervisor])].sort((a,b)=>(a[1].hora||'99').localeCompare(b[1].hora||'99'));
+  const ev=[...ats.filter(a=>a.data===d).map(a=>['atendimentos',a,nm('pacientes',a.paciente),nm('estagiarios',a.estagiario)||a.psicologo]),...da('reunioes').filter(r=>r.data===d).map(r=>['reunioes',r,'Reunião '+r.tipo.toLowerCase(),''])].sort((a,b)=>(a[1].hora||'99').localeCompare(b[1].hora||'99'));
   const pl=at.filter(e=>(e.dias||[]).includes(n)).map(e=>e.nome.split(' ')[0]);
   return `<div class="day ${d===hj?'hoje':''}"><b>${n} <span>${fd(d).slice(0,5)}</span></b>${ev.map(([c,x,t,p])=>`<button class="ev ${esc(x.clinica)} ${['Cancelado','Faltou'].includes(x.situacao)?'off':''}" data-ver="${c}" data-id="${esc(x.id)}">${esc(x.hora||'')}<b>${esc(t)}</b>${esc(p)}</button>`).join('')||'<span class="none">Sem atendimentos</span>'}${pl.length?`<small>Atendem neste dia: ${esc(pl.join(', '))}</small>`:''}</div>`}).join('');
  const F=(n,a,b)=>`<div><b>${n}</b>${n===1?a:b}</div>`;
@@ -106,12 +105,11 @@ function pinta(){
  if(view==='manual'){v.innerHTML=`<article class="doc">${telasDeEntrada.politicaHtml(MANUAL.texto)}</article>`;return}
  if(EXT[view]){v.innerHTML=demo?'<p>Esta área só funciona com os dados reais. Saia do exemplo para usar.</p>':E2.telas[view]();return}
  const r=linhas(),s=S[view];let h='';
- if(view==='horas'){const e=ordem('estagiarios',da('estagiarios')).filter(e=>e.status==='Ativo');if(e.length)h=`<h3 style="margin-top:0">Total por estagiário</h3>${e.map(e=>{const t=horas(e.id),m=+e.meta||0;return `<div class="hr"><button class="link" data-ver="estagiarios" data-id="${esc(e.id)}">${esc(e.nome)}</button>${m?`<div class="tr"><i style="width:${Math.min(100,t/m*100)}%"></i></div>`:'<div class="none">Sem total exigido na ficha</div>'}<span>${fh(t)}${m?' de '+fh(m):''}</span></div>`}).join('')}<h3>Registros</h3>`}
  if(view==='estudos'&&!D.estudos.length)h=`<section class="vazio"><h2>Monte a biblioteca do estágio</h2><p>Adicione livros e temas, ou comece com ${SUG.length} obras conhecidas de TCC, sistêmica, entrevista motivacional e prevenção de recaída. Você pode editar ou excluir cada uma.</p><div><button class="pri" data-sug="1">Adicionar as ${SUG.length} sugestões</button></div></section>`;
  else h+=r.length?tabela(view,r):`<p>${da(view).length?'Nenhum resultado para esta busca.':'Nada cadastrado aqui ainda. Use o botão “'+s.a+' '+s.s+'”.'}</p>`;
  v.innerHTML=h;
 }
-const E2=telasDeEstagio({$,esc,toast:t=>toast(t),tag,CL,TIPO,D:()=>D,clin:()=>clin,adm:()=>adm,pinta:()=>pinta(),fecha:()=>fecha(),limpaDlg:()=>{ed=ver=null},salva:(...a)=>salva(...a),apaga:(...a)=>apaga(...a)});
+const E2=telasDeEstagio({$,esc,toast:t=>toast(t),tag,fh,fd,D:()=>D,clin:()=>clin,adm:()=>adm,pinta:()=>pinta(),fecha:()=>fecha(),limpaDlg:()=>{ed=ver=null},salva:(...a)=>salva(...a),apaga:(...a)=>apaga(...a)});
 const tudo=()=>{topo();ferr();pinta()};
 function toast(t,fn){clearTimeout(tt);$('toast').innerHTML=`<span>${esc(t)}</span>${fn?'<button>Desfazer</button>':''}`;$('toast').hidden=false;if(fn)$('toast').querySelector('button').onclick=()=>{$('toast').hidden=true;fn()};tt=setTimeout(()=>$('toast').hidden=true,7000)}
 
@@ -133,16 +131,21 @@ function abre(c,id,vals){
  const s=S[c],x=vals||(id?D[c].find(y=>y.id===id):Object.fromEntries(s.f.filter(f=>f.k).map(f=>[f.k,f.k==='clinica'?clin:typeof f.d==='function'?f.d():f.d])));if(!x)return;
  ed={c,id:id||null,base:id?D[c].find(y=>y.id===id)||{}:{}};ver=null;
  const gs=[];for(const f of s.f){if(f.g||!gs.length)gs.push([f.g||'',[]]);if(f.k)gs.at(-1)[1].push(f)}
- const ps=[...new Set([RESP,...D.pacientes.map(p=>p.psicologo),...D.atendimentos.map(p=>p.psicologo),...D.grupos.map(p=>p.supervisor)].filter(Boolean))];
+ const ps=[...new Set([RESP,...D.pacientes.map(p=>p.psicologo),...D.atendimentos.map(p=>p.psicologo)].filter(Boolean))];
  $('dlg').innerHTML=`<form id="form" autocomplete="off"><h2 id="dt" style="margin-bottom:18px">${id?'Editar':s.a} ${s.s}</h2><datalist id="psis">${ps.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>${gs.map(([g,fs])=>`<fieldset>${g?`<legend>${g}</legend>`:''}${fs.map(f=>campo(f,x[f.k],x.clinica)).join('')}</fieldset>`).join('')}<p class="err" id="ferro" role="alert" hidden></p><div class="act">${id?'<button type="button" class="bad" id="exc">Excluir</button>':''}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">Salvar</button></div></form>`;
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
 function le(){const o={};for(const f of S[ed.c].f){if(!f.k)continue;if(f.t==='file')continue;const e=$('c_'+f.k);if(!e)continue;o[f.k]=f.t==='dias'||f.t==='multi'?[...e.querySelectorAll(':checked')].map(i=>i.value):f.t==='number'?(e.value===''?'':+e.value):e.value.trim()}return o}
+// Horas do estagiário para conferência: total, soma por atividade e cada registro feito por ele.
+function fichaHoras(id,x){
+ const r=ordem('horas',D.horas.filter(h=>h.estagiario===id)),t=horas(id),m=+x.meta||0,at=t-r.reduce((s,h)=>s+(+h.horas||0),0);
+ const por=ATIVIDADES.map(a=>[a,r.filter(h=>h.atividade===a).reduce((s,h)=>s+(+h.horas||0),0)]);if(at>0)por.unshift(['Atendimentos realizados',at]);
+ return `<h3>Horas</h3><div class="hr" style="grid-template-columns:minmax(0,1fr) auto">${m?`<div class="tr"><i style="width:${Math.min(100,t/m*100)}%"></i></div>`:'<div class="none">Sem total exigido na ficha</div>'}<span><b>${fh(t)}</b>${m?' de '+fh(m):''}</span></div>${t?`<p>${por.filter(p=>p[1]).map(([a,n])=>`${a}: ${fh(n)}`).join(' · ')}</p>`:''}${r.length?`<details><summary>${r.length===1?'1 registro':r.length+' registros'} do estagiário</summary><ul class="ver">${r.map(h=>`<li>${fd(h.data)}, <b>${fh(+h.horas)}</b>, ${esc(h.atividade)}${h.obs?`<p>${esc(h.obs)}</p>`:''}</li>`).join('')}</ul></details>`:'<p class="none">O estagiário ainda não registrou horas.</p>'}`;
+}
 function ficha(c,id){
  const x=D[c].find(y=>y.id===id);if(!x)return;ver={c,id};ed=null;const s=S[c];let m='';
  const lst=(t,cc,r)=>`<h3>${t}</h3>${r.length?r.slice(0,30).map(y=>`<div><button class="link" data-ver="${cc}" data-id="${esc(y.id)}">${esc(S[cc].nome(y))}</button>${cc==='atendimentos'?' '+tag(y.situacao):''}</div>`).join(''):'<p class="none">Nada registrado ainda.</p>'}`;
- if(c==='estagiarios')m=`<p><b>${fh(horas(id))}</b> cumpridas${x.meta?' de '+fh(+x.meta):''}</p>`+lst('Pacientes','pacientes',ordem('pacientes',D.pacientes.filter(p=>p.estagiario===id)))+lst('Atendimentos','atendimentos',ordem('atendimentos',D.atendimentos.filter(p=>p.estagiario===id)))+lst('Estudos concluídos','estudos',D.estudos.filter(p=>(p.feito||[]).includes(id)));
- if(c==='grupos')m=lst('Estagiários do grupo','estagiarios',ordem('estagiarios',D.estagiarios.filter(p=>p.grupo===id)));
+ if(c==='estagiarios')m=fichaHoras(id,x)+lst('Pacientes','pacientes',ordem('pacientes',D.pacientes.filter(p=>p.estagiario===id)))+lst('Atendimentos','atendimentos',ordem('atendimentos',D.atendimentos.filter(p=>p.estagiario===id)));
  if(c==='pacientes')m=lst('Reuniões em que foi acompanhado','reunioes',ordem('reunioes',D.reunioes.filter(p=>(p.pacientes||[]).includes(id))))+lst('Atendimentos','atendimentos',ordem('atendimentos',D.atendimentos.filter(p=>p.paciente===id)));
  $('dlg').innerHTML=`<div><h2 id="dt">${esc(s.nome(x))}</h2><dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button><button class="pri" data-edit="${c}" data-id="${esc(id)}">Editar</button></div></div>`;
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
@@ -171,13 +174,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(b.id==='restaura')restauraCopia(b);
  else if(d.recupera)recupera(+d.recupera,b);
  else if(b.id==='sair'){demo=false;D=real;rota()}
- else if(d.sug){b.disabled=true;try{for(const[titulo,autor,abordagem]of SUG)await salva('estudos','i'+crypto.randomUUID(),{titulo,autor,abordagem,assunto:sugA(abordagem),formato:'Livro',para:'Todos',prazo:'',link:'',feito:[],obs:''});toast('Sugestões adicionadas.')}catch(_){toast(FALHA)}}
+ else if(d.sug){b.disabled=true;try{for(const[titulo,autor,abordagem]of SUG)await salva('estudos','i'+crypto.randomUUID(),{titulo,autor,abordagem,assunto:sugA(abordagem),formato:'Livro',para:'Todos',prazo:'',link:'',obs:''});toast('Sugestões adicionadas.')}catch(_){toast(FALHA)}}
  else if(b.id==='exc'){if(!d.ok){d.ok=1;b.textContent='Confirmar exclusão';return}const{c,id,base}=ed;try{await apaga(c,id);fecha();const q=!demo&&base.arquivo?.id;if(q)ass?.delete(q).catch(()=>{});toast('Excluído.',q?null:()=>salva(c,id,base).catch(()=>toast(FALHA)))}catch(_){toast(FALHA)}}
  else if(b.id==='csv'){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'},fs=S[view].f.filter(f=>f.k);const t='\ufeff'+[fs.map(f=>q(f.l)),...linhas().map(x=>fs.map(f=>q(val(view,f.k,x))))].map(r=>r.join(';')).join('\r\n');try{await dl.save({filename:view+'.csv',data:t})}catch(_){}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value;pinta()}});
 document.addEventListener('change',async e=>{const t=e.target;if(t.id==='arqcopia')return leCopia(t);if(t.id==='assu'){assu=t.value;pinta()}else if(t.id==='filtro'){filtro=t.value;pinta()}else if(t.id==='per'){per=t.value;pinta()}else if(t.dataset.sit){const x=D.atendimentos.find(a=>a.id===t.dataset.sit);if(x)try{await salva('atendimentos',x.id,{...x,situacao:t.value});toast('Situação atualizada.')}catch(_){toast(FALHA);pinta()}}});
-function rota(){prev=false;const h=location.hash.slice(1);const n=adm?(S[h]||(EXT[h]&&h!=='meus')?h:'semana'):['estudos','manual'].includes(h)?h:'meus';if(n!==view){view=n;busca=filtro=per=''}if(n==='historico')leHist();else if(EXT[n]&&n!=='manual'&&!demo)E2.abrir(n);tudo();$('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+function rota(){prev=false;const h=location.hash.slice(1);const n=adm?(TELAS.includes(h)||['relatorios','convites','historico'].includes(h)?h:'semana'):['horas','estudos','manual'].includes(h)?h:'meus';if(n!==view){view=n;busca=filtro=per=''}if(n==='historico')leHist();else if(EXT[n]&&n!=='manual'&&!demo)E2.abrir(n);tudo();$('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 addEventListener('hashchange',rota);
 
 // histórico e cópia de segurança
@@ -187,8 +190,8 @@ async function leHist(antes){
  try{const l=await seg.historico(antes);if(vez!==hVez)return;hist=[...hist,...l];hFim=l.length<50}catch(_){if(vez!==hVez)return;hErro='Não foi possível abrir o histórico. Verifique a internet e tente de novo.'}
  if(view==='historico'&&!port())pinta();
 }
-const hOnde={relatorios:'Relatórios',convites:'Convites',politicas:'Política de uso',entrada:'Convites'};
-const hNome=h=>{const x=h.depois||h.antes||{};if(h.colecao==='relatorios')return x.titulo;if(h.colecao==='convites')return x.email||'Convite por link';if(h.colecao==='politicas')return'Versão '+x.versao;if(h.colecao==='entrada')return'Entrada dos estagiários '+(x.ligada?'ligada':'desligada');const s=S[h.colecao];if(!s)return h.registro;try{return s.nome(x)||h.registro}catch(_){return h.registro}};
+const hOnde={grupos:'Grupos (retirado)',relatorios:'Relatórios',convites:'Convites',politicas:'Política de uso',entrada:'Convites'};
+const hNome=h=>{const x=h.depois||h.antes||{};if(h.colecao==='relatorios')return x.titulo;if(h.colecao==='convites')return x.email||'Convite por link';if(h.colecao==='politicas')return'Versão '+x.versao;if(h.colecao==='entrada')return'Entrada dos estagiários '+(x.ligada?'ligada':'desligada');const s=S[h.colecao];if(!s)return x.nome||h.registro;try{return s.nome(x)||h.registro}catch(_){return h.registro}};
 const igual=(a,b)=>JSON.stringify(a??'')===JSON.stringify(b??'');
 function hMuda(h){
  if(h.acao==='alterou'&&h.colecao==='relatorios'&&h.antes)return`<br><small>${esc(h.antes.situacao)} passou para ${esc(h.depois.situacao)}</small>`;
@@ -215,8 +218,9 @@ async function baixaCopia(b){
 async function leCopia(t){
  const f=t.files[0];t.value='';if(!f||!seg)return;
  try{
-  const j=JSON.parse(await f.text()),V=[...COLS,'config'],r=j.registros;
+  const j=JSON.parse(await f.text()),V=[...COLS,'config','grupos'];let r=j.registros;
   if(j.formato!=='gestao-de-estagios'||j.versao!==1||!Array.isArray(r)||!r.every(x=>x&&V.includes(x.colecao)&&/^[A-Za-z0-9_-]{1,80}$/.test(x.id)&&x.dados&&typeof x.dados==='object'&&!Array.isArray(x.dados)))throw 0;
+  r=r.filter(x=>x.colecao!=='grupos'); // cópias antigas podem trazer os grupos, que saíram do sistema
   const at=new Map((await seg.copia()).map(x=>[x.colecao+'/'+x.id,x.dados])),ord=o=>Array.isArray(o)?o.map(ord):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,ord(o[k])])):o,eq=(a,b)=>JSON.stringify(ord(a))===JSON.stringify(ord(b));
   const novos=r.filter(x=>!at.has(x.colecao+'/'+x.id)),dif=r.filter(x=>at.has(x.colecao+'/'+x.id)&&!eq(at.get(x.colecao+'/'+x.id),x.dados));copia=[...novos,...dif];
   ed=ver=null;$('dlg').innerHTML=`<div><h2 id="dt">Restaurar cópia de segurança</h2>${copia.length?`<p>Cópia de ${esc(new Date(j.criada_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}.</p><p>Cadastros que serão incluídos de volta: <b>${novos.length}</b><br>Cadastros atuais que voltarão ao que eram na cópia: <b>${dif.length}</b></p><p>Nenhum cadastro será excluído. Tudo fica registrado no histórico.</p>`:'<p>Os cadastros atuais já são iguais aos da cópia. Não há nada para restaurar.</p>'}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">${copia.length?'Cancelar':'Fechar'}</button>${copia.length?'<button class="pri" id="restaura">Restaurar</button>':''}</div></div>`;$('dlg').showModal();
@@ -229,14 +233,13 @@ async function restauraCopia(b){
 
 function exemplo(){
  const s0=segunda(0),dia=n=>{const d=new Date(s0);d.setDate(d.getDate()+n);return iso(d)},E=vazio();
- E.grupos=[['g1','Grupo Básico A','Cachoeirinha',0,['Segunda'],'08:30'],['g2','Grupo Específico B','Cachoeirinha',1,['Quarta'],'13:30'],['g3','Grupo Específico C','Canoas',1,['Terça'],'09:00']].map(([id,nome,clinica,t,dias,hora])=>({id,nome,clinica,tipo:TIPO[t],dias,hora,supervisor:RESP}));
- E.estagiarios=[['e1','Ana Exemplo','Cachoeirinha',0,'g1',['Segunda','Quarta'],'5º',80],['e2','Bruno Modelo','Cachoeirinha',1,'g2',['Quarta','Sexta'],'9º',120],['e3','Carla Fictícia','Canoas',1,'g3',['Terça','Quinta'],'8º',120],['e4','Diego Teste','Canoas',1,'g3',['Terça','Sexta'],'9º',120]].map(([id,nome,clinica,t,grupo,dias,semestre,meta])=>({id,nome,clinica,tipo:TIPO[t],grupo,dias,semestre,meta,status:'Ativo',faculdade:'f1',email:id+'@exemplo.com',telefone:'(51) 5550-0100',endereco:'Rua Exemplo, 100',urgNome:'Contato Exemplo',urgTel:'(51) 5550-0199',urgPar:'Mãe'}));
+ E.estagiarios=[['e1','Ana Exemplo','Cachoeirinha',0,['Segunda','Quarta'],'5º',80],['e2','Bruno Modelo','Cachoeirinha',1,['Quarta','Sexta'],'9º',120],['e3','Carla Fictícia','Canoas',1,['Terça','Quinta'],'8º',120],['e4','Diego Teste','Canoas',1,['Terça','Sexta'],'9º',120]].map(([id,nome,clinica,t,dias,semestre,meta])=>({id,nome,clinica,tipo:TIPO[t],dias,semestre,meta,status:'Ativo',faculdade:'f1',email:id+'@exemplo.com',telefone:'(51) 5550-0100',endereco:'Rua Exemplo, 100',urgNome:'Contato Exemplo',urgTel:'(51) 5550-0199',urgPar:'Mãe'}));
  E.faculdades=[{id:'f1',nome:'Faculdade Exemplo'}];
  E.pacientes=[['p1','Paciente A. S.','Cachoeirinha','e1'],['p2','Paciente B. M.','Cachoeirinha','e2'],['p3','Paciente C. R.','Canoas','e3'],['p4','Paciente D. L.','Canoas','e4']].map(([id,nome,clinica,estagiario])=>({id,nome,clinica,estagiario,psicologo:RESP,status:'Em tratamento',dias:[]}));
  E.atendimentos=[[0,'09:30',0,1],[1,'10:00',2,1],[1,'14:00',3,2],[2,'10:00',0,1],[2,'15:00',1,0],[3,'09:00',2,0],[4,'11:00',1,0],[4,'14:30',3,0]].map(([n,hora,p,s],i)=>({id:'a'+i,data:dia(n),hora,paciente:E.pacientes[p].id,clinica:E.pacientes[p].clinica,estagiario:E.pacientes[p].estagiario,psicologo:RESP,duracao:50,situacao:SIT[s]}));
  E.horas=[['e1',22,'Supervisão'],['e2',61,'Grupo terapêutico'],['e3',48,'Supervisão'],['e4',35,'Estudo']].map(([estagiario,horas,atividade],i)=>({id:'h'+i,estagiario,horas,atividade,data:dia(-7)}));
  E.reunioes=[{id:'r1',tipo:'Semanal',clinica:'Cachoeirinha',data:dia(4),hora:'16:00',pauta:'Discussão dos casos da semana',presentes:['e1','e2'],pacientes:['p1','p2']},{id:'r2',tipo:'Mensal',clinica:'Canoas',data:dia(3),hora:'16:00',pauta:'Avaliação do mês',presentes:['e3','e4'],pacientes:['p3']}];
- E.estudos=SUG.map(([titulo,autor,abordagem],i)=>({id:'s'+i,titulo,autor,abordagem,assunto:sugA(abordagem),formato:'Livro',para:'Todos',feito:i<2?['e1','e3']:[]}));
+ E.estudos=SUG.map(([titulo,autor,abordagem],i)=>({id:'s'+i,titulo,autor,abordagem,assunto:sugA(abordagem),formato:'Livro',para:'Todos'}));
  return E;
 }
 function inicia(st){

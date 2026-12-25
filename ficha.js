@@ -1,6 +1,6 @@
 'use strict';
 // Campos da ficha do estagiário. Servem ao cadastro por convite e à tela do administrador.
-// g: grupo; passo: começa uma etapa do cadastro; adm: só na tela do administrador; hc: dica no cadastro.
+// g: título de um bloco; passo: começa uma etapa do cadastro; adm: só na tela do administrador; hc: dica no cadastro.
 // op: não obrigatório no cadastro, com o texto que aparece ao lado do nome do campo.
 // Horários da supervisão, de meia em meia hora, das 7h às 22h.
 const HORARIOS = Array.from({ length: 31 }, (_, i) => String(7 + (i >> 1)).padStart(2, '0') + (i % 2 ? ':30' : ':00'));
@@ -24,8 +24,9 @@ window.CAMPOS_FICHA = [
   { k: 'faculdade', l: 'Instituição de ensino', t: 'ref', r: 'faculdades', w: 1, hc: 'Se a sua não aparecer, peça ao Volmir para incluir.' },
   { k: 'semestre', l: 'Semestre', t: 'sel', o: Array.from({ length: 12 }, (_, i) => i + 1 + 'º') },
   { k: 'modalidade', l: 'Modalidade do curso', t: 'sel', o: ['Presencial', 'EAD', 'Híbrido'] },
-  { g: 'Estágio', vinculo: 1 },
-  { k: 'tipo', l: 'Tipo de estágio', t: 'sel', o: ['Estágio básico', 'Estágio específico'], w: 1, req: 1 },
+  { g: 'Estágio' },
+  { k: 'clinica', l: 'Clínica', t: 'sel', o: ['Cachoeirinha', 'Canoas'], req: 1 },
+  { k: 'tipo', l: 'Tipo de estágio', t: 'sel', o: ['Estágio básico', 'Estágio específico'], req: 1 },
   { k: 'inicio', l: 'Início', t: 'date' },
   { k: 'fim', l: 'Término', t: 'date' },
   { k: 'meta', l: 'Carga horária total', t: 'number', step: '0.5', hc: 'Em horas, como pede a faculdade' },
@@ -51,3 +52,5 @@ window.confereTempo = ({ inicio, fim, meta, semanal }) => {
   if (+meta && +semanal > +meta) return { k: 'semanal', m: 'A carga horária semanal não pode ser maior que a total.' };
   return null;
 };
+// Atividades do registro de horas. Mudou aqui, mude também em supabase/11_revisao.sql.
+window.ATIVIDADES = ['Supervisão', 'Grupo terapêutico', 'Reunião', 'Estudo', 'Observação', 'Outra'];
