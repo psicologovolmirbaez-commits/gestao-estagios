@@ -103,6 +103,7 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
       let c;
       try { c = await rpc('convite_ver', { p_token: t }); }
       catch (x) { return porta('Convite não aceito', x.m, [['Usar outra conta', sair], ['Tentar de novo', () => location.reload()]]); }
+      if (!c.faculdades?.length) return porta('Cadastro ainda não disponível', 'Volmir Baez precisa cadastrar as faculdades antes. Seu convite continua valendo.', [['Tentar de novo', () => location.reload()], ['Sair', sair]]);
       return telasDeEntrada.cadastro(caixa(), c, email, async f => {
         const { confirma, aceita, ...dados } = f;
         await rpc('convite_concluir', { p_token: t, p_dados: dados, p_versao: c.politica.versao, p_confirma: !!confirma, p_aceita: !!aceita });

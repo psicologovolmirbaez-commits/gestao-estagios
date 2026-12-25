@@ -27,14 +27,19 @@ window.telasDeEntrada = (() => {
   }
   // ---------- Cadastro por convite, em etapas ----------
   const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-  const rotulo = f => f.l + (f.op ? ' <span class="op">(opcional)</span>' : '');
+  const rotulo = f => f.l + (f.op ? ` <span class="op">(${f.op})</span>` : '');
+  // Aceita o número com ou sem parênteses, espaço, hífen e +55. Devolve "(51) 99999-9999", ou vazio se não valer.
+  function telefone(v) {
+    let n = /^[\d\s()+.-]*$/.test(v) ? v.replace(/\D/g, '') : '';
+    if (n.length === 13 && n.startsWith('55')) n = n.slice(2);
+    return /^[1-9]{2}9\d{8}$/.test(n) ? `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}` : '';
+  }
   function campo(f) {
     const dica = f.hc ? `<em>${f.hc}</em>` : '', at = `name="${f.k}" ${f.op ? '' : 'required'}`, w = f.w ? ' w' : '';
-    if (f.grade) return `<div class="f w" role="group" aria-label="${f.l}">${rotulo(f)}<div class="grade">${DIAS.map((d, n) => `<b>${d}</b><input name="aulaH${n}" maxlength="40" placeholder="Horário" aria-label="${d}, horário"><input name="aulaD${n}" maxlength="120" placeholder="Disciplina" aria-label="${d}, atividade ou disciplina">`).join('')}</div></div>`;
     if (f.t === 'dias') return `<div class="f${w}" role="group" aria-label="${f.l}">${rotulo(f)}<div class="chk" ${f.op ? '' : 'data-um="1"'}>${(f.o || DIAS).map(o => `<label><input type="checkbox" name="${f.k}" value="${o}">${o}</label>`).join('')}</div></div>`;
-    if (f.t === 'sel') return `<label class="f${w}">${rotulo(f)}<select ${at}><option value="">Escolher</option>${f.o.map(o => `<option>${o}</option>`).join('')}</select>${dica}</label>`;
+    if (f.t === 'sel' || f.t === 'ref') return `<label class="f${w}">${rotulo(f)}<select ${at}><option value="">Escolher</option>${(f.o || []).map(o => `<option value="${esc(o.id || o)}">${esc(o.nome || o)}</option>`).join('')}</select>${dica}</label>`;
     if (f.t === 'area') return `<label class="f${w}">${rotulo(f)}<textarea ${at} maxlength="1000"></textarea>${dica}</label>`;
-    const num = f.t === 'number' ? 'min="0" max="5000" step="0.5" inputmode="decimal"' : f.t === 'date' ? 'min="1920-01-01" max="2100-12-31"' : 'maxlength="200"';
+    const num = f.t === 'number' ? 'min="0.5" max="5000" step="0.5" inputmode="decimal"' : f.t === 'date' ? 'min="1920-01-01" max="2100-12-31"' : 'maxlength="200"';
     return `<label class="f${w}">${rotulo(f)}<input ${at} type="${f.t}" ${num} ${f.ac ? `autocomplete="${f.ac}"` : ''}>${dica}</label>`;
   }
 
@@ -44,8 +49,8 @@ window.telasDeEntrada = (() => {
       if (f.adm) continue;
       if (f.passo) passos.push({ n: f.passo, h: '' });
       const p = passos.at(-1);
-      if (f.g) p.h += `${p.h ? '</fieldset>' : ''}<fieldset><legend>${f.g}</legend>${f.vinculo ? `<p class="w">${esc(c.tipo)} na clínica de ${esc(c.clinica)}${c.grupo ? ', ' + esc(c.grupo) : ''}. Definido no convite.</p>` : ''}`;
-      else p.h += campo(f) + (f.k === 'horasAntes' ? '<div class="f">Horas restantes<output name="restam">Informe a carga horária total</output></div>' : '');
+      if (f.g) p.h += `${p.h ? '</fieldset>' : ''}<fieldset><legend>${f.g}</legend>${f.vinculo ? `<p class="w">Clínica de ${esc(c.clinica)}${c.grupo ? ', ' + esc(c.grupo) : ''}. Definido no convite.</p>` : ''}`;
+      else p.h += campo(f.t === 'ref' ? { ...f, o: c[f.r] } : f);
     }
     passos.forEach(p => { p.h += '</fieldset>'; });
     passos.at(-1).h += `<fieldset><legend>Política de uso</legend><p class="w">Explica quais dados são guardados, quem vê e as regras de sigilo. <button type="button" class="lerpol">Ler a política de uso</button></p></fieldset>${confirmacoes}`;
@@ -76,19 +81,27 @@ window.telasDeEntrada = (() => {
     q('.sairc').onclick = sair;
 
     const e = form.elements;
+    e.tipo.value = c.tipo;
+    const limite = new Date(); limite.setFullYear(limite.getFullYear() - 18);
+    const adulto = [limite.getFullYear(), limite.getMonth() + 1, limite.getDate()].map(x => String(x).padStart(2, '0')).join('-');
+    const tels = [e.telefone, e.urgTel];
+    tels.forEach(x => x.addEventListener('change', () => { x.value = telefone(x.value) || x.value; }));
     function confere(n) {
-      secs[n].querySelectorAll('[data-um]').forEach(g => g.querySelector('input').setCustomValidity(g.querySelector(':checked') ? '' : 'Escolha pelo menos um dia.'));
+      secs[n].querySelectorAll('[data-um]').forEach(g => g.querySelector('input').setCustomValidity(g.querySelector(':checked') ? '' : 'Escolha pelo menos uma opção.'));
       e.fim.setCustomValidity(e.fim.value && e.inicio.value && e.fim.value < e.inicio.value ? 'O término precisa ser depois do início.' : '');
-      e.nascimento.setCustomValidity(e.nascimento.value && e.nascimento.value > new Date().toISOString().slice(0, 10) ? 'Confira a data de nascimento.' : '');
+      e.nascimento.setCustomValidity(e.nascimento.value > adulto ? 'É preciso ter 18 anos ou mais.' : '');
+      tels.forEach(x => { const t = telefone(x.value); if (t) x.value = t; x.setCustomValidity(x.value && !t ? 'Informe o DDD e os 9 dígitos, como (51) 99999-9999.' : ''); });
+      e.supDia2.setCustomValidity(e.supDia2.value && e.supDia2.value === e.supDia.value ? 'Escolha um dia diferente do primeiro.' : !e.supDia2.value && e.supHora2.value ? 'Escolha o dia deste horário.' : '');
+      e.supHora2.setCustomValidity(e.supDia2.value && !e.supHora2.value ? 'Informe o horário do segundo dia.' : '');
       return [...secs[n].querySelectorAll('input,select,textarea')].find(x => {
         if (x.required && x.type !== 'checkbox' && x.type !== 'number' && x.type !== 'date') x.value = x.value.trimStart();
         return !x.checkValidity();
       });
     }
-    form.addEventListener('input', () => {
+    form.addEventListener('input', ev => {
       form.querySelectorAll('[data-um] input').forEach(x => x.setCustomValidity(''));
-      const m = parseFloat(e.meta.value), f = parseFloat(e.horasAntes.value || 0);
-      e.restam.value = m > 0 ? Math.max(0, m - f).toLocaleString('pt-BR') + ' horas' : 'Informe a carga horária total';
+      // "Nenhum até agora" não combina com outro documento marcado.
+      if (ev.target.name === 'docs' && ev.target.checked) e.docs.forEach(x => { if (x !== ev.target && (x.value.startsWith('Nenhum') || ev.target.value.startsWith('Nenhum'))) x.checked = false; });
     });
     form.onsubmit = async ev => {
       ev.preventDefault(); er.hidden = true;
@@ -97,8 +110,7 @@ window.telasDeEntrada = (() => {
       const d = {}, fd = new FormData(form);
       for (const f of CAMPOS_FICHA) {
         if (!f.k || f.adm) continue;
-        d[f.k] = f.grade ? DIAS.map((dia, n) => [dia, [fd.get('aulaH' + n), fd.get('aulaD' + n)].map(x => x.trim()).filter(Boolean).join(', ')]).filter(x => x[1]).map(x => x.join(': ')).join('\n')
-          : f.t === 'dias' ? fd.getAll(f.k) : f.t === 'number' && fd.get(f.k) !== '' ? +fd.get(f.k) : fd.get(f.k).trim();
+        d[f.k] = f.t === 'dias' ? fd.getAll(f.k) : f.t === 'number' && fd.get(f.k) !== '' ? +fd.get(f.k) : fd.get(f.k).trim();
       }
       ok.disabled = true; ok.textContent = 'Enviando…';
       try { await enviar({ ...d, confirma: e.confirma.checked, aceita: e.aceita.checked }); }
