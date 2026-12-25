@@ -7,7 +7,7 @@
 <title>Gestão de Estágios</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <meta name="referrer" content="no-referrer">
-<script src="inicio.js?v=31"></script>
+<script src="inicio.js?v=32"></script>
 <style>
 :root{color-scheme:light;--bg:light-dark(#fff,#151936);--ink:light-dark(#1c2148,#eef0ff);--mut:light-dark(#5b6085,#aab0d6);--line:light-dark(#dfe1ee,#343a66);--soft:light-dark(#f4f3fa,#1f2447);--btn:light-dark(#2b3a9e,#a9b8ff);--btni:light-dark(#fff,#131736);--cac:light-dark(#1a4fa8,#a6cbff);--cacb:light-dark(#dbe9ff,#213c72);--can:light-dark(#a8321f,#ffb9a8);--canb:light-dark(#ffe1d9,#5c2a2c);--bad:light-dark(#b3261e,#ff9d94);
 --ceu1:light-dark(#ffc9b5,#1a1f4d);--ceu2:light-dark(#ffe9d6,#3a3a7c);--sol:light-dark(#fff6e2,#f4efd2);--m1:light-dark(#c9b4dc,#2f3170);--m2:light-dark(#aaa2d6,#262a61);--mata:light-dark(#2f7d64,#1d4a4a);--mata2:light-dark(#1f5f4f,#143738);--rio:light-dark(#3f74d8,#23408f);--rio2:light-dark(#6b9bee,#345bb8);--esp:light-dark(#fff,#cfdcff);--rocha:light-dark(#5a5490,#1c1f4c);--canoa:light-dark(#e2492f,#e8654d);--tit:light-dark(#1c2148,#fff)}
@@ -70,6 +70,13 @@ td select{min-height:40px;padding:6px 8px;width:auto;max-width:100%}
 .day small{font-size:13px;color:var(--mut);margin-top:auto;padding:8px 4px 0}
 .day .none{padding:0 4px}
 .day.livre{position:relative;cursor:pointer}.day.livre:hover{box-shadow:inset 0 0 0 2px var(--mut)}.day .mais{position:absolute;top:10px;right:9px;width:36px;min-height:36px;padding:0;border:0;background:none;color:inherit;font-size:22px;line-height:1}.day.hoje .mais{color:var(--btni)}.day .mais:hover{background:#8883}
+.day>b button{all:unset;cursor:pointer;display:block;border-radius:6px;padding-right:6px;width:fit-content}.day>b button:hover{text-decoration:underline;text-underline-offset:4px}.day>b button:focus-visible{outline:3px solid var(--foco,#ff8b3d);outline-offset:2px}
+.lin{display:grid;gap:4px}.ev.li{min-height:30px;padding:5px 8px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:8px}.ev.li b{display:inline;font-size:13px}
+.maisn{min-height:36px;padding:4px 8px;font-size:14px;border-radius:9px;color:var(--ink)}.day details{font-size:14px;color:var(--mut);cursor:default}.day summary{cursor:pointer;padding:6px 4px}.day.hoje details{color:var(--btni)}.day.hoje .ev.off{background:var(--bg)}
+.dia{display:grid;gap:8px}.dia>p{margin:0}.dlin{display:grid;grid-template-columns:52px repeat(var(--n),minmax(0,1fr));gap:9px;border-top:1px solid var(--line);padding-top:8px}.dlin.cab{border:0;padding:6px 0;position:sticky;top:0;background:var(--bg);z-index:1}
+.dlin time{font-weight:600;font-size:15px;padding-top:8px;overflow-wrap:anywhere}.dlin>div,.canc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:7px;align-content:start}
+.vago{display:block;width:100%;text-align:left;border:1px dashed var(--line);border-radius:11px;background:none;padding:10px 14px;color:var(--mut);font-weight:500}.vago span{float:right;color:var(--ink);font-weight:600}.dia details{margin-top:6px}.dia summary{cursor:pointer;padding:8px 0}.bar h2:focus{outline:none}
+tr.abre{cursor:pointer}tr.abre:hover{background:var(--soft)}tr.abre .link{font-weight:700}tr.abre:hover .tag:not(.Cachoeirinha,.Canoas){background:var(--bg)}
 .ev2{box-shadow:none;background:var(--soft);margin-bottom:18px;width:fit-content}
 .ev{display:block;width:100%;text-align:left;border:0;border-radius:11px;padding:9px 10px;font-weight:500;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
 .ev b{display:block;font-size:15px;font-weight:700}.ev.off{background:none;box-shadow:inset 0 0 0 1px currentColor;text-decoration:line-through}
@@ -153,11 +160,11 @@ dd{white-space:pre-line}
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="vendor/supabase-2.120.0.js"></script>
-<script src="politica.js?v=31"></script>
-<script src="cidades.js?v=31"></script>
-<script src="ficha.js?v=31"></script>
-<script src="manual.js?v=31"></script>
-<script src="cadastro.js?v=31"></script>
-<script src="conexao.js?v=31"></script>
-<script src="relatorios.js?v=31"></script>
-<script src="app.js?v=31"></script></body></html>
+<script src="politica.js?v=32"></script>
+<script src="cidades.js?v=32"></script>
+<script src="ficha.js?v=32"></script>
+<script src="manual.js?v=32"></script>
+<script src="cadastro.js?v=32"></script>
+<script src="conexao.js?v=32"></script>
+<script src="relatorios.js?v=32"></script>
+<script src="app.js?v=32"></script></body></html>
