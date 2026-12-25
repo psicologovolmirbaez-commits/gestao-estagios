@@ -29,7 +29,7 @@ window.CAMPOS_FICHA = [
   { k: 'inicio', l: 'Início', t: 'date' },
   { k: 'fim', l: 'Término', t: 'date' },
   { k: 'meta', l: 'Carga horária total', t: 'number', step: '0.5', hc: 'Em horas, como pede a faculdade' },
-  { k: 'semanal', l: 'Carga horária semanal', t: 'number', step: '0.5', hc: 'Em horas' },
+  { k: 'semanal', l: 'Carga horária semanal', t: 'number', step: '0.5', hc: 'Em horas, até 40 e sem passar da total' },
   { k: 'dias', l: 'Dias do estágio', t: 'dias', w: 1, op: 'se souber' },
   { g: 'Supervisão', passo: 'Supervisão e documentos' },
   { k: 'supDia', l: 'Dia da supervisão', t: 'sel', o: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'] },
@@ -44,3 +44,10 @@ window.CAMPOS_FICHA = [
   { g: 'Informações complementares' },
   { k: 'info', l: 'Algo importante para organizar o estágio', t: 'area', w: 1, op: 'opcional', hc: 'Não inclua dados de saúde nem de pacientes.' },
 ];
+// Confere datas e horas do estágio. Devolve o campo com problema e o aviso, ou null. Campo vazio não é conferido aqui.
+window.confereTempo = ({ inicio, fim, meta, semanal }) => {
+  if (inicio && fim && fim <= inicio) return { k: 'fim', m: 'O término precisa ser depois do início.' };
+  if (+semanal > 40) return { k: 'semanal', m: 'A carga horária semanal não pode passar de 40 horas.' };
+  if (+meta && +semanal > +meta) return { k: 'semanal', m: 'A carga horária semanal não pode ser maior que a total.' };
+  return null;
+};

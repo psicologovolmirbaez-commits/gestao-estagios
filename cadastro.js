@@ -149,7 +149,8 @@ window.telasDeEntrada = (() => {
     tels.forEach(x => x.addEventListener('change', () => { x.value = telefone(x.value) || x.value; }));
     function confere(n) {
       secs[n].querySelectorAll('[data-um]').forEach(g => g.querySelector('input').setCustomValidity(g.querySelector(':checked') ? '' : 'Escolha pelo menos uma opção.'));
-      e.fim.setCustomValidity(e.fim.value && e.inicio.value && e.fim.value < e.inicio.value ? 'O término precisa ser depois do início.' : '');
+      const tempo = confereTempo({ inicio: e.inicio.value, fim: e.fim.value, meta: e.meta.value, semanal: e.semanal.value });
+      for (const k of ['fim', 'semanal']) e[k].setCustomValidity(tempo?.k === k ? tempo.m : '');
       e.nascimento.setCustomValidity(e.nascimento.value > adulto ? 'É preciso ter 18 anos ou mais.' : '');
       e.cep.setCustomValidity(e.cep.value && !/^\d{5}-?\d{3}$/.test(e.cep.value) ? 'O CEP tem 8 números, no formato 00000-000.' : '');
       e.cidade.value = naLista(CIDADES_RS, e.cidade.value) || e.cidade.value;
