@@ -18,7 +18,7 @@ const S={
 estagiarios:{n:'Estagiários',s:'estagiário',a:'Novo',nome:x=>x.nome,flt:'tipo',f:[
  ...CAMPOS_FICHA.flatMap(f=>f.k==='clinica'?[f,{k:'status',l:'Situação',t:'sel',o:['Ativo','Aguardando autorização','Concluído','Afastado'],d:'Ativo',req:1}]:[f]),
  {g:'Anotações'},{k:'obs',l:'Observações',t:'area',w:1}],
- c:['nome','clinica','tipo','dias',['Horas',x=>fh(horas(x.id))+(x.meta?' de '+fh(+x.meta):'')],'status']},
+ c:['nome','clinica','tipo','dias',['Horas cumpridas',x=>fh(horas(x.id))+(x.meta?' de '+fh(+x.meta):''),x=>+x.meta?`<div class="tr"><i style="width:${Math.min(100,horas(x.id)/x.meta*100)}%"></i></div>`:''],'status']},
 faculdades:{n:'Faculdades',s:'faculdade',a:'Nova',nome:x=>x.nome,f:[{k:'nome',l:'Nome da instituição de ensino',t:'text',req:1,w:1,h:'O estagiário escolhe nesta lista ao fazer o cadastro.'},{k:'portal',l:'Link do portal',t:'url',w:1,h:'Endereço que começa com https://'},{k:'estudo',l:'Aceita estudo e relatórios como horas de estágio',t:'marca',d:true,w:1,h:'Sem a marcação, essas horas aparecem separadas e ficam fora do total do estagiário.'},
  {g:'Coordenação do curso'},{k:'coord',l:'Nome do coordenador',t:'text',w:1,h:'Só o administrador vê estes contatos. Prefira os institucionais.'},{k:'coordEmail',l:'E-mail',t:'email'},{k:'coordTel',l:'Telefone',t:'tel'},{k:'coordObs',l:'Outros contatos ou recados',t:'area',w:1}],
  c:['nome','portal','coord',['Estagiários',x=>D.estagiarios.filter(e=>e.faculdade===x.id).length]]},
@@ -26,7 +26,7 @@ horas:{n:'Horas',s:'registro de horas',a:'Novo',nome:x=>nm('estagiarios',x.estag
  c:['data','estagiario','atividade','horas','obs']},
 pacientes:{n:'Pacientes',s:'paciente',a:'Novo',nome:x=>x.nome,flt:'status',f:[{k:'nome',l:'Nome do paciente',t:'text',req:1,w:1},clinica,psi,{k:'inicio',l:'Início do tratamento',t:'date',req:1},{k:'status',l:'Situação',t:'sel',o:['Em tratamento','Alta','Desistência',EXTERNA],d:'Em tratamento',req:1,soEd:1},{k:'obs',l:'Observações',t:'area',w:1,h:'Use para recados de organização. A evolução clínica fica no prontuário.'}],
  c:['nome','clinica','psicologo','inicio','status']},
-atendimentos:{n:'Atendimentos',s:'atendimento',a:'Novo',nome:x=>nm('pacientes',x.paciente)+', '+fd(x.data),flt:'situacao',f:[clinica,{k:'paciente',l:'Paciente',t:'ref',r:'pacientes',req:1,so:'Em tratamento'},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time',req:1},psi,{k:'estagiario',l:'Estagiário',t:'ref',r:'estagiarios',vz:'Nenhum, só o psicólogo',papel:1,so:'Ativo'},{k:'participa',l:'Psicólogo participa do atendimento',t:'marca',d:true,w:1,h:'Com a marcação, o horário fica ocupado para o estagiário e para o psicólogo.'},{k:'duracao',l:'Duração em minutos',t:'number',d:50,req:1,min:1},{k:'situacao',l:'Situação',t:'sel',o:SIT,d:'Agendado',req:1,h:'Passa a Realizado sozinho quando o horário termina.'},{k:'obs',l:'Observações',t:'area',w:1}],
+atendimentos:{n:'Atendimentos',s:'atendimento',a:'Novo',nome:x=>nm('pacientes',x.paciente)+', '+fd(x.data),flt:'situacao',f:[clinica,{k:'paciente',l:'Paciente',t:'ref',r:'pacientes',req:1,so:'Em tratamento'},{k:'estagiario',l:'Estagiário',t:'ref',r:'estagiarios',vz:'Nenhum, só o psicólogo',papel:1,so:'Ativo'},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time',req:1},{k:'duracao',l:'Duração em minutos',t:'number',d:50,req:1,min:1},psi,{k:'participa',l:'Psicólogo participa do atendimento',t:'marca',d:true,h:'Com a marcação, o horário fica ocupado para o estagiário e para o psicólogo.'},{k:'situacao',l:'Situação',t:'sel',o:SIT,d:'Agendado',req:1,h:'Passa a Realizado sozinho quando o horário termina.'},{k:'obs',l:'Observações',t:'area',w:1}],
  c:['data','hora','paciente','clinica','psicologo','estagiario','situacao']},
 reunioes:{n:'Reuniões',s:'reunião',a:'Nova',nome:x=>'Reunião '+(x.tipo||'').toLowerCase()+', '+fd(x.data),flt:'tipo',f:[{k:'tipo',l:'Tipo de reunião',t:'sel',o:['Semanal','Mensal'],req:1,d:'Semanal'},clinica,{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time'},{k:'pauta',l:'Pauta',t:'area',w:1,req:1},{k:'presentes',l:'Estagiários presentes',t:'multi',r:'estagiarios',w:1,ativos:1},{k:'encaminhamentos',l:'Encaminhamentos',t:'area',w:1}],
  c:['data','tipo','clinica','pauta',['Presentes',x=>(x.presentes||[]).length]]},
@@ -55,7 +55,9 @@ const da=c=>D[c].filter(x=>!clin||['estudos','faculdades'].includes(c)||clinDe(c
 const val=(c,k,x)=>{const f=S[c].f.find(f=>f.k===k),v=x[k];if(!f)return'';if(f.t==='ref')return f.papel?v?nmPapel(v):'Só o psicólogo':nm(f.r,v);if(f.t==='marca')return c==='atendimentos'&&!x.estagiario?'':v??f.d?'Sim':'Não';if(f.t==='date')return fd(v);if(f.t==='dias')return(v||[]).map(d=>f.o?d:d.slice(0,3)).join(', ');if(f.t==='multi')return(v||[]).map(i=>nm(f.r,i)).join(', ');if(f.t==='file')return v?.nome||'';if(k==='horas')return fh(+v||0);if(k==='duracao')return v?fh(v/60):'';if(['meta','semanal'].includes(k))return v?fh(+v):'';return v??''};
 const cel=(c,col,x)=>Array.isArray(col)?col[1](x):val(c,col,x);
 const cab=(c,col)=>Array.isArray(col)?col[0]:({nome:'Nome',titulo:'Título',psicologo:'Psicólogo',estagiario:'Estagiário',tipo:'Tipo',para:'Estágio',dias:'Dias',portal:'Portal',coord:'Coordenador',horas:'Horas'})[col]||S[c].f.find(f=>f.k===col).l;
-const tag=v=>`<span class="tag ${CL.includes(v)?v:''}">${esc(v)}</span>`;
+// Clínica aparece com um ponto da cor dela; situação, como etiqueta.
+const TOM={Ativo:'t-ok','Em tratamento':'t-ok',Realizado:'t-ok','Aguardando autorização':'t-av',Faltou:'t-mal'};
+const tag=v=>CL.includes(v)?`<span class="cl ${v}"><i class="pt"></i>${v}</span>`:`<span class="tag ${TOM[v]||''}">${esc(v)}</span>`;
 const ordem=(c,a)=>[...a].sort((x,y)=>['atendimentos','horas','reunioes'].includes(c)?((y.data||'')+(y.hora||'')).localeCompare((x.data||'')+(x.hora||'')):S[c].nome(x).localeCompare(S[c].nome(y),'pt-BR'));
 const bloq=()=>!demo&&(!db||pronto.size<alvo().length);
 const alvo=()=>adm?COLS:['estudos'],port=()=>(!adm&&view==='estudos')||prev;
@@ -65,43 +67,68 @@ const IC={manual:'M6 3h11a1 1 0 0 1 1 1v16H7a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1M5 18a
 IC.agenda=IC.semana;
 const ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const SUB={estagiarios:'Fichas, horas cumpridas e contato de urgência',faculdades:'Lista do cadastro, portal e contato da coordenação',pacientes:'Clínica, encarregado e situação de cada um',atendimentos:'Agenda, situação e encarregados',reunioes:'Encontros semanais e mensais de cada clínica',estudos:'Livros, vídeos e links para a turma'};
-function pintaTema(){const e=document.documentElement.dataset.tema==='escuro';$('tema').innerHTML=ico(e?'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1':'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z')+`<span>${e?'Tema claro':'Tema escuro'}</span>`;$('tema').setAttribute('aria-label',e?'Usar tema claro':'Usar tema escuro')}
+function pintaTema(){const e=document.documentElement.dataset.tema==='escuro';$('tema').innerHTML=ico(e?'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1':'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z')+`<span>${e?'Tema claro':'Tema escuro'}</span>`;$('tema').setAttribute('aria-label',e?'Usar tema claro':'Usar tema escuro');$('tema').title=e?'Tema claro':'Tema escuro'}
+// No computador, o menu pode ficar só com os ícones. No celular, há uma barra embaixo e o menu completo abre em "Mais".
+const MENU=[['Agenda',[['semana','Semana'],['atendimentos'],['reunioes']]],['Pessoas',[['estagiarios'],['pacientes'],['faculdades']]],['Acompanhamento',[['relatorios','Relatórios'],['estudos']]],['Administração',[['convites','Convites'],['historico','Histórico']]]],BARRA=['semana','estagiarios','pacientes','relatorios'];
+const MENU_EST=[['',[['agenda','Minha semana'],['meus','Meus relatórios'],['horas','Minhas horas'],['estudos'],['manual','Manual']]]],BARRA_EST=['agenda','meus','horas','estudos'],CURTO={agenda:'Semana',meus:'Relatórios',horas:'Horas'};
+function pintaMenu(){
+ const g=adm?MENU:MENU_EST,b=adm?BARRA:BARRA_EST,nome=([k,n])=>n||S[k].n,at=k=>k===view?'aria-current="page"':'';
+ $('nav').innerHTML=g.map(([t,l])=>`<div class="gr">${t?`<p>${t}</p>`:''}${l.map(i=>`<a href="#${i[0]}" class="${b.includes(i[0])?'nabarra':''}" title="${nome(i)}" ${at(i[0])}>${ico(IC[i[0]])}<span>${nome(i)}</span></a>`).join('')}</div>`).join('');
+ $('barra').innerHTML=b.map(k=>`<a href="#${k}" ${at(k)}><i>${ico(IC[k])}</i>${CURTO[k]||nome(g.flatMap(x=>x[1]).find(i=>i[0]===k))}</a>`).join('')+`<button id="abremenu" class="${b.includes(view)?'':'on'}" aria-expanded="false" aria-controls="lado"><i>${ico('M5 7h14M5 12h14M5 17h14')}</i>Mais</button>`;
+}
+function pintaRecolhe(){const m=document.documentElement.dataset.menu==='min',t=m?'Expandir o menu':'Minimizar o menu',b=$('recolhe');b.setAttribute('aria-expanded',!m);b.setAttribute('aria-label',t);b.title=t}
+function menuCel(abre){const l=$('lado');if(l.classList.contains('aberto')===abre)return;l.classList.toggle('aberto',abre);$('veu').hidden=!abre;$('corpo').inert=abre;$('abremenu')?.setAttribute('aria-expanded',abre);if(abre)l.querySelector('nav a:not(.nabarra)')?.focus();else $('abremenu')?.focus()}
+$('veu').addEventListener('click',()=>menuCel(false));addEventListener('keydown',e=>{if(e.key==='Escape')menuCel(false)});
 function topo(){
- const P=port(),h=new Date().getHours(),sm=view==='semana'&&!P;$('hd').className=sm||P?'g':'';document.body.classList.toggle('fixa',!P&&['semana','agenda'].includes(view));
- $('ti').textContent=P?'Portal de Estudos':sm?(h<5||h>17?'Boa noite':h<12?'Bom dia':'Boa tarde')+', Volmir':EXT[view]?EXT[view][0]:S[view].n;
+ const P=port(),h=new Date().getHours(),sm=view==='semana'&&!P;document.body.classList.toggle('fixa',!P&&['semana','agenda'].includes(view));
+ $('ti').innerHTML=P?'Portal de Estudos':sm?`<span class="so-g">${h<5||h>17?'Boa noite':h<12?'Bom dia':'Boa tarde'}, Volmir</span><span class="so-p">Semana</span>`:EXT[view]?EXT[view][0]:S[view].n;
  $('sub').textContent=EXT[view]&&!P?EXT[view][1]:P?'Livros, vídeos e links escolhidos por Volmir Baez':sm?'Clínicas de Cachoeirinha e Canoas':SUB[view];
- $('clin').hidden=P||['estudos','faculdades','convites','historico','agenda','meus','horas','manual'].includes(view);$('nav').hidden=prev;$('vp').hidden=!prev;
- $('clin').innerHTML=['',...CL].map(c=>`<button data-clin="${c}" aria-pressed="${c===clin}">${c||'As duas'}</button>`).join('');
- $('nav').innerHTML=(adm?[['semana','Semana'],...TELAS.map(c=>[c,S[c].n]),['relatorios','Relatórios'],['convites','Convites'],['historico','Histórico']]:[['agenda','Minha semana'],['meus','Meus relatórios'],['horas','Minhas horas'],['estudos','Estudos'],['manual','Manual']]).map(([k,n])=>`<a href="#${k}" ${k===view?'aria-current="page"':''}>${ico(IC[k])}${n}</a>`).join('');
+ $('clin').hidden=P||['estudos','faculdades','convites','historico','agenda','meus','horas','manual'].includes(view);$('nav').hidden=$('barra').hidden=prev;$('vp').hidden=!prev;
+ $('clin').innerHTML=['',...CL].map(c=>`<button data-clin="${c}" aria-pressed="${c===clin}">${c?`<span class="cl ${c}"><i class="pt"></i>${c}</span>`:'As duas'}</button>`).join('');
+ pintaMenu();
  $('faixa').hidden=!demo;$('faixat').textContent='Você está vendo dados fictícios de exemplo. Nada do que mudar aqui fica salvo.';
 }
 // estagiário novo só entra por convite: ele mesmo preenche a ficha
+const FILTRA=`<button id="filtra" aria-expanded="false" aria-label="Mostrar filtros">${ico('M4 7h16M7 12h10M10 17h4')}</button>`;
 const CONVIDA=()=>demo?'':'<button class="pri" data-ir="convites">Convidar estagiário</button>';
 function ferr(){
- if(port()){$('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar livro, vídeo ou tema" aria-label="Buscar material" value="${esc(busca)}"><select id="assu" aria-label="Assunto"><option value="">Todos os assuntos</option>${ASS.map(o=>`<option ${o===assu?'selected':''}>${o}</option>`).join('')}</select><select id="filtro" aria-label="Abordagem"><option value="">Todas as abordagens</option>${ABORD.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select></div>`;return}
+ if(port()){$('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar livro, vídeo ou tema" aria-label="Buscar material" value="${esc(busca)}">${FILTRA}<select id="assu" aria-label="Assunto"><option value="">Todos os assuntos</option>${ASS.map(o=>`<option ${o===assu?'selected':''}>${o}</option>`).join('')}</select><select id="filtro" aria-label="Abordagem"><option value="">Todas as abordagens</option>${ABORD.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select></div>`;return}
  if(view==='semana'||EXT[view]){$('ferr').innerHTML=!demo&&E2.ferr[view]?.()||'';return}
  const s=S[view],f=s.f.find(f=>f.k&&f.k===s.flt);
- $('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar em ${s.n}" value="${esc(busca)}">${f?`<select id="filtro" aria-label="${f.l}"><option value="">${f.l}: todos</option>${f.o.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select>`:''}${s.f.some(f=>f.k==='data')?`<select id="per" aria-label="Período">${[['','Todas as datas'],['s','Esta semana'],['m','Este mês']].map(([v,l])=>`<option value="${v}" ${v===per?'selected':''}>${l}</option>`).join('')}</select>`:''}${view==='estudos'?'<button id="pv">Ver como estagiário</button>':''}<button id="csv" ${dl?'':'hidden'}>Baixar planilha</button>${view==='estagiarios'?CONVIDA():`<button class="pri" data-novo="${view}">${s.a} ${s.s}</button>`}</div>`;
+ $('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar em ${s.n}" value="${esc(busca)}">${FILTRA}${f?`<select id="filtro" aria-label="${f.l}"><option value="">${f.l}: todos</option>${f.o.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select>`:''}${s.f.some(f=>f.k==='data')?`<select id="per" aria-label="Período">${[['','Todas as datas'],['s','Esta semana'],['m','Este mês']].map(([v,l])=>`<option value="${v}" ${v===per?'selected':''}>${l}</option>`).join('')}</select>`:''}${view==='estudos'?'<button id="pv">Ver como estagiário</button>':''}<button id="csv" ${dl?'':'hidden'}>Baixar planilha</button></div>`;
+}
+// Botão principal da tela: no topo, no computador, e acima da barra, no celular.
+function acao(){
+ const h=port()||EXT[view]?'':view==='semana'?`<button class="pri" ${diaV||!grande.matches?`data-novodia="${diaSel()}"`:'data-novo="atendimentos"'}>Novo atendimento</button>`:view==='estagiarios'?CONVIDA():`<button class="pri" data-novo="${view}">${S[view].a} ${S[view].s}</button>`;
+ if($('acao').innerHTML!==h)$('acao').innerHTML=h;
+}
+// Resumo ao lado do título, com os números da clínica escolhida.
+function resumo(){
+ if(port()||!['semana','estagiarios'].includes(view))return;
+ const n=s=>da('estagiarios').filter(e=>e.status===s).length,t=da('pacientes').filter(p=>p.status==='Em tratamento').length,a=n('Ativo'),g=n('Aguardando autorização');
+ $('sub').textContent=view==='semana'?`${a} ${a===1?'estagiário ativo':'estagiários ativos'} e ${t} ${t===1?'paciente':'pacientes'} em tratamento`:`${a} ${a===1?'ativo':'ativos'}${g?` e ${g} aguardando autorização`:''}`;
 }
 function linhas(){
  const s=S[view],q=busca.trim().toLowerCase(),m=iso(new Date).slice(0,7),a=iso(segunda(0)),z=iso(segunda(1));
  return ordem(view,da(view)).filter(x=>(!filtro||x[s.flt]===filtro)&&(per!=='m'||(x.data||'').startsWith(m))&&(per!=='s'||(x.data>=a&&x.data<z))&&(!q||s.f.some(f=>f.k&&String(val(view,f.k,x)).toLowerCase().includes(q))));
 }
-const inic=v=>{const a=String(v).replace(/^Paciente /,'').split(/\s+/).filter(Boolean);return((a[0]||'')[0]||'')+(a.length>1?a.at(-1)[0]:'')};
 function tabela(c,r){
- return `<table class="stack"><thead><tr>${S[c].c.map(k=>`<th>${cab(c,k)}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr class="abre">${S[c].c.map((k,i)=>{const v=cel(c,k,x);let h=(c==='atendimentos'?k==='paciente':i===0)?`${i===0&&['estagiarios','pacientes'].includes(c)?`<span class="av ${esc(x.clinica)}" aria-hidden="true">${esc(inic(v))}</span>`:''}<button class="link" data-ver="${c}" data-id="${esc(x.id)}">${esc(v)}</button>`:['clinica','situacao'].includes(k)?tag(v):k==='portal'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">Abrir portal</a>`:`<span>${esc(v)}</span>`;return v===''&&i?'<td class="nd"></td>':`<td data-l="${cab(c,k)}"><div>${h}</div></td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+ return `<table class="stack cad-${c}"><thead><tr>${S[c].c.map(k=>`<th>${cab(c,k)}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr class="abre">${S[c].c.map((k,i)=>{const v=cel(c,k,x);const tit=c==='atendimentos'?k==='paciente':i===0,sit=['status','situacao'].includes(k);let h=tit?`<button class="link" data-ver="${c}" data-id="${esc(x.id)}">${esc(v)}</button>`:k==='clinica'||sit?tag(v):k==='portal'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">Abrir portal</a>`:Array.isArray(k)&&k[2]?`${k[2](x)}<span>${esc(v)}</span>`:`<span>${esc(v)}</span>`;return v===''&&i?'<td class="nd"></td>':`<td data-l="${cab(c,k)}" class="${tit?'tit':sit?'sit':Array.isArray(k)?'':'k-'+k}"><div>${h}</div></td>`}).join('')}</tr>`).join('')}</tbody></table>`;
 }
 function inicio(){return `<section class="vazio"><h2>Comece pelo primeiro cadastro</h2><p>Convide os estagiários, que preenchem a própria ficha, e cadastre os pacientes. Os atendimentos que você marcar aparecem aqui, dia a dia.</p><div>${CONVIDA()}<button data-novo="pacientes">Novo paciente</button><button data-demo="1">Ver com dados de exemplo</button></div></section>`}
 // Semana em colunas, usada pelo administrador e pelo estagiário. O domingo só aparece quando há algo marcado nele.
 const diasDe=ini=>[...DIAS,'Domingo'].map((n,i)=>{const d=new Date(ini);d.setDate(d.getDate()+i);return[n,iso(d)]});
 // Em telas grandes a agenda ocupa a altura da janela e rola por dentro, então a coluna lista tudo. No celular, o excedente abre na visão do dia.
-const CABE=5,LINHAS=12,LIVRE=30,grande=matchMedia('(min-width:901px)');grande.addEventListener('change',()=>{if(['semana','agenda'].includes(view))pinta()});
+const CABE=5,LINHAS=12,LIVRE=30,grande=matchMedia('(min-width:901px)');grande.addEventListener('change',()=>{menuCel(false);if(['semana','agenda'].includes(view))pinta()});
+// Dia escolhido no celular: o do endereço, hoje ou a segunda-feira.
+const diaSel=()=>{if(diaV)return diaV;const h=iso(new Date),l=diasDe(segunda(sem)).map(d=>d[1]);return l.includes(h)?h:l[0]};
 const porHora=(a,b)=>(a.hora||'99').localeCompare(b.hora||'99'),minutos=h=>+h.slice(0,2)*60+ +h.slice(3,5),relogio=m=>[m/60%24|0,m%60].map(n=>String(n).padStart(2,'0')).join(':');
 const fora=e=>EXCECAO.includes(e.situacao),nEv=l=>{const a=l.filter(e=>e.situacao).length,r=l.length-a;return[a?a+(a===1?' atendimento':' atendimentos'):'',r?r+(r===1?' reunião':' reuniões'):''].filter(Boolean).join(' e ')};
+const marca=s=>s==='Realizado'?`<span class="ok" role="img" aria-label="Realizado" title="Realizado">${ico('M5 12.5l4.5 4.5L19 7.5')}</span>`:EXCECAO.includes(s)?`<span>${s}</span>`:'';
 // Um evento na agenda: cartão ou, com "linha", uma linha curta. Só abre a ficha na agenda do administrador.
 function evento(e,quando,linha){
- const t=e.abre?'button':'div',txt=[quando,e.titulo,e.quem].filter(Boolean).join(', ');
- return `<${t} class="ev ${linha?'li':''} ${esc(e.clinica)} ${fora(e)?'off':''}" ${linha?`title="${esc(txt)}" aria-label="${esc(txt)}"`:''} ${e.abre?`data-ver="${e.abre}" data-id="${esc(e.id)}"`:''}>${linha?`${esc(e.hora||'')} <b>${esc(linha)}</b>${e.curto?' · '+esc(e.curto):''}`:`${esc(quando)}<b>${esc(e.titulo)}</b>${esc(e.quem||'')}`}</${t}>`;
+ const t=e.abre?'button':'div',txt=[quando,e.titulo,e.papel||e.quem,e.situacao].filter(Boolean).join(', ');
+ return `<${t} class="ev ${linha?'li':''} ${esc(e.clinica)} ${e.situacao?'':'reu'} ${fora(e)?'off':''}" title="${esc(txt)}" ${linha&&e.abre?`aria-label="${esc(txt)}"`:''} ${e.abre?`data-ver="${e.abre}" data-id="${esc(e.id)}"`:''}>${linha?`${esc(e.hora||'')} <b>${esc(linha)}</b>${e.curto?' · '+esc(e.curto):''}`:`<span class="eh">${esc(quando)}</span><span class="es">${marca(e.situacao)}</span><b>${esc(e.titulo)}</b><span class="eq">${esc(e.quem||'')}</span>`}</${t}>`;
 }
 // Em dias cheios, os eventos viram linhas, os cancelados e as faltas ficam recolhidos e o que não couber abre na visão do dia.
 function colunaDia(d,evs){
@@ -114,33 +141,35 @@ function colunaDia(d,evs){
 }
 // Com "novo", o espaço livre do dia e o botão + abrem um evento novo naquela data. O nome do dia abre a visão do dia.
 function grade(ini,evs,rodape=()=>'',novo=false){
+ const hj=iso(new Date),ds=diasDe(ini).filter(([,d],i)=>i<6||evs.some(e=>e.data===d)||d===diaV);
+ if(!grande.matches){const s=diaSel();return `<div class="fx" role="group" aria-label="Dia" style="--n:${ds.length}">${ds.map(([n,d])=>{const l=evs.filter(e=>e.data===d&&!fora(e));return `<button data-abredia="${d}" data-troco="1" aria-pressed="${d===s}" aria-label="${n}, ${fd(d).slice(0,5)}${d===hj?', hoje':''}, ${nEv(l)||'nada marcado'}" class="${d===hj?'hoje':''}"><span>${n.slice(0,3)}</span><b>${+d.slice(8)}</b><span class="pts">${CL.filter(c=>l.some(e=>e.clinica===c)).map(c=>`<span class="${c}"><i class="pt"></i></span>`).join('')}</span></button>`}).join('')}</div>${visaoDia(s,evs,rodape,novo,true)}`}
  if(diaV)return visaoDia(diaV,evs,rodape,novo);
- const hj=iso(new Date),ds=diasDe(ini).filter(([,d],i)=>i<6||evs.some(e=>e.data===d));
- return `<div class="week ${ds.length>6?'sete':''}">${ds.map(([n,d])=>`<div class="day ${d===hj?'hoje':''} ${novo?'livre':''}" ${novo?`data-novodia="${d}"`:''}><b><button data-abredia="${d}" title="Ver o dia">${n} <span>${fd(d).slice(0,5)}${(q=>q>CABE?` · ${q} no dia`:'')(evs.filter(e=>e.data===d&&!fora(e)).length)}</span></button></b>${novo?`<button class="mais" data-novodia="${d}" aria-label="Novo evento, ${n}, ${fd(d).slice(0,5)}" title="Novo evento">+</button>`:''}<div class="evs" data-rola="${d}">${colunaDia(d,evs)}</div>${rodape(n)}</div>`).join('')}</div>`;
+ return `<div class="week ${ds.length>6?'sete':''}">${ds.map(([n,d])=>`<div class="day ${d===hj?'hoje':''} ${novo?'livre':''}" ${novo?`data-novodia="${d}"`:''}><b><button data-abredia="${d}" title="Ver o dia"><i>${+d.slice(8)}</i> ${n}</button></b>${novo?`<button class="mais" data-novodia="${d}" aria-label="Novo evento, ${n}, ${fd(d).slice(0,5)}" title="Novo evento">+</button>`:''}${(q=>q>CABE?`<span class="qt">${q} no dia</span>`:'')(evs.filter(e=>e.data===d&&!fora(e)).length)}<div class="evs" data-rola="${d}">${colunaDia(d,evs)}</div>${rodape(n)}</div>`).join('')}</div>`;
 }
-// Um dia inteiro em sequência, com uma coluna por clínica. Lista todos os eventos, sem limite, e mostra os intervalos livres.
-function visaoDia(d,evs,rodape,novo){
+// Um dia inteiro em sequência, com uma coluna por clínica ou, com "lista" (celular), tudo em uma só. Mostra todos os eventos e os intervalos livres.
+function visaoDia(d,evs,rodape,novo,lista){
  const l=evs.filter(e=>e.data===d).sort(porHora),canc=l.filter(e=>e.situacao==='Cancelado'),v=l.filter(e=>e.situacao!=='Cancelado'),cs=clin&&novo?[clin]:CL.filter(c=>novo||l.some(e=>e.clinica===c));
- const n=diasDe(segunda(sem)).find(x=>x[1]===d)[0],card=e=>evento({...e,quem:[e.quem,novo&&fora(e)?e.situacao:''].filter(Boolean).join(' · ')},e.hora?e.hora+(e.duracao?' às '+relogio(minutos(e.hora)+ +e.duracao):''):'');
+ const n=diasDe(segunda(sem)).find(x=>x[1]===d)[0],card=e=>evento(e,lista?e.quando??e.hora??'':e.hora?e.hora+(e.duracao?' às '+relogio(minutos(e.hora)+ +e.duracao):''):'');
  let h='',fim=null;
  for(const t of[...new Set(v.map(e=>e.hora||''))]){
   const m=t?minutos(t):null,g=v.filter(e=>(e.hora||'')===t);
   if(t&&fim!==null&&m-fim>=LIVRE){const txt=`Livre das ${relogio(fim)} às ${t}`;h+=novo?`<button class="vago" data-novodia="${d}" data-hora0="${relogio(fim)}">${txt} <span>Novo evento</span></button>`:`<div class="vago">${txt}</div>`}
-  h+=`<div class="dlin"><time>${t||'Sem horário'}</time>${cs.map(c=>`<div>${g.filter(e=>e.clinica===c).map(card).join('')}</div>`).join('')}</div>`;
+  h+=lista?g.map(card).join(''):`<div class="dlin"><time>${t||'Sem horário'}</time>${cs.map(c=>`<div>${g.filter(e=>e.clinica===c).map(card).join('')}</div>`).join('')}</div>`;
   // Reunião não tem duração: depois dela, não dá para dizer quando o horário fica livre.
   if(t)fim=g.some(e=>!e.duracao)?null:Math.max(fim??0,...g.map(e=>m+ +e.duracao));
  }
- return `<section class="dia ${v.length>LINHAS?'cheio':''}" data-rola="dia" data-dia="${d}" style="--n:${cs.length||1}">${l.length?`<p>${nEv(v)||'Nada marcado'}${canc.length?`, além de ${canc.length} ${canc.length===1?'cancelado':'cancelados'}`:''}.</p>`:''}${rodape(n)}${v.length?`<div class="dlin cab"><span></span>${cs.map(c=>`<b>${tag(c)}</b>`).join('')}</div>${h}`:'<p class="none">Nada marcado neste dia.</p>'}${canc.length?`<details><summary>${canc.length===1?'1 cancelado':canc.length+' cancelados'}</summary><div class="canc">${canc.map(card).join('')}</div></details>`:''}</section>`;
+ return `<section class="dia ${lista?'lista':v.length>LINHAS?'cheio':''}" data-rola="dia" data-dia="${d}" style="--n:${cs.length||1}">${l.length?`<p>${lista?(d===iso(new Date)?'Hoje':n)+': ':''}${(t=>lista?t.toLowerCase():t)(nEv(v)||'Nada marcado')}${canc.length?`, além de ${canc.length} ${canc.length===1?'cancelado':'cancelados'}`:''}</p>`:''}${rodape(n)}${v.length?`${lista?'':`<div class="dlin cab"><span></span>${cs.map(c=>`<b>${tag(c)}</b>`).join('')}</div>`}${h}`:'<p class="none">Nada marcado neste dia.</p>'}${canc.length?`<details><summary>${canc.length===1?'1 cancelado':canc.length+' cancelados'}</summary><div class="canc">${canc.map(card).join('')}</div></details>`:''}</section>`;
 }
-const fig=(n,a,b)=>`<div><b>${n}</b>${n===1?a:b}</div>`;
-const barraSemana=(ini,extra='')=>{
- if(diaV){const x=new Date(diaV+'T12:00'),v=n=>{const y=new Date(x);y.setDate(y.getDate()+n);return iso(y)},hj=iso(new Date);return `<div class="bar"><h2 tabindex="-1">${x.toLocaleDateString('pt-BR',{weekday:'long'}).replace(/^./,c=>c.toUpperCase())}, ${fd(diaV)}</h2><button data-abredia="">Ver a semana</button><button data-abredia="${v(-1)}" data-troco="1" aria-label="Dia anterior">Anterior</button>${diaV===hj?'':`<button data-abredia="${hj}" data-troco="1">Hoje</button>`}<button data-abredia="${v(1)}" data-troco="1" aria-label="Próximo dia">Próximo</button>${extra}</div>`}
- const f=new Date(ini);f.setDate(f.getDate()+5);return `<div class="bar"><h2>${sem?'Semana de '+fd(iso(ini)).slice(0,5)+' a '+fd(iso(f)).slice(0,5):'Esta semana'}</h2><button data-sem="-1" aria-label="Semana anterior">Anterior</button>${sem?'<button data-sem="0">Hoje</button>':''}<button data-sem="1" aria-label="Próxima semana">Próxima</button>${extra}</div>`};
+const seta=(at,l,d)=>`<button class="q" ${at} aria-label="${l}" title="${l}">${ico(d)}</button>`,ANT='M15 5l-7 7 7 7',PROX='M9 5l7 7-7 7';
+const barraSemana=(ini,resumo='')=>{
+ if(diaV&&grande.matches){const x=new Date(diaV+'T12:00'),v=n=>{const y=new Date(x);y.setDate(y.getDate()+n);return iso(y)},hj=iso(new Date);return `<div class="bar"><h2 tabindex="-1">${x.toLocaleDateString('pt-BR',{weekday:'long'}).replace(/^./,c=>c.toUpperCase())}, ${fd(diaV)}</h2><button data-abredia="">Ver a semana</button><button data-abredia="${hj}" data-troco="1">Hoje</button>${seta(`data-abredia="${v(-1)}" data-troco="1"`,'Dia anterior',ANT)}${seta(`data-abredia="${v(1)}" data-troco="1"`,'Próximo dia',PROX)}</div>`}
+ const f=new Date(ini);f.setDate(f.getDate()+5);const mes=d=>d.toLocaleDateString('pt-BR',{month:'long'});return `<div class="bar"><h2>${ini.getDate()}${mes(ini)===mes(f)?'':' de '+mes(ini)} a ${f.getDate()} de ${mes(f)}</h2>${resumo?`<span class="none so-g">${resumo}</span>`:''}<button data-sem="0">Hoje</button>${seta('data-sem="-1"','Semana anterior',ANT)}${seta('data-sem="1"','Próxima semana',PROX)}</div>`};
 function semana(){
  const ini=segunda(sem),ds=diasDe(ini).map(d=>d[1]),ats=da('atendimentos').filter(a=>ds.includes(a.data)),at=da('estagiarios').filter(e=>e.status==='Ativo');
- const evs=[...ats.map(a=>({...a,abre:'atendimentos',titulo:nm('pacientes',a.paciente),curto:a.estagiario?nm('estagiarios',a.estagiario).split(' ')[0]:'',quem:a.estagiario?nmPapel(a.estagiario):a.psicologo})),...da('reunioes').map(r=>({...r,abre:'reunioes',titulo:'Reunião '+r.tipo.toLowerCase()}))];
- const rodape=n=>{const pl=at.filter(e=>(e.dias||[]).includes(n)).map(e=>e.nome.split(' ')[0]);return pl.length?`<small>Atendem neste dia: ${esc(pl.join(', '))}</small>`:''};
- return barraSemana(ini,`<button class="pri" ${diaV?`data-novodia="${diaV}"`:'data-novo="atendimentos"'}>Novo atendimento</button>`)+(COLS.every(c=>!D[c].length)?inicio():`${grade(ini,evs,rodape,true)}${diaV?'':`<div class="figs">${fig(at.length,'estagiário ativo','estagiários ativos')}${fig(da('pacientes').filter(p=>p.status==='Em tratamento').length,'paciente em tratamento','pacientes em tratamento')}${fig(ats.length,'atendimento na semana','atendimentos na semana')}${fig(ats.filter(a=>a.situacao==='Realizado').length,'realizado','realizados')}</div>`}`);
+ const evs=[...ats.map(a=>({...a,abre:'atendimentos',titulo:nm('pacientes',a.paciente),curto:a.estagiario?nm('estagiarios',a.estagiario).split(' ')[0]:'',quem:a.estagiario?nm('estagiarios',a.estagiario):a.psicologo,papel:a.estagiario?nmPapel(a.estagiario):''})),...da('reunioes').map(r=>({...r,abre:'reunioes',titulo:'Reunião '+r.tipo.toLowerCase(),quem:r.clinica}))];
+ const rodape=n=>{const pl=at.filter(e=>(e.dias||[]).includes(n)).map(e=>e.nome.split(' ')[0]);return pl.length?`<small>Atendem: ${esc(pl.join(', '))}</small>`:''};
+ const n=ats.length,f=ats.filter(a=>a.situacao==='Realizado').length;
+ return barraSemana(ini,`${n} ${n===1?'atendimento':'atendimentos'}, ${f} ${f===1?'realizado':'realizados'}`)+(COLS.every(c=>!D[c].length)?inicio():grade(ini,evs,rodape,true));
 }
 const COR=['#2b3a9e','#1f6b57','#b03a24','#6a3d94','#1a5c8c','#565b80'];
 function portal(){
@@ -157,10 +186,11 @@ function pinta(){
  pintaTela();for(const e of document.querySelectorAll('[data-rola]')){const t=era[e.dataset.rola==='dia'?'dia'+e.dataset.dia:e.dataset.rola];if(t)e.scrollTop=t}
 }
 function pintaTela(){
- emDia();
+ emDia();acao();
  const v=$('v');
  if(!demo&&erro){v.innerHTML=`<section class="vazio"><h2>Não foi possível abrir os dados</h2><p>${esc(erro)}</p><div><button data-demo="1" ${adm?'':'hidden'}>Ver com dados de exemplo</button></div></section>`;return}
  if(!demo&&pronto.size<alvo().length){v.innerHTML='<p>Carregando os dados…</p>';return}
+ resumo();
  if(port()){v.innerHTML=portal();return}
  if(view==='semana'){v.innerHTML=semana();return}
  if(view==='historico'){v.innerHTML=historico();return}
@@ -171,7 +201,8 @@ function pintaTela(){
  else h+=r.length?tabela(view,r):`<p>${da(view).length?'Nenhum resultado para esta busca.':view==='estagiarios'?'Nenhum estagiário ainda. A ficha aparece aqui quando ele conclui o cadastro pelo convite.':'Nada cadastrado aqui ainda. Use o botão “'+s.a+' '+s.s+'”.'}</p>`;
  v.innerHTML=h;
 }
-const E2=telasDeEstagio({dia:()=>diaV,grade,fig,barraSemana,inicioDaSemana:()=>segunda(sem),iso,papel,$,esc,toast:t=>toast(t),tag,fh,fd,D:()=>D,clin:()=>clin,adm:()=>adm,pinta:()=>pinta(),fecha:()=>fecha(),limpaDlg:()=>{ed=ver=null},salva:(...a)=>salva(...a),apaga:(...a)=>apaga(...a)});
+const X=`<button type="button" class="x" data-fecha="1" aria-label="Fechar">${ico('M6 6l12 12M18 6L6 18')}</button>`;
+const E2=telasDeEstagio({X,FILTRA,grade,barraSemana,inicioDaSemana:()=>segunda(sem),iso,papel,$,esc,toast:t=>toast(t),tag,fh,fd,D:()=>D,clin:()=>clin,adm:()=>adm,pinta:()=>pinta(),fecha:()=>fecha(),limpaDlg:()=>{ed=ver=null},salva:(...a)=>salva(...a),apaga:(...a)=>apaga(...a)});
 const tudo=()=>{topo();ferr();pinta()};
 function toast(t,fn){clearTimeout(tt);$('toast').innerHTML=`<span>${esc(t)}</span>${fn?'<button>Desfazer</button>':''}`;$('toast').hidden=false;if(fn)$('toast').querySelector('button').onclick=()=>{$('toast').hidden=true;fn()};tt=setTimeout(()=>$('toast').hidden=true,7000)}
 
@@ -203,7 +234,7 @@ function abre(c,id,vals){
  ed={c,id:id||null,base:id?D[c].find(y=>y.id===id)||{}:Object.fromEntries(s.f.filter(f=>f.soEd).map(f=>[f.k,f.d]))};ver=null;
  const gs=[];for(const f of s.f){if(f.soEd&&!id)continue;if(f.g||!gs.length)gs.push([f.g||'',[]]);if(f.k)gs.at(-1)[1].push(f)}
  const ps=[...new Set([RESP,...D.pacientes.map(p=>p.psicologo),...D.atendimentos.map(p=>p.psicologo)].filter(Boolean))];
- $('dlg').innerHTML=`<form id="form" autocomplete="off"><h2 id="dt" style="margin-bottom:18px">${id?'Editar':s.a} ${s.s}</h2>${!id&&view==='semana'&&EVENTO[c]?`<div class="seg ev2" role="group" aria-label="Tipo de evento">${Object.entries(EVENTO).map(([k,n])=>`<button type="button" data-troca="${k}" aria-pressed="${k===c}">${n}</button>`).join('')}</div>`:''}<datalist id="psis">${ps.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>${gs.map(([g,fs])=>`<fieldset>${g?`<legend>${g}</legend>`:''}${fs.map(f=>campo(f,x[f.k],x.clinica)).join('')}</fieldset>`).join('')}<p class="err" id="ferro" role="alert" hidden></p><div class="act">${id?'<button type="button" class="bad" id="exc">Excluir</button>':''}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">Salvar</button></div></form>`;
+ $('dlg').innerHTML=`<form id="form" autocomplete="off"><h2 id="dt" style="margin-bottom:18px">${id?'Editar':s.a} ${s.s}</h2>${!id&&view==='semana'&&EVENTO[c]?`<div class="seg ev2" role="group" aria-label="Tipo de evento">${Object.entries(EVENTO).map(([k,n])=>`<button type="button" data-troca="${k}" aria-pressed="${k===c}">${n}</button>`).join('')}</div>`:''}<datalist id="psis">${ps.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>${gs.map(([g,fs])=>`<fieldset>${g?`<legend>${g}</legend>`:''}${fs.map(f=>campo(f,x[f.k],x.clinica)).join('')}</fieldset>`).join('')}<p class="err" id="ferro" role="alert" hidden></p><div class="act">${id?'<button type="button" class="bad" id="exc">Excluir</button>':''}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">Salvar</button></div>${X}</form>`;
  veParticipa();veSituacao();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
 const veParticipa=()=>{const p=$('c_participa');if(p)p.closest('.f').hidden=!$('c_estagiario').value};
@@ -222,7 +253,7 @@ function ficha(c,id){
  if(c==='estagiarios')m=fichaHoras(id,x)+lst('Pacientes','pacientes',ordem('pacientes',D.pacientes.filter(p=>D.atendimentos.some(a=>a.paciente===p.id&&a.estagiario===id))))+lst('Atendimentos','atendimentos',ordem('atendimentos',D.atendimentos.filter(p=>p.estagiario===id)));
  if(c==='atendimentos')m=`<label class="f">Situação<select data-sit="${esc(id)}">${opcoesSit(x).map(o=>`<option ${o===situacao(x)?'selected':''}>${o}</option>`).join('')}</select><em>Passa a Realizado sozinho quando o horário termina.</em></label><p id="ferro" role="status" hidden></p>`;
  if(c==='pacientes')m=(x.transferencias?.length?`<h3>Transferências entre as clínicas</h3><ul class="ver">${x.transferencias.map(t=>`<li>${fd(t.data)}, de ${esc(t.de)} para ${esc(t.para)}</li>`).join('')}</ul>`:'')+(marcados(x).length?lst('Ainda marcados na outra clínica','atendimentos',marcados(x)):'')+lst('Atendimentos','atendimentos',ordem('atendimentos',D.atendimentos.filter(p=>p.paciente===id)));
- $('dlg').innerHTML=`<div><h2 id="dt">${esc(s.nome(x))}</h2><dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)&&!(c==='atendimentos'&&f.k==='situacao')).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c==='pacientes'&&x.status==='Em tratamento'?`<button data-transf="${esc(id)}">Transferir de clínica</button>`:''}<button class="pri" data-edit="${c}" data-id="${esc(id)}">Editar</button></div></div>`;
+ $('dlg').innerHTML=`<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2><dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)&&!(c==='atendimentos'&&f.k==='situacao')).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c==='pacientes'&&x.status==='Em tratamento'?`<button data-transf="${esc(id)}">Transferir de clínica</button>`:''}<button class="pri" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${X}</div>`;
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
 // Ninguém fica em dois atendimentos ao mesmo tempo, em nenhuma das clínicas. Na mesma clínica, começar no minuto em que outro termina vale. Entre clínicas, precisa sobrar TROCA minutos. Cancelado não ocupa horário.
@@ -258,7 +289,7 @@ const marcados=(x,cl=x.clinica)=>ordem('atendimentos',D.atendimentos.filter(a=>a
 function formTransf(id){
  const x=D.pacientes.find(p=>p.id===id);if(!x)return;ed=ver=null;
  const n=marcados(x,'').length;
- $('dlg').innerHTML=`<form id="ftransf" data-id="${esc(id)}"><h2 id="dt">Transferir de clínica</h2><p>${esc(x.nome)} está em ${tag(x.clinica)} e continua em tratamento. Os atendimentos já registrados não mudam.</p><fieldset><label class="f">Nova clínica<select id="t_para" required>${CL.length>2?'<option value="">Escolher</option>':''}${CL.filter(c=>c!==x.clinica).map(c=>`<option>${c}</option>`).join('')}</select></label><label class="f">Data da transferência<input id="t_data" type="date" required max="${iso(new Date)}" value="${iso(new Date)}"></label></fieldset>${n?`<p><b>${n===1?'Há 1 atendimento marcado':`Há ${n} atendimentos marcados`} de hoje em diante.</b> Depois de transferir, remarque ou cancele pela ficha do paciente.</p>`:''}<p class="err" id="ferro" role="alert" hidden></p><div class="act"><button type="button" class="r" data-ver="pacientes" data-id="${esc(id)}">Voltar</button><button class="pri" id="ok">Transferir</button></div></form>`;
+ $('dlg').innerHTML=`<form id="ftransf" data-id="${esc(id)}"><h2 id="dt">Transferir de clínica</h2><p>${esc(x.nome)} está em ${tag(x.clinica)} e continua em tratamento. Os atendimentos já registrados não mudam.</p><fieldset><label class="f">Nova clínica<select id="t_para" required>${CL.length>2?'<option value="">Escolher</option>':''}${CL.filter(c=>c!==x.clinica).map(c=>`<option>${c}</option>`).join('')}</select></label><label class="f">Data da transferência<input id="t_data" type="date" required max="${iso(new Date)}" value="${iso(new Date)}"></label></fieldset>${n?`<p><b>${n===1?'Há 1 atendimento marcado':`Há ${n} atendimentos marcados`} de hoje em diante.</b> Depois de transferir, remarque ou cancele pela ficha do paciente.</p>`:''}<p class="err" id="ferro" role="alert" hidden></p><div class="act"><button type="button" class="r" data-ver="pacientes" data-id="${esc(id)}">Voltar</button><button class="pri" id="ok">Transferir</button></div>${X}</form>`;
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
 async function transfere(id){
@@ -278,6 +309,9 @@ $('dlg').addEventListener('change',e=>{if(e.target.id==='c_clinica'){const v=le(
 // Clicar em qualquer ponto da linha de uma tabela aciona o botão dela. Links e botões da linha seguem com a própria ação.
 document.addEventListener('click',async e=>{let b=e.target.closest('button,a,summary,label,select,tr.abre,[data-novodia]');if(b?.matches('tr.abre'))b=getSelection().toString()?null:b.querySelector('.link');if(!b||b.matches('a,summary,label,select'))return;const d=b.dataset;if(await E2.clique(b))return;
  if(b.id==='tema'){const r=document.documentElement;if(r.dataset.tema)delete r.dataset.tema;else r.dataset.tema='escuro';try{localStorage.tema=r.dataset.tema||''}catch(_){}pintaTema()}
+ else if(b.id==='recolhe'){const r=document.documentElement;if(r.dataset.menu)delete r.dataset.menu;else r.dataset.menu='min';try{localStorage.menu=r.dataset.menu||''}catch(_){}pintaRecolhe()}
+ else if(b.id==='abremenu')menuCel(true);
+ else if(b.id==='filtra')b.setAttribute('aria-expanded',b.closest('.filt').classList.toggle('aberto'));
  else if('clin'in d){clin=d.clin;try{localStorage.clin=clin}catch(_){}topo();pinta()}
  else if(d.novo||d.novodia){if(bloq())return toast('Os dados ainda não abriram. Tente de novo em instantes.');abre(d.novo||'atendimentos',null,d.novodia&&{data:d.novodia,hora:d.hora0||''})}
  else if('abredia' in d){const h='#'+view+(d.abredia?'/'+d.abredia:'');if(d.troco)location.replace(h);else location.hash=h}
@@ -287,7 +321,7 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
  else if(d.edit)abre(d.edit,d.id);
  else if(d.transf)formTransf(d.transf);
  else if(d.fecha)fecha();
- else if(d.sem){sem=d.sem==='0'?0:sem+ +d.sem;pinta();if(view==='agenda')E2.abrir('agenda')}
+ else if(d.sem){if(diaV){diaV='';history.replaceState(null,'','#'+view)}sem=d.sem==='0'?0:sem+ +d.sem;pinta();if(view==='agenda')E2.abrir('agenda')}
  else if(d.demo){demo=true;D=exemplo();tudo()}
  else if(b.id==='pv'||b.id==='vp'){prev=b.id==='pv';busca=filtro=assu='';tudo()}
  else if(b.id==='mais')leHist(hist.at(-1)?.id);
@@ -316,7 +350,7 @@ async function mudaSit(t){
 }
 // "#semana/2026-12-25" abre um dia da agenda; assim o botão voltar do navegador retorna à semana.
 const semanaDe=d=>{const x=new Date(d+'T00:00');x.setDate(x.getDate()-(x.getDay()+6)%7);return Math.round((x-segunda(0))/6048e5)};
-function rota(){prev=false;const[h,dv='']=location.hash.slice(1).split('/'),era=diaV;diaV=/^20\d\d-\d\d-\d\d$/.test(dv)&&!isNaN(new Date(dv+'T00:00'))&&iso(new Date(dv+'T00:00'))===dv?dv:'';const n=adm?(TELAS.includes(h)||['relatorios','convites','historico'].includes(h)?h:'semana'):['meus','horas','estudos','manual'].includes(h)?h:'agenda';if(!['semana','agenda'].includes(n))diaV='';if(diaV)sem=semanaDe(diaV);if(n!==view){view=n;busca=filtro=per=''}if(n==='historico')leHist();else if(EXT[n]&&n!=='manual'&&!demo)E2.abrir(n);tudo();$('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});if(diaV&&diaV!==era){if(!grande.matches)$('v').scrollIntoView();$('v').querySelector('h2')?.focus({preventScroll:true})}}
+function rota(){prev=false;menuCel(false);const[h,dv='']=location.hash.slice(1).split('/'),era=diaV;diaV=/^20\d\d-\d\d-\d\d$/.test(dv)&&!isNaN(new Date(dv+'T00:00'))&&iso(new Date(dv+'T00:00'))===dv?dv:'';const n=adm?(TELAS.includes(h)||['relatorios','convites','historico'].includes(h)?h:'semana'):['meus','horas','estudos','manual'].includes(h)?h:'agenda';if(!['semana','agenda'].includes(n))diaV='';if(diaV)sem=semanaDe(diaV);if(n!==view){view=n;busca=filtro=per=''}if(n==='historico')leHist();else if(EXT[n]&&n!=='manual'&&!demo)E2.abrir(n);tudo();if(diaV&&diaV!==era)$('v').querySelector(grande.matches?'h2':'.fx [aria-pressed=true]')?.focus({preventScroll:true})}
 addEventListener('hashchange',rota);
 
 // histórico e cópia de segurança
@@ -380,7 +414,7 @@ function exemplo(){
  return E;
 }
 function inicia(st){
- pintaTema();
+ pintaTema();pintaRecolhe();
  try{clin=CL.includes(localStorage.clin)?localStorage.clin:''}catch(_){}
  if(st?.demo){demo=true;D=st.mem||exemplo()}if(st){sem=st.sem||0;clin=st.clin??clin}
  rota();if(st?.ed)abre(st.ed.c,st.ed.id,st.ed.v);

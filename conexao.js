@@ -19,7 +19,8 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     if (!p) {
       p = document.createElement('section');
       p.id = 'porta';
-      const cena = document.querySelector('#hd>svg').cloneNode(true);
+      const cena = document.getElementById('cena').cloneNode(true);
+      cena.removeAttribute('id'); cena.removeAttribute('hidden');
       cena.innerHTML = cena.innerHTML.replace(/id="g([ab])"/g, 'id="p$1"').replace(/url\(["']?#g([ab])["']?\)/g, 'url(#p$1)');
       p.append(cena, document.createElement('div'));
       document.body.append(p);
@@ -29,7 +30,7 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     cx.replaceChildren();
     const h = document.createElement('h1'), t = document.createElement('p');
     h.textContent = titulo; t.textContent = texto;
-    cx.append(h, t);
+    cx.append(document.querySelector('.marca svg').cloneNode(true), h, t);
     for (const [rotulo, acao, google] of botoes) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -120,8 +121,9 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     document.getElementById('porta')?.remove();
     document.getElementById('app').hidden = false;
     const b = document.createElement('button');
-    b.id = 'sairConta'; b.textContent = 'Sair'; b.title = session.user.email; b.onclick = sair;
-    document.getElementById('lado').append(b);
+    b.id = 'sairConta'; b.title = 'Desconectar ' + session.user.email; b.onclick = sair;
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M9.5 12H20M16 8l4 4-4 4"/></svg><span>Desconectar</span>';
+    document.getElementById('pe').append(b);
     liberar();
   }
 
