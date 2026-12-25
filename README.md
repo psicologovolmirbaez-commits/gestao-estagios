@@ -2,34 +2,35 @@
 
 Site para gerir estágios de psicologia em duas clínicas (Cachoeirinha e Canoas), com portal de estudos para os estagiários.
 
-- `index.html` e `app.js` são o site; `inicio.js` aplica o tema; `conexao.js` faz o login com Google e fala com o banco.
-- Os cadastros ficam no Supabase, não neste repositório. As regras de acesso estão em `supabase/estrutura.sql`. O histórico de alterações está em `supabase/02_historico.sql`.
-- O repositório é público para o GitHub Pages funcionar.
+O acesso é só para pessoas autorizadas, com conta Google. O estagiário entra por convite e vê apenas o que é dele.
 
-**Nunca envie para cá senhas, chaves secretas (`sb_secret_…`, segredo do cliente Google), arquivos `.env`, planilhas, nomes ou documentos de pacientes e estagiários.**
+## Como o projeto está organizado
 
-## Convites e relatórios
+O site usa HTML, CSS e JavaScript puros, sem etapa de compilação.
 
-- `supabase/03_convites_relatorios.sql`: convites de uso único, política de uso, relatórios e limites de uso (rate limit).
-- `ficha.js`: campos da ficha do estagiário. Mudou um campo aqui, mude também em `supabase/11_revisao.sql` (a versão mais nova de `convite_concluir`).
-- Horas: o estagiário registra as próprias pelas funções `minhas_horas`, `horas_salvar` e `horas_excluir`, também em `supabase/11_revisao.sql`. O administrador confere na ficha.
-- `manual.js`: texto do manual do estagiário e a declaração confirmada no cadastro. Mudou o texto, mude a versão.
-- `cidades.js`: municípios do Rio Grande do Sul, sugestões do campo Cidade, que aceita qualquer cidade.
-- `cadastro.js`: cadastro por convite e aceite da política. `relatorios.js`: envio, avaliação e convites. `politica.js`: rascunho da política.
-- `supabase/functions/servidor/index.ts`: única ponte entre o site e o Google Drive. Confere o login e a permissão antes de entregar qualquer arquivo.
-- `google-script/Codigo.gs`: guarda os arquivos em pastas no Drive e envia os convites por e-mail. Só responde a quem tem a chave secreta.
+| Arquivo | Conteúdo |
+|---|---|
+| `index.html` | Página e estilos |
+| `inicio.js` | Tema claro ou escuro |
+| `conexao.js` | Login e comunicação com o servidor |
+| `app.js` | Telas do administrador, agenda e portal de estudos |
+| `relatorios.js` | Relatórios, convites, "Minha semana" e "Minhas horas" |
+| `cadastro.js` e `ficha.js` | Cadastro por convite e campos da ficha |
+| `politica.js` e `manual.js` | Modelo da política de uso e manual do estagiário |
+| `cidades.js` | Sugestões do campo Cidade |
+| `marca/` | Identidade visual |
+| `supabase/` e `google-script/` | Código do servidor |
 
-Limites: 120 gravações por minuto por conta, 30 convites por hora, 20 tentativas de convite a cada 15 minutos, 10 relatórios por dia por estagiário e 60 arquivos abertos a cada 10 minutos.
+## Como publicar uma mudança
 
-A entrada dos estagiários começa desligada. O administrador publica a política de uso e liga a entrada na tela Convites.
+1. Edite e teste no seu computador, com dados inventados.
+2. Se mudou algum arquivo `.js`, aumente o número de `?v=` de todos em `index.html`.
+3. Envie para `main`. O site é atualizado em 1 a 2 minutos.
 
-### Instalar o script, com a conta do Google que vai guardar os arquivos
+Mudanças em `supabase/` e `google-script/` não entram em uso só com o envio ao GitHub. Quem administra essas contas precisa aplicá-las.
 
-1. Abra https://script.google.com e crie um projeto novo.
-2. Em Configurações do projeto, marque "Mostrar arquivo de manifesto appsscript.json no editor".
-3. Substitua o conteúdo de `Código.gs` pelo de `Codigo.gs` e o de `appsscript.json` pelo arquivo de mesmo nome. Salve.
-4. Execute a função `configurar` e autorize. A chave secreta aparece no registro de execução.
-5. Em Implantar > Nova implantação > App da Web, execute como "Eu", com acesso de "Qualquer pessoa". Copie o endereço que termina em `/exec`.
-6. No Supabase, em Edge Functions > Secrets, crie `SCRIPT_URL` com o endereço e `SCRIPT_CHAVE` com a chave.
+## Cuidados
 
-Para trocar a chave, execute `trocarChave` e atualize `SCRIPT_CHAVE`. Nunca publique a chave aqui.
+Este repositório é público. **Nunca envie para cá senhas, chaves secretas, arquivos `.env`, planilhas, cópias de segurança, nomes ou documentos de pacientes e estagiários.** Se uma chave vazar, troque-a: apagar do histórico não basta.
+
+As instruções de instalação e a descrição interna do servidor ficam fora do repositório, com os responsáveis pelo projeto.
