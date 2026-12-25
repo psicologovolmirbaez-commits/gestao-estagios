@@ -65,7 +65,7 @@ window.telasDeEstagio = h => {
     const evs = [...sema.atendimentos.map(a => ({ ...a, quando: `${a.hora} às ${fim(a)}`, titulo: a.paciente || 'Paciente',
       quem: [`Você ${faz}${a.participa ? ', com ' + a.psicologo : ''}`, a.clinica, a.situacao === 'Agendado' ? '' : a.situacao].filter(Boolean).join(' · ') })),
     ...sema.reunioes.map(r => ({ ...r, titulo: 'Reunião ' + r.tipo.toLowerCase(), quem: r.clinica }))];
-    return `${h.barraSemana(ini)}${h.grade(ini, evs)}<div class="figs">${h.fig(sema.atendimentos.length, 'atendimento na semana', 'atendimentos na semana')}${h.fig(sema.reunioes.length, 'reunião', 'reuniões')}</div><p>A agenda é marcada por Volmir Baez. Se algo estiver errado, fale com ele.</p>`;
+    return `${h.barraSemana(ini)}${h.grade(ini, evs)}<div class="figs">${h.fig(sema.atendimentos.length, 'atendimento na semana', 'atendimentos na semana')}${h.fig(sema.reunioes.length, 'reunião', 'reuniões')}</div><p>Em caso de dúvida sobre os horários, entre em contato com o psicólogo responsável.</p>`;
   }
 
   // ---------- Estagiário: horas ----------
