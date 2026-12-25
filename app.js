@@ -95,7 +95,7 @@ function topo(){
 const FILTRA=`<button id="filtra" aria-expanded="false" aria-label="Mostrar filtros">${ico('M4 7h16M7 12h10M10 17h4')}</button>`;
 const CONVIDA=()=>demo?'':'<button class="pri" data-ir="convites">Convidar estagiário</button>';
 function ferr(){
- if(port()){$('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar livro, vídeo ou tema" aria-label="Buscar material" value="${esc(busca)}">${FILTRA}<select id="assu" aria-label="Assunto"><option value="">Todos os assuntos</option>${ASS.map(o=>`<option ${o===assu?'selected':''}>${o}</option>`).join('')}</select><select id="filtro" aria-label="Abordagem"><option value="">Todas as abordagens</option>${ABORD.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select></div>`;return}
+ if(port()){$('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar livro, vídeo ou tema" aria-label="Buscar material" value="${esc(busca)}">${FILTRA}<select id="filtro" aria-label="Abordagem"><option value="">Todas as abordagens</option>${ABORD.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select></div>`;return}
  if(view==='semana'||EXT[view]){$('ferr').innerHTML=!demo&&E2.ferr[view]?.()||'';return}
  const s=S[view],f=s.f.find(f=>f.k&&f.k===s.flt);
  $('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar em ${s.n}" value="${esc(busca)}">${FILTRA}${f?`<select id="filtro" aria-label="${f.l}"><option value="">${f.l}: todos</option>${f.o.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select>`:''}${s.f.some(f=>f.k==='data')?`<select id="per" aria-label="Período">${[['','Todas as datas'],['s','Esta semana'],['m','Este mês']].map(([v,l])=>`<option value="${v}" ${v===per?'selected':''}>${l}</option>`).join('')}</select>`:''}${view==='supervisoes'&&!demo?'<button data-suph="1">Horários de supervisão</button>':''}${view==='estudos'?'<button id="pv">Ver como estagiário</button>':''}<button id="csv" ${dl?'':'hidden'}>Baixar planilha</button></div>`;
@@ -181,11 +181,25 @@ function semana(){
  const n=ats.length,f=ats.filter(a=>a.situacao==='Realizado').length;
  return barraSemana(ini,`${n} ${n===1?'atendimento':'atendimentos'}, ${f} ${f===1?'realizado':'realizados'}`)+avisoSup()+(COLS.every(c=>!D[c].length)?inicio():grade(ini,evs,rodape,true));
 }
-const COR=['#2b3a9e','#1f6b57','#b03a24','#6a3d94','#1a5c8c','#565b80'];
+// Portal de estudos: uma linha por material. O que tem link ou arquivo abre ao tocar na linha; o resto é só referência.
+const MAT={pdf:['Abrir PDF','M6 3h9l4 4v14H6zM15 3v4h4M9 13h6M9 17h4'],video:['Ver vídeo','M4 5h16v14H4zM10 9l5 3-5 3z'],link:['Abrir página','M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1'],ref:['Referência','M6 3h12v18H7a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1M5 19a2 2 0 0 1 2-2h11']};
+// Dentro do assunto: primeiro o que tem prazo a vencer, pela data; depois os links, os arquivos e as referências, cada grupo por tipo e em ordem alfabética.
+const TIPOMAT=['Livro','Artigo','Vídeo','Tema'],aVencer=x=>x.prazo&&x.prazo>=iso(new Date)?x.prazo:'9999';
+const temLink=x=>/^https:\/\//.test(x.link||''),grupoMat=x=>temLink(x)?0:x.arquivo?1:2;
+const ordemMat=(a,b)=>aVencer(a).localeCompare(aVencer(b))||grupoMat(a)-grupoMat(b)||TIPOMAT.indexOf(a.formato)-TIPOMAT.indexOf(b.formato)||a.titulo.localeCompare(b.titulo,'pt-BR');
+function material(x){
+ const f=x.arquivo,ls=[];
+ if(f&&/^[\w-]+$/.test(f.id||''))ls.push([/^video/.test(f.tipo)?'video':'pdf',`href="#" data-arq="${esc(f.id)}"`]);
+ if(temLink(x))ls.push([/\.pdf([?#]|$)/i.test(x.link)?'pdf':x.formato==='Vídeo'?'video':'link',`href="${esc(x.link)}"`]);
+ const k=ls[0]?.[0]||'ref',vence=aVencer(x)!=='9999',meta=[x.formato,x.autor,x.para&&x.para!=='Todos'?x.para:''].filter(Boolean).join(', ');
+ return `<article class="mat ${k==='ref'?'ref':''}"><span class="mi">${ico(MAT[k][1])}</span><div><b>${esc(x.titulo)}</b><p>${esc(meta+(x.obs?'. '+x.obs:''))}</p></div>${x.prazo?`<span class="tag ${vence?'t-av':''}">${vence?'Até':'Prazo:'} ${fd(x.prazo)}</span>`:''}<div class="ac">${ls.map(([t,h])=>`<a target="_blank" rel="noopener" ${h}><span>${MAT[t][0]}</span><span class="vh">: ${esc(x.titulo)}</span>${ico('M8 16L17 7M9 7h8v8')}</a>`).join('')||`<span>${MAT.ref[0]}</span>`}</div></article>`;
+}
 function portal(){
- const q=busca.trim().toLowerCase(),r=ordem('estudos',D.estudos).filter(x=>(!assu||(x.assunto||'Outro')===assu)&&(!filtro||x.abordagem===filtro)&&(!q||[x.titulo,x.autor,x.obs,x.assunto,x.abordagem].join(' ').toLowerCase().includes(q)));
- if(!r.length)return `<section class="vazio"><h2>${D.estudos.length?'Nenhum material encontrado':'Os materiais vão aparecer aqui'}</h2><p>${D.estudos.length?'Tente outro assunto ou outra palavra.':'Quando o responsável publicar livros, vídeos e links, eles ficam nesta página.'}</p></section>`;
- return ASS.map(a=>{const l=r.filter(x=>(x.assunto||'Outro')===a);return l.length?`<section><h2 class="as">${a}</h2><div class="est">${l.map(x=>{const f=x.arquivo,ok=f&&/^[\w-]+$/.test(f.id||''),v=ok&&/^video/.test(f.tipo);return `<article class="mat"><div class="capa" style="--c:${COR[ASS.indexOf(a)]}" aria-hidden="true"><span>${esc(x.titulo)}</span><i>${esc(x.formato)}</i></div><div><b>${esc(x.titulo)}</b><p>${esc([x.formato,x.autor,x.abordagem,x.para&&x.para!=='Todos'?x.para:''].filter(Boolean).join(' · '))}</p>${x.obs?`<p class="ob">${esc(x.obs)}</p>`:''}${v?`<video controls preload="metadata" data-arq="${esc(f.id)}"></video>`:''}<div class="ab">${x.prazo?`<span class="tag">Estudar até ${fd(x.prazo)}</span>`:''}${ok&&!v?`<a class="bt" target="_blank" rel="noopener" href="#" data-arq="${esc(f.id)}">Abrir PDF</a>`:''}${/^https:\/\//.test(x.link||'')?`<a class="bt" target="_blank" rel="noopener" href="${esc(x.link)}">Abrir link</a>`:''}</div></div></article>`}).join('')}</div></section>`:''}).join('');
+ const de=x=>ASS.includes(x.assunto)?x.assunto:'Outro',tem=ASS.filter(a=>D.estudos.some(x=>de(x)===a)),q=busca.trim().toLowerCase();if(!tem.includes(assu))assu='';
+ const r=D.estudos.filter(x=>(!assu||de(x)===assu)&&(!filtro||x.abordagem===filtro)&&(!q||[x.titulo,x.autor,x.obs,x.assunto,x.abordagem,x.formato].join(' ').toLowerCase().includes(q))).sort(ordemMat);
+ const chips=tem.length>1?`<div class="chips" role="group" aria-label="Assunto">${['',...tem].map(a=>`<button data-assu="${a}" aria-pressed="${a===assu}">${a||'Todos'}</button>`).join('')}</div>`:'';
+ if(!r.length)return `${chips}<section class="vazio"><h2>${D.estudos.length?'Nenhum material encontrado':'Os materiais vão aparecer aqui'}</h2><p>${D.estudos.length?'Tente outro assunto ou outra palavra.':'Quando o responsável publicar livros, vídeos e links, eles ficam nesta página.'}</p></section>`;
+ return chips+tem.map(a=>{const l=r.filter(x=>de(x)===a);return l.length?`<section><h2 class="as">${a} <small>${l.length}</small></h2>${l.map(material).join('')}</section>`:''}).join('');
 }
 // Atualiza a situação dos atendimentos que já terminaram. Diz se algum mudou.
 const emDia=()=>{let m=false;for(const a of D.atendimentos){const s=situacao(a);if(a.situacao!==s){a.situacao=s;m=true}}return m};
@@ -339,6 +353,7 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
  if(b.id==='tema'){const r=document.documentElement;if(r.dataset.tema)delete r.dataset.tema;else r.dataset.tema='escuro';try{localStorage.tema=r.dataset.tema||''}catch(_){}pintaTema()}
  else if(b.id==='recolhe'){const r=document.documentElement;if(r.dataset.menu)delete r.dataset.menu;else r.dataset.menu='min';try{localStorage.menu=r.dataset.menu||''}catch(_){}pintaRecolhe()}
  else if(b.id==='abremenu')menuCel(true);
+ else if('assu' in d){const x=$('v').querySelector('.chips').scrollLeft;assu=d.assu;pinta();const c=$('v').querySelector('.chips');c.scrollLeft=x;const n=c.querySelector('[aria-pressed=true]');n.focus({preventScroll:true});n.scrollIntoView({block:'nearest',inline:'nearest'})}
  else if(b.id==='filtra')b.setAttribute('aria-expanded',b.closest('.filt').classList.toggle('aberto'));
  else if('clin'in d){clin=d.clin;try{localStorage.clin=clin}catch(_){}topo();pinta()}
  else if(d.novo||d.novodia){if(bloq())return toast('Os dados ainda não abriram. Tente de novo em instantes.');abre(d.novo||'atendimentos',null,d.novodia&&{data:d.novodia,hora:d.hora0||''})}
@@ -367,7 +382,7 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
  else if(b.id==='csv'){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'},fs=S[view].f.filter(f=>f.k);const t='\ufeff'+[fs.map(f=>q(f.l)),...linhas().map(x=>fs.map(f=>q(val(view,f.k,x))))].map(r=>r.join(';')).join('\r\n');try{await dl.save({filename:view+'.csv',data:t})}catch(_){}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value;pinta()}});
-document.addEventListener('change',async e=>{const t=e.target;if(t.id==='arqcopia')return leCopia(t);if(t.id==='assu'){assu=t.value;pinta()}else if(t.id==='filtro'){filtro=t.value;pinta()}else if(t.id==='per'){per=t.value;pinta()}else if(t.dataset.sit)mudaSit(t)});
+document.addEventListener('change',async e=>{const t=e.target;if(t.id==='arqcopia')return leCopia(t);if(t.id==='filtro'){filtro=t.value;pinta()}else if(t.id==='per'){per=t.value;pinta()}else if(t.dataset.sit)mudaSit(t)});
 // Situação trocada na ficha do atendimento: grava na hora e avisa ali mesmo.
 async function mudaSit(t){
  const x=D.atendimentos.find(a=>a.id===t.dataset.sit);if(!x)return;const novo={...x,situacao:t.value};
