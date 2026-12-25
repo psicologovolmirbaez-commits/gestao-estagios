@@ -10,10 +10,7 @@ const psi={k:'psicologo',l:'Psicólogo encarregado',t:'text',req:1,d:RESP,list:1
 // f = campos do formulário; c = colunas da tabela; flt = campo do filtro
 const S={
 estagiarios:{n:'Estagiários',s:'estagiário',a:'Novo',nome:x=>x.nome,flt:'tipo',f:[
- {g:'Dados pessoais'},{k:'nome',l:'Nome completo',t:'text',req:1,w:1},{k:'email',l:'E-mail',t:'email',h:'Com o e-mail da conta Google, o estagiário ativo entra no sistema.'},{k:'telefone',l:'Telefone',t:'tel'},{k:'endereco',l:'Endereço residencial',t:'text',w:1,h:'Rua, número, bairro e cidade'},
- {g:'Faculdade'},{k:'faculdade',l:'Faculdade',t:'text'},{k:'semestre',l:'Semestre',t:'sel',o:['1º','2º','3º','4º','5º','6º','7º','8º','9º','10º','11º','12º']},
- {g:'Estágio'},clinica,{k:'tipo',l:'Tipo de estágio',t:'sel',o:TIPO,req:1},{k:'grupo',l:'Grupo de estágio',t:'ref',r:'grupos'},{k:'status',l:'Situação',t:'sel',o:['Ativo','Aguardando autorização','Concluído','Afastado'],d:'Ativo',req:1},{k:'inicio',l:'Início',t:'date'},{k:'fim',l:'Término previsto',t:'date'},{k:'meta',l:'Total de horas exigido',t:'number'},{k:'dias',l:'Dias em que atende',t:'dias',w:1},
- {g:'Contato de urgência'},{k:'urgNome',l:'Nome do contato',t:'text'},{k:'urgTel',l:'Telefone do contato',t:'tel'},{k:'urgPar',l:'Parentesco',t:'text'},
+ ...CAMPOS_FICHA.flatMap(f=>f.vinculo?[f,clinica,{k:'tipo',l:'Tipo de estágio',t:'sel',o:TIPO,req:1},{k:'grupo',l:'Grupo de estágio',t:'ref',r:'grupos'},{k:'status',l:'Situação',t:'sel',o:['Ativo','Aguardando autorização','Concluído','Afastado'],d:'Ativo',req:1}]:[f]),
  {g:'Anotações'},{k:'obs',l:'Observações',t:'area',w:1}],
  c:['nome','clinica','tipo','grupo','dias',['Horas',x=>fh(horas(x.id))+(x.meta?' de '+fh(+x.meta):'')],'status']},
 grupos:{n:'Grupos',s:'grupo de estágio',a:'Novo',nome:x=>x.nome,flt:'tipo',f:[{k:'nome',l:'Nome do grupo',t:'text',req:1,w:1},clinica,{k:'tipo',l:'Tipo de estágio',t:'sel',o:TIPO,req:1},{k:'supervisor',l:'Supervisor',t:'text',d:RESP,list:1},{k:'hora',l:'Horário',t:'time'},{k:'dias',l:'Dias do grupo',t:'dias',w:1},{k:'obs',l:'Observações',t:'area',w:1}],
@@ -39,10 +36,10 @@ const dt=s=>{const[a,m,d]=String(s).split('-').map(Number);return new Date(a,m-1
 const fd=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.split('-').reverse().join('/'):'';
 const fh=n=>(Math.round(n*10)/10).toLocaleString('pt-BR')+' h';
 const nm=(c,i)=>i?(D[c].find(x=>x.id===i)?S[c].nome(D[c].find(x=>x.id===i)):'Cadastro excluído'):'';
-const horas=i=>D.horas.filter(h=>h.estagiario===i).reduce((s,h)=>s+(+h.horas||0),0)+D.atendimentos.filter(a=>a.estagiario===i&&a.situacao==='Realizado').reduce((s,a)=>s+(+a.duracao||0)/60,0);
+const horas=i=>(+D.estagiarios.find(e=>e.id===i)?.horasAntes||0)+D.horas.filter(h=>h.estagiario===i).reduce((s,h)=>s+(+h.horas||0),0)+D.atendimentos.filter(a=>a.estagiario===i&&a.situacao==='Realizado').reduce((s,a)=>s+(+a.duracao||0)/60,0);
 const clinDe=(c,x)=>c==='horas'?D.estagiarios.find(e=>e.id===x.estagiario)?.clinica:x.clinica;
 const da=c=>D[c].filter(x=>!clin||c==='estudos'||clinDe(c,x)===clin);
-const val=(c,k,x)=>{const f=S[c].f.find(f=>f.k===k),v=x[k];if(!f)return'';if(f.t==='ref')return nm(f.r,v);if(f.t==='date')return fd(v);if(f.t==='dias')return(v||[]).map(d=>d.slice(0,3)).join(', ');if(f.t==='multi')return(v||[]).map(i=>nm(f.r,i)).join(', ');if(f.t==='file')return v?.nome||'';if(k==='horas')return fh(+v||0);return v??''};
+const val=(c,k,x)=>{const f=S[c].f.find(f=>f.k===k),v=x[k];if(!f)return'';if(f.t==='ref')return nm(f.r,v);if(f.t==='date')return fd(v);if(f.t==='dias')return(v||[]).map(d=>f.o?d:d.slice(0,3)).join(', ');if(f.t==='multi')return(v||[]).map(i=>nm(f.r,i)).join(', ');if(f.t==='file')return v?.nome||'';if(k==='horas')return fh(+v||0);return v??''};
 const cel=(c,col,x)=>Array.isArray(col)?col[1](x):val(c,col,x);
 const cab=(c,col)=>Array.isArray(col)?col[0]:({nome:'Nome',titulo:'Título',psicologo:'Psicólogo',estagiario:'Estagiário',tipo:'Tipo',para:'Estágio',dias:'Dias',grupo:'Grupo',horas:'Horas'})[col]||S[c].f.find(f=>f.k===col).l;
 const tag=v=>`<span class="tag ${CL.includes(v)?v:''}">${esc(v)}</span>`;
@@ -123,7 +120,7 @@ const FALHA='Não foi possível salvar. Verifique a conexão e tente de novo.';
 const ops=(f,cl,sel)=>ordem(f.r,D[f.r]).filter(x=>!cl||x.clinica===cl||[].concat(sel||[]).includes(x.id));
 function campo(f,v,cl){
  if(f.g)return'';const i='c_'+f.k,r=f.req?'required':'',L=f.l+(f.req?'':' <span style="font-weight:400;color:var(--mut)">(opcional)</span>'),h=f.h?`<em>${f.h}</em>`:'';
- if(f.t==='dias'||f.t==='multi'){const o=f.t==='dias'?DIAS.map(d=>[d,d]):ops(f,cl,v).map(x=>[x.id,S[f.r].nome(x)]);return `<div class="f w" id="${i}" role="group" aria-label="${f.l}">${f.l}<div class="chk">${o.map(([a,b])=>`<label><input type="checkbox" value="${esc(a)}" ${(v||[]).includes(a)?'checked':''}>${esc(b)}</label>`).join('')||`<span class="none">Nenhum cadastro nesta clínica ainda.</span>`}</div></div>`}
+ if(f.t==='dias'||f.t==='multi'){const o=f.t==='dias'?(f.o||DIAS).map(d=>[d,d]):ops(f,cl,v).map(x=>[x.id,S[f.r].nome(x)]);return `<div class="f w" id="${i}" role="group" aria-label="${f.l}">${f.l}<div class="chk">${o.map(([a,b])=>`<label><input type="checkbox" value="${esc(a)}" ${(v||[]).includes(a)?'checked':''}>${esc(b)}</label>`).join('')||`<span class="none">Nenhum cadastro nesta clínica ainda.</span>`}</div></div>`}
  if(f.t==='sel'||f.t==='ref'){const o=f.t==='sel'?f.o.map(x=>[x,x]):ops(f,cl,v).map(x=>[x.id,S[f.r].nome(x)]);return `<label class="f ${f.w?'w':''}">${L}<select id="${i}" ${r}><option value="">Escolher</option>${o.map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('')}</select>${f.t==='ref'&&!o.length?`<em>Cadastre primeiro em ${S[f.r].n}.</em>`:h}</label>`}
  if(f.t==='file')return `<div class="f w"><label for="${i}">${L}</label><input id="${i}" type="file" accept="application/pdf,video/mp4,video/webm" ${ass?'':'disabled'}>${v?`<em>Arquivo atual: ${esc(v.nome)}</em><div class="chk"><label><input type="checkbox" id="c_tira">Remover o arquivo atual</label></div>`:''}${h}</div>`;
  if(f.t==='area')return `<label class="f w">${L}<textarea id="${i}" ${r} maxlength="5000">${esc(v)}</textarea>${h}</label>`;

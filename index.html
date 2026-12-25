@@ -7,7 +7,7 @@
 <title>Gestão de Estágios</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <meta name="referrer" content="no-referrer">
-<script src="inicio.js?v=6"></script>
+<script src="inicio.js?v=7"></script>
 <style>
 :root{color-scheme:light;--bg:light-dark(#fff,#151936);--ink:light-dark(#1c2148,#eef0ff);--mut:light-dark(#5b6085,#aab0d6);--line:light-dark(#dfe1ee,#343a66);--soft:light-dark(#f4f3fa,#1f2447);--btn:light-dark(#2b3a9e,#a9b8ff);--btni:light-dark(#fff,#131736);--cac:light-dark(#1a4fa8,#a6cbff);--cacb:light-dark(#dbe9ff,#213c72);--can:light-dark(#a8321f,#ffb9a8);--canb:light-dark(#ffe1d9,#5c2a2c);--bad:light-dark(#b3261e,#ff9d94);
 --ceu1:light-dark(#ffc9b5,#1a1f4d);--ceu2:light-dark(#ffe9d6,#3a3a7c);--sol:light-dark(#fff6e2,#f4efd2);--m1:light-dark(#c9b4dc,#2f3170);--m2:light-dark(#aaa2d6,#262a61);--mata:light-dark(#2f7d64,#1d4a4a);--mata2:light-dark(#1f5f4f,#143738);--rio:light-dark(#3f74d8,#23408f);--rio2:light-dark(#6b9bee,#345bb8);--esp:light-dark(#fff,#cfdcff);--rocha:light-dark(#5a5490,#1c1f4c);--canoa:light-dark(#e2492f,#e8654d);--tit:light-dark(#1c2148,#fff)}
@@ -118,6 +118,11 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;marg
 .pol{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 18px 12px;margin:10px 0 16px}.pol h3{font-size:17px;margin:16px 0 4px}.pol ul{margin:4px 0;padding-left:20px}
 #porta .cad .pagpol h1,.pagpol article{max-width:760px;margin-inline:auto}#porta .cad .pagpol h1{font-size:clamp(32px,5vw,48px);outline:0;margin-bottom:18px}.pagpol article{background:var(--bg);color:var(--ink);border-radius:18px;padding:clamp(18px,4vw,32px);box-shadow:0 10px 40px #1c21482e}.pagpol h3{font-size:19px;margin:22px 0 6px}.pagpol h3:first-child{margin-top:0}#porta .cad .pagpol p{font-size:17px;font-weight:400;margin:6px 0;max-width:none}.pagpol ul{margin:6px 0;padding-left:22px}.pagpol li{margin:4px 0}.pagpol .act{margin-top:24px}#porta .cad .pagpol .pri{font-size:16px;min-height:46px;box-shadow:none;margin:0;background:var(--btn);color:var(--btni)}
 #porta .cad form .lerpol{display:block;margin-top:10px}
+#porta .telaform>h1,#porta .telaform>p{max-width:760px;margin-inline:auto}#porta .telaform>h1{font-size:clamp(32px,5vw,48px)}
+#porta .cad .etapa{outline:0}.barra{display:flex;gap:6px;margin:10px 0 22px}.barra i{flex:1;height:6px;border-radius:9px;background:var(--line)}.barra i.on{background:var(--btn)}
+.grade{display:grid;grid-template-columns:auto minmax(0,2fr) minmax(0,3fr);gap:8px 12px;align-items:center;margin-top:6px}.grade b{font-weight:500}.grade input{font-size:16px;font-weight:400}@media(max-width:560px){.grade{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.grade b{grid-column:1/-1;margin-top:4px}}.f output{display:block;margin-top:5px;font-weight:400;min-height:44px;padding:10px 0}
+#porta .cad form .sairc{border:0;min-height:0;padding:0;margin-left:8px;font-size:inherit;text-decoration:underline;background:none}
+dd{white-space:pre-line}
 @media(max-width:760px){.stack td.nd{display:none}}
 </style></head><body>
 <div id="app"><aside id="lado"><div class="marca"><svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="13" fill="var(--canoa)"/><path fill="#fff" d="M7 19c8 3 20 3 28 0-1 7-5 9-9 9H16c-4 0-8-2-9-9z"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="M9 34c3-2 5-2 8 0s5 2 8 0 5-2 8 0"/></svg><b>Gestão de Estágios</b></div><nav id="nav" aria-label="Áreas"></nav><button id="tema"></button></aside><div>
@@ -142,8 +147,9 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;marg
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="vendor/supabase-2.120.0.js"></script>
-<script src="politica.js?v=6"></script>
-<script src="cadastro.js?v=6"></script>
-<script src="conexao.js?v=6"></script>
-<script src="relatorios.js?v=6"></script>
-<script src="app.js?v=6"></script></body></html>
+<script src="politica.js?v=7"></script>
+<script src="ficha.js?v=7"></script>
+<script src="cadastro.js?v=7"></script>
+<script src="conexao.js?v=7"></script>
+<script src="relatorios.js?v=7"></script>
+<script src="app.js?v=7"></script></body></html>
