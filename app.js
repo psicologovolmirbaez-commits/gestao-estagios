@@ -21,7 +21,7 @@ horas:{n:'Horas',s:'registro de horas',a:'Novo',nome:x=>nm('estagiarios',x.estag
  c:['data','estagiario','atividade','horas','obs']},
 pacientes:{n:'Pacientes',s:'paciente',a:'Novo',nome:x=>x.nome,flt:'status',f:[{k:'nome',l:'Nome do paciente',t:'text',req:1,w:1},clinica,psi,{k:'inicio',l:'Início do tratamento',t:'date',req:1},{k:'status',l:'Situação',t:'sel',o:['Em tratamento','Alta','Desistência',EXTERNA],d:'Em tratamento',req:1,soEd:1},{k:'obs',l:'Observações',t:'area',w:1,h:'Use para recados de organização. A evolução clínica fica no prontuário.'}],
  c:['nome','clinica','psicologo','inicio','status']},
-atendimentos:{n:'Atendimentos',s:'atendimento',a:'Novo',nome:x=>nm('pacientes',x.paciente)+', '+fd(x.data),flt:'situacao',f:[clinica,{k:'paciente',l:'Paciente',t:'ref',r:'pacientes',req:1},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time',req:1},psi,{k:'estagiario',l:'Estagiário',t:'ref',r:'estagiarios',vz:'Nenhum, só o psicólogo',papel:1},{k:'participa',l:'Psicólogo participa do atendimento',t:'marca',d:true,w:1,h:'Com a marcação, o horário fica ocupado para o estagiário e para o psicólogo.'},{k:'duracao',l:'Duração em minutos',t:'number',d:50,req:1},{k:'situacao',l:'Situação',t:'sel',o:SIT,d:'Agendado',req:1},{k:'obs',l:'Observações',t:'area',w:1}],
+atendimentos:{n:'Atendimentos',s:'atendimento',a:'Novo',nome:x=>nm('pacientes',x.paciente)+', '+fd(x.data),flt:'situacao',f:[clinica,{k:'paciente',l:'Paciente',t:'ref',r:'pacientes',req:1},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time',req:1},psi,{k:'estagiario',l:'Estagiário',t:'ref',r:'estagiarios',vz:'Nenhum, só o psicólogo',papel:1},{k:'participa',l:'Psicólogo participa do atendimento',t:'marca',d:true,w:1,h:'Com a marcação, o horário fica ocupado para o estagiário e para o psicólogo.'},{k:'duracao',l:'Duração em minutos',t:'number',d:50,req:1,min:1},{k:'situacao',l:'Situação',t:'sel',o:SIT,d:'Agendado',req:1},{k:'obs',l:'Observações',t:'area',w:1}],
  c:['data','hora','paciente','clinica','psicologo','estagiario','situacao']},
 reunioes:{n:'Reuniões',s:'reunião',a:'Nova',nome:x=>'Reunião '+(x.tipo||'').toLowerCase()+', '+fd(x.data),flt:'tipo',f:[{k:'tipo',l:'Tipo de reunião',t:'sel',o:['Semanal','Mensal'],req:1,d:'Semanal'},clinica,{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'hora',l:'Horário',t:'time'},{k:'pauta',l:'Pauta',t:'area',w:1,req:1},{k:'presentes',l:'Estagiários presentes',t:'multi',r:'estagiarios',w:1,ativos:1},{k:'encaminhamentos',l:'Encaminhamentos',t:'area',w:1}],
  c:['data','tipo','clinica','pauta',['Presentes',x=>(x.presentes||[]).length]]},
@@ -37,7 +37,7 @@ let adm=true,prev=false,ass=null,assu='',real=vazio(),D=real,demo=false,db=null,
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dt=s=>{const[a,m,d]=String(s).split('-').map(Number);return new Date(a,m-1,d)};
 const fd=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.split('-').reverse().join('/'):'';
-const fh=n=>(Math.round(n*10)/10).toLocaleString('pt-BR')+' h';
+const fh=n=>{const m=Math.round(n*60),a=m/60|0,b=m%60;return[a||!b?a.toLocaleString('pt-BR')+' h':'',b?b+' min':''].filter(Boolean).join(' ')};
 const nm=(c,i)=>i?(D[c].find(x=>x.id===i)?S[c].nome(D[c].find(x=>x.id===i)):'Cadastro excluído'):'';
 // No básico o estagiário acompanha o atendimento; no específico, atende.
 const papel=e=>/básico/i.test(e?.tipo||'')?'acompanha':'atende';
@@ -47,7 +47,7 @@ const contaEstudo=i=>D.faculdades.find(f=>f.id===D.estagiarios.find(e=>e.id===i)
 const horas=i=>D.horas.filter(h=>h.estagiario===i&&(h.atividade!==ESTUDO||contaEstudo(i))).reduce((s,h)=>s+(+h.horas||0),0)+D.atendimentos.filter(a=>a.estagiario===i&&a.situacao==='Realizado').reduce((s,a)=>s+(+a.duracao||0)/60,0);
 const clinDe=(c,x)=>c==='horas'?D.estagiarios.find(e=>e.id===x.estagiario)?.clinica:x.clinica;
 const da=c=>D[c].filter(x=>!clin||['estudos','faculdades'].includes(c)||clinDe(c,x)===clin);
-const val=(c,k,x)=>{const f=S[c].f.find(f=>f.k===k),v=x[k];if(!f)return'';if(f.t==='ref')return f.papel?v?nmPapel(v):'Só o psicólogo':nm(f.r,v);if(f.t==='marca')return c==='atendimentos'&&!x.estagiario?'':v??f.d?'Sim':'Não';if(f.t==='date')return fd(v);if(f.t==='dias')return(v||[]).map(d=>f.o?d:d.slice(0,3)).join(', ');if(f.t==='multi')return(v||[]).map(i=>nm(f.r,i)).join(', ');if(f.t==='file')return v?.nome||'';if(k==='horas')return fh(+v||0);return v??''};
+const val=(c,k,x)=>{const f=S[c].f.find(f=>f.k===k),v=x[k];if(!f)return'';if(f.t==='ref')return f.papel?v?nmPapel(v):'Só o psicólogo':nm(f.r,v);if(f.t==='marca')return c==='atendimentos'&&!x.estagiario?'':v??f.d?'Sim':'Não';if(f.t==='date')return fd(v);if(f.t==='dias')return(v||[]).map(d=>f.o?d:d.slice(0,3)).join(', ');if(f.t==='multi')return(v||[]).map(i=>nm(f.r,i)).join(', ');if(f.t==='file')return v?.nome||'';if(k==='horas')return fh(+v||0);if(k==='duracao')return v?fh(v/60):'';if(['meta','semanal'].includes(k))return v?fh(+v):'';return v??''};
 const cel=(c,col,x)=>Array.isArray(col)?col[1](x):val(c,col,x);
 const cab=(c,col)=>Array.isArray(col)?col[0]:({nome:'Nome',titulo:'Título',psicologo:'Psicólogo',estagiario:'Estagiário',tipo:'Tipo',para:'Estágio',dias:'Dias',portal:'Portal',coord:'Coordenador',horas:'Horas'})[col]||S[c].f.find(f=>f.k===col).l;
 const tag=v=>`<span class="tag ${CL.includes(v)?v:''}">${esc(v)}</span>`;
@@ -138,7 +138,7 @@ function campo(f,v,cl){
  if(f.t==='file')return `<div class="f w"><label for="${i}">${L}</label><input id="${i}" type="file" accept="application/pdf,video/mp4,video/webm" ${ass?'':'disabled'}>${v?`<em>Arquivo atual: ${esc(v.nome)}</em><div class="chk"><label><input type="checkbox" id="c_tira">Remover o arquivo atual</label></div>`:''}${h}</div>`;
  if(f.t==='marca')return `<div class="f ${f.w?'w':''}"><div class="chk"><label><input type="checkbox" id="${i}" ${v??f.d?'checked':''}>${f.l}</label></div>${h}</div>`;
  if(f.t==='area')return `<label class="f w">${L}<textarea id="${i}" ${r} maxlength="5000">${esc(v)}</textarea>${h}</label>`;
- return `<label class="f ${f.w?'w':''}">${L}<input id="${i}" type="${f.t}" ${r} value="${esc(v)}" ${f.t==='number'?`min="0" step="${f.step||1}"`:'maxlength="300"'} ${f.list?'list="psis"':f.sug?`list="l_${f.k}"`:''} ${f.t==='url'?'pattern="https://.+" title="O link precisa começar com https://"':''}>${f.sug?`<datalist id="l_${f.k}">${f.sug.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}${h}</label>`;
+ return `<label class="f ${f.w?'w':''}">${L}<input id="${i}" type="${f.t}" ${r} value="${esc(v)}" ${f.t==='number'?`min="${f.min??0}" step="${f.step||1}"`:'maxlength="300"'} ${f.list?'list="psis"':f.sug?`list="l_${f.k}"`:''} ${f.t==='url'?'pattern="https://.+" title="O link precisa começar com https://"':''}>${f.sug?`<datalist id="l_${f.k}">${f.sug.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}${h}</label>`;
 }
 function abre(c,id,vals){
  const s=S[c],x=vals||(id?D[c].find(y=>y.id===id):Object.fromEntries(s.f.filter(f=>f.k).map(f=>[f.k,f.k==='clinica'?clin:typeof f.d==='function'?f.d():f.d])));if(!x)return;
@@ -171,8 +171,8 @@ const pessoas=a=>[...a.estagiario?[[a.estagiario,nm('estagiarios',a.estagiario)]
 const faixa=a=>{const i=new Date(a.data+'T'+a.hora).getTime();return[i,i+(+a.duracao||0)*6e4]};
 const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 function conflito(id,x){
+ if(!(+x.duracao>0))return{m:'A duração do atendimento precisa ser maior que zero.'};
  if(x.situacao==='Cancelado')return;
- if(!(+x.duracao>0))return{m:'Informe a duração do atendimento em minutos.'};
  const[i,f]=faixa(x);
  for(const a of ordem('atendimentos',D.atendimentos)){
   if(a.id===id||a.situacao==='Cancelado')continue;const[j,g]=faixa(a),t=a.clinica===x.clinica?0:TROCA*6e4;if(!(i<g+t&&j<f+t))continue;

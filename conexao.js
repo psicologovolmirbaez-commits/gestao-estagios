@@ -82,7 +82,7 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     publicar: p_texto => rpc('politica_publicar', { p_texto }),
     semana: p_inicio => rpc('minha_semana', { p_inicio }),
     horas: () => rpc('minhas_horas', {}),
-    horasSalvar: o => rpc('horas_salvar', { p_id: o.id || null, p_data: o.data, p_horas: +o.horas, p_atividade: o.atividade, p_obs: o.obs }),
+    horasSalvar: o => rpc('horas_salvar', { p_id: o.id || null, p_data: o.data, p_minutos: o.horas * 60 + +o.minutos, p_atividade: o.atividade, p_obs: o.obs }),
     horasExcluir: id => rpc('horas_excluir', { p_id: id }),
     entradaLigada: () => rpc('entrada_ligada', {}),
     entrada: p_ligada => rpc('entrada_mudar', { p_ligada }),
