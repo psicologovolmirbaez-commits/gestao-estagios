@@ -7,7 +7,7 @@
 <title>Gestão de Estágios</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <meta name="referrer" content="no-referrer">
-<script src="inicio.js?v=27"></script>
+<script src="inicio.js?v=28"></script>
 <style>
 :root{color-scheme:light;--bg:light-dark(#fff,#151936);--ink:light-dark(#1c2148,#eef0ff);--mut:light-dark(#5b6085,#aab0d6);--line:light-dark(#dfe1ee,#343a66);--soft:light-dark(#f4f3fa,#1f2447);--btn:light-dark(#2b3a9e,#a9b8ff);--btni:light-dark(#fff,#131736);--cac:light-dark(#1a4fa8,#a6cbff);--cacb:light-dark(#dbe9ff,#213c72);--can:light-dark(#a8321f,#ffb9a8);--canb:light-dark(#ffe1d9,#5c2a2c);--bad:light-dark(#b3261e,#ff9d94);
 --ceu1:light-dark(#ffc9b5,#1a1f4d);--ceu2:light-dark(#ffe9d6,#3a3a7c);--sol:light-dark(#fff6e2,#f4efd2);--m1:light-dark(#c9b4dc,#2f3170);--m2:light-dark(#aaa2d6,#262a61);--mata:light-dark(#2f7d64,#1d4a4a);--mata2:light-dark(#1f5f4f,#143738);--rio:light-dark(#3f74d8,#23408f);--rio2:light-dark(#6b9bee,#345bb8);--esp:light-dark(#fff,#cfdcff);--rocha:light-dark(#5a5490,#1c1f4c);--canoa:light-dark(#e2492f,#e8654d);--tit:light-dark(#1c2148,#fff)}
@@ -63,6 +63,7 @@ td select{min-height:40px;padding:6px 8px;width:auto;max-width:100%}
 .Cachoeirinha{background:var(--cacb);color:var(--cac)}.Canoas{background:var(--canb);color:var(--can)}
 .av{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;font-weight:700;font-size:14px;margin-right:11px;flex:none;vertical-align:middle}
 .week{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.week.sete{grid-template-columns:repeat(7,minmax(0,1fr))}
 .day{background:var(--soft);border-radius:16px;padding:12px 9px 11px;min-height:330px;display:flex;flex-direction:column;gap:7px}
 .day.hoje{background:var(--btn)}.day.hoje>b,.day.hoje>b span,.day.hoje small,.day.hoje .none{color:var(--btni)}
 .day>b{font-size:19px;font-weight:600;padding:0 4px;line-height:1.2}.day>b span{display:block;color:var(--mut);font:500 14px/1.4 "Instrument Sans",sans-serif}
@@ -92,9 +93,9 @@ label.f,.f{display:block;font-weight:600;font-size:15px}.f>input,.f>select,.f>te
 .bad{color:var(--bad)}.err{color:var(--bad);font-weight:600;margin:0 0 10px}
 dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;margin:14px 0}dt{font-size:14px;color:var(--mut)}dd{margin:0;font-weight:500;overflow-wrap:anywhere;white-space:pre-line}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1c2148;color:#fff;border-radius:12px;padding:8px 10px 8px 18px;display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px);box-shadow:0 8px 30px #0006;z-index:9}#toast button{background:#ffd76a;color:#33230a;border:0}
-@media(max-width:1180px){.week{grid-template-columns:repeat(3,minmax(0,1fr))}.day{min-height:220px}}
+@media(max-width:1180px){.week,.week.sete{grid-template-columns:repeat(3,minmax(0,1fr))}.day{min-height:220px}}
 @media(max-width:900px){#app{display:block}#lado{position:static;height:auto;padding:12px 16px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}#sairConta{grid-row:1;grid-column:3}.marca{padding:0}nav{grid-column:1/-1;grid-row:2;display:flex;overflow-x:auto;scrollbar-width:none}nav a{flex:none;padding:8px 13px}nav a svg{display:none}#tema{margin:0}header.g{min-height:240px}}
-@media(max-width:620px){.week{grid-template-columns:1fr}.day{min-height:0}#tema span{display:none}header{min-height:236px;background:var(--ceu1);padding-top:18px}header>svg{top:auto;height:84px}header.g{min-height:318px}header.g>svg{height:160px}.top{align-content:flex-start}}
+@media(max-width:620px){.week,.week.sete{grid-template-columns:1fr}.day{min-height:0}#tema span{display:none}header{min-height:236px;background:var(--ceu1);padding-top:18px}header>svg{top:auto;height:84px}header.g{min-height:318px}header.g>svg{height:160px}.top{align-content:flex-start}}
 @media(max-width:760px){.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px;border:0;padding:3px 0;align-items:center}.stack td::before{content:attr(data-l);color:var(--mut);font-size:14px}.stack td>*{justify-self:start}}
 @media(max-width:560px){.chk.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.chk.g2{grid-template-columns:1fr}fieldset,dl{grid-template-columns:1fr}.seg{width:100%}.seg button{flex:1;padding:6px 4px}.hr{grid-template-columns:minmax(0,1fr) auto}.hr .tr{grid-column:1/-1;grid-row:2}.bar h2{flex-basis:100%}}
 .as{font-size:22px;margin:26px 0 4px}section:first-child>.as{margin-top:6px}
@@ -149,11 +150,11 @@ dd{white-space:pre-line}
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="vendor/supabase-2.120.0.js"></script>
-<script src="politica.js?v=27"></script>
-<script src="cidades.js?v=27"></script>
-<script src="ficha.js?v=27"></script>
-<script src="manual.js?v=27"></script>
-<script src="cadastro.js?v=27"></script>
-<script src="conexao.js?v=27"></script>
-<script src="relatorios.js?v=27"></script>
-<script src="app.js?v=27"></script></body></html>
+<script src="politica.js?v=28"></script>
+<script src="cidades.js?v=28"></script>
+<script src="ficha.js?v=28"></script>
+<script src="manual.js?v=28"></script>
+<script src="cadastro.js?v=28"></script>
+<script src="conexao.js?v=28"></script>
+<script src="relatorios.js?v=28"></script>
+<script src="app.js?v=28"></script></body></html>

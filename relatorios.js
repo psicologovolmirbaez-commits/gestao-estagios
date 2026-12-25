@@ -8,7 +8,7 @@ window.telasDeEstagio = h => {
   const nota = n => n === null || n === undefined ? '' : (+n).toLocaleString('pt-BR');
   const op = (l, v, vazio) => (vazio ? `<option value="">${vazio}</option>` : '') + l.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(b)}</option>`; }).join('');
   const falha = x => x?.m || 'Não foi possível concluir. Verifique a internet e tente de novo.';
-  let sis = null, rel = null, hor = null, conv = null, pol, ligada = false, erro = '', sit = '', tipo = '', busca = '', vez = 0;
+  let sis = null, rel = null, hor = null, sema = null, conv = null, pol, ligada = false, erro = '', sit = '', tipo = '', busca = '', vez = 0;
 
   const abreDlg = html => { h.limpaDlg(); $('dlg').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0; };
   const acoes = (ok, extra = '') => `<p class="err" id="ferro" role="alert" hidden></p><div class="act">${extra}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">${ok}</button></div>`;
@@ -31,6 +31,7 @@ window.telasDeEstagio = h => {
     try {
       if (view === 'convites') { const r = await Promise.all([sis.convites(), sis.politica(), sis.entradaLigada()]); if (n !== vez) return; [conv, pol, ligada] = r; }
       else if (view === 'horas') { const r = await sis.horas(); if (n !== vez) return; hor = r; for (const x of hor.registros) x.atividade = atividade(x.atividade); }
+      else if (view === 'agenda') { const i = h.iso(h.inicioDaSemana()), r = await sis.semana(i); if (n !== vez) return; sema = { ...r, i }; }
       else { const r = await sis.relatorios(); if (n !== vez) return; rel = r; }
     } catch (x) { if (n !== vez) return; erro = falha(x); }
     h.pinta();
@@ -55,6 +56,16 @@ window.telasDeEstagio = h => {
       if (r) f.set('relatorio', r.id);
       await sis.enviar(f); h.fecha(); toast('Relatório enviado.'); abrir('meus');
     }, 'Enviando…');
+  }
+
+  // ---------- Estagiário: agenda, só para consulta ----------
+  function agenda() {
+    const ini = h.inicioDaSemana(), p = espera(sema?.i === h.iso(ini)); if (p) return h.barraSemana(ini) + p;
+    const faz = h.papel(sema), fim = a => { const [x, y] = a.hora.split(':').map(Number), t = (x * 60 + y + (+a.duracao || 0)) % 1440; return [t / 60 | 0, t % 60].map(n => String(n).padStart(2, '0')).join(':'); };
+    const evs = [...sema.atendimentos.map(a => ({ ...a, quando: `${a.hora} às ${fim(a)}`, titulo: a.paciente || 'Paciente',
+      quem: [`Você ${faz}${a.participa ? ', com ' + a.psicologo : ''}`, a.clinica, a.situacao === 'Agendado' ? '' : a.situacao].filter(Boolean).join(' · ') })),
+    ...sema.reunioes.map(r => ({ ...r, titulo: 'Reunião ' + r.tipo.toLowerCase(), quem: r.clinica }))];
+    return `${h.barraSemana(ini)}${h.grade(ini, evs)}<div class="figs">${h.fig(sema.atendimentos.length, 'atendimento na semana', 'atendimentos na semana')}${h.fig(sema.reunioes.length, 'reunião', 'reuniões')}</div><p>A agenda é marcada por Volmir Baez. Se algo estiver errado, fale com ele.</p>`;
   }
 
   // ---------- Estagiário: horas ----------
@@ -164,5 +175,5 @@ window.telasDeEstagio = h => {
     return true;
   }
   document.addEventListener('input', e => { const v = e.target.value; if (e.target.id === 'rbusca') busca = v; else if (e.target.id === 'rsit') sit = v; else if (e.target.id === 'rtipo') tipo = v; else return; h.pinta(); });
-  return { abrir, clique, telas: { meus, horas, relatorios: recebidos, convites }, ferr: { relatorios: ferrRecebidos } };
+  return { abrir, clique, telas: { agenda, meus, horas, relatorios: recebidos, convites }, ferr: { relatorios: ferrRecebidos } };
 };
