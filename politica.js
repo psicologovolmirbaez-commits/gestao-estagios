@@ -1,36 +1,35 @@
-// Rascunho da política de uso. Aparece no editor do administrador; só vale depois de revisado e publicado.
-// Trechos entre colchetes precisam ser preenchidos: o sistema não publica enquanto houver algum.
+// Modelo da política de uso, igual ao texto publicado no sistema. Aparece no editor do administrador e só vale depois de publicado.
+// Trechos entre colchetes, se houver, precisam ser preenchidos: o sistema não publica enquanto existir algum.
 window.RASCUNHO_POLITICA = `# Quem cuida dos seus dados
-O responsável por este sistema é o psicólogo Volmir Baez, CRP [número do CRP]. Dúvidas e pedidos sobre seus dados: psicologo.volmirbaez@gmail.com.
+O responsável por este sistema é o psicólogo Volmir Baez, CRP 07-40483. Dúvidas e pedidos sobre seus dados: psicologo.volmirbaez@gmail.com.
 
 # Para que serve o sistema
-O sistema organiza o estágio de psicologia nas clínicas de Cachoeirinha e Canoas: grupos, horas, atendimentos, materiais de estudo e relatórios.
+O sistema organiza o estágio de psicologia nas clínicas de Cachoeirinha e Canoas: horas, atendimentos, materiais de estudo e relatórios.
 
 # Quais dados são guardados
-- Seus dados: nome, data de nascimento, e-mail da conta Google, telefone e endereço. O CEP digitado no cadastro é consultado no serviço ViaCEP, sem nenhum outro dado seu.
+- Seus dados: nome, data de nascimento, e-mail da conta Google, telefone e endereço.
 - Contato de emergência: nome, telefone e parentesco ou vínculo. Avise essa pessoa de que você informou os dados dela.
 - Dados acadêmicos: instituição, semestre e modalidade.
-- Dados do estágio: clínica, grupo, tipo, período, dias, carga horária, horas, documentos entregues, disponibilidade para supervisão, atendimentos, relatórios, notas e comentários.
+- Dados do estágio: clínica, período, dias, horas, documentos entregues, disponibilidade para supervisão, atendimentos, relatórios, notas e comentários.
 - Registros de uso: data e hora do aceite desta política e das mudanças feitas nos cadastros e relatórios.
 
 # Para que os dados são usados
-Os dados são usados somente para gerir o estágio, avaliar relatórios, falar com você e agir em caso de emergência. Eles não são vendidos nem usados para propaganda.
-Base legal: [definir com apoio jurídico].
+Os dados são usados somente para gerir o estágio, avaliar relatórios, falar com você e agir em caso de emergência.
 
 # Quem tem acesso
 - Você vê os seus relatórios e os materiais de estudo.
 - Volmir Baez vê e administra todos os dados.
 - Outros estagiários não veem seus dados nem seus relatórios.
-- Seus dados podem ser informados à sua faculdade quando o estágio exigir: [confirmar com a faculdade].
+- Seus dados podem ser informados à sua faculdade quando o estágio exigir.
 
 # Onde os dados ficam
-Os cadastros ficam no Supabase, em servidores em São Paulo. Os relatórios ficam no Google Drive de Volmir Baez. O Google pode guardar arquivos em outros países.
+Os cadastros são armazenados em um banco de dados da Supabase. Os relatórios ficam no Google Drive de Volmir Baez.
 
 # Por quanto tempo
-Os dados e relatórios são guardados por [prazo] depois do fim do estágio. O histórico de alterações segue o mesmo prazo.
+Os dados e relatórios são guardados por cinco anos depois do fim do estágio e, depois disso, excluídos. O histórico de alterações segue o mesmo prazo.
 
 # Seus direitos
-Você pode pedir para ver, corrigir ou excluir seus dados e pode retirar seu consentimento, escrevendo para o e-mail acima. Alguns registros podem ser mantidos quando a lei exigir. Sem os dados essenciais, não é possível continuar usando o sistema.
+Você pode pedir para ver, corrigir ou excluir seus dados e pode retirar seu consentimento, escrevendo para o e-mail acima. Os registros que precisam ser guardados por lei ou por norma da profissão são mantidos até o fim do prazo. Sem os dados essenciais, não é possível continuar usando o sistema.
 
 # Sigilo sobre os pacientes
 - Não coloque nome, iniciais, documento, telefone, endereço, foto nem outro dado que identifique pacientes em relatórios, títulos ou nomes de arquivo.
