@@ -32,7 +32,7 @@ Os dados e relatórios são guardados por cinco anos depois do fim do estágio e
 Você pode pedir para ver, corrigir ou excluir seus dados e pode retirar seu consentimento, escrevendo para o e-mail acima. Os registros que precisam ser guardados por lei ou por norma da profissão são mantidos até o fim do prazo. Sem os dados essenciais, não é possível continuar usando o sistema.
 
 # Sigilo sobre os pacientes
-- Não coloque nome, iniciais, documento, telefone, endereço, foto nem outro dado que identifique pacientes em relatórios, títulos ou nomes de arquivo.
+- Em relatórios, títulos e nomes de arquivo, cite pacientes só quando necessário e, sempre que possível, pelas siglas do nome e do último sobrenome. Não inclua documento, telefone, endereço, foto nem outro dado que identifique pacientes.
 - Não copie, fotografe nem compartilhe informações de pacientes fora do sistema.
 - O dever de sigilo continua depois do fim do estágio.
 
