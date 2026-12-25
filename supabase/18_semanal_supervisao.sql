@@ -5,11 +5,11 @@ begin;
 -- ---------- Relatórios ----------
 alter table public.relatorios drop constraint relatorios_tipo_check;
 alter table public.relatorios add constraint relatorios_tipo_check
-  check (tipo in ('Semanal','Seminário','Atendimento','Parcial','Final','Resenha de estudo'));
+  check (tipo in ('Semanal','Seminário','Relatório','Atendimento','Parcial','Final','Resenha de estudo'));
 -- Nomes de quem fez o relatório semanal junto. É só uma informação para o psicólogo: os colegas não ganham acesso ao relatório.
 alter table public.relatorios add column colegas text check (length(colegas) <= 300);
 
--- Igual à versão anterior, mas cada tipo de estágio só cria os seus relatórios. Os antigos continuam aceitando novas versões.
+-- Igual à versão anterior, mas cada tipo de estágio só cria os seus relatórios: semanal e seminário no básico, relatório no específico. Os antigos continuam aceitando novas versões.
 create or replace function public.relatorio_reservar(p_relatorio uuid, p_tipo text, p_titulo text, p_periodo text, p_sem_pacientes boolean, p_ext text, p_mime text, p_tamanho integer) returns jsonb
   language plpgsql security definer set search_path = '' as $$
 declare
@@ -18,7 +18,7 @@ declare
 begin
   if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
   if p_relatorio is null and p_tipo is null then raise exception 'Escolha o tipo do relatório.'; end if;
-  if p_sem_pacientes is not true then raise exception 'Confirme que o relatório não identifica pacientes.'; end if;
+  if p_sem_pacientes is not true then raise exception 'Confirme a orientação sobre citar pacientes.'; end if;
   if p_ext not in ('pdf','doc','docx') then raise exception 'Envie o arquivo em PDF ou Word.'; end if;
   if not privado.limitar('envio:' || v_est || ':' || v_hoje, 10, 86400) then
     return jsonb_build_object('erro', 'Você atingiu o limite de 10 envios por dia. Tente amanhã.'); end if;
@@ -26,7 +26,7 @@ begin
   delete from public.relatorios r where r.estagiario = v_est and r.situacao = 'Enviando' and not exists (select 1 from public.relatorio_versoes w where w.relatorio = r.id);
   if p_relatorio is null then
     if p_tipo <> all (case when (select dados->>'tipo' from public.registros where colecao = 'estagiarios' and id = v_est) = 'Estágio básico'
-      then array['Semanal','Seminário'] else array['Atendimento','Parcial','Final','Resenha de estudo'] end) then
+      then array['Semanal','Seminário'] else array['Relatório'] end) then
       raise exception 'Este tipo de relatório não é do seu estágio.'; end if;
     insert into public.relatorios (estagiario, tipo, titulo, periodo) values (v_est, p_tipo, trim(p_titulo), trim(p_periodo)) returning * into v;
   else
