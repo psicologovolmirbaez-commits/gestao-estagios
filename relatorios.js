@@ -11,7 +11,7 @@ window.telasDeEstagio = h => {
   const nota = n => n === null || n === undefined ? '' : (+n).toLocaleString('pt-BR');
   const op = (l, v, vazio) => (vazio ? `<option value="">${vazio}</option>` : '') + l.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(b)}</option>`; }).join('');
   const falha = x => x?.m || 'Não foi possível concluir. Verifique a internet e tente de novo.';
-  let estagio = '', sis = null, rel = null, hor = null, sema = null, conv = null, pol, ligada = false, erro = '', sit = '', tipo = '', busca = '', vez = 0;
+  let estagio = '', sis = null, rel = null, hor = null, sema = null, conv = null, pol, ligada = false, erro = '', sit = '', tipo = '', ativos = '', busca = '', vez = 0;
 
   const abreDlg = html => { h.limpaDlg(); $('dlg').innerHTML = html.replace(/<\/(form|div)>$/, h.X + '$&'); if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0; };
   const acoes = (ok, extra = '') => `<p class="err" id="ferro" role="alert" hidden></p><div class="act">${extra}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">${ok}</button></div>`;
@@ -41,14 +41,35 @@ window.telasDeEstagio = h => {
     h.pinta();
   }
   const espera = pronto => erro ? `<p class="err" role="alert">${esc(erro)}</p>` : pronto ? '' : '<p>Carregando…</p>';
-  const versoes = r => `<ul class="ver">${r.relatorio_versoes.map(v => `<li><button type="button" class="link" data-abre="${esc(v.id)}">Versão ${+v.numero}</button> <small>${esc(quando(v.criada_em))}, ${esc(tam(v.tamanho))}</small>${v.comentario ? `<p>${esc(v.comentario)}</p>` : ''}</li>`).join('')}</ul>`;
+  const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, SETA = 'M8 16L17 7M9 7h8v8', VAI = 'M9 6l6 6-6 6';
+  const curta = d => d ? new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', ...(new Date(d).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }) : '';
+  const ehPdf = v => /\.pdf$/i.test(v.nome);
+  const abreVersao = (v, t) => `<button type="button" class="link lk" data-abre="${esc(v.id)}">${t}${ico(SETA)}</button>`;
+  const recado = (t, c) => c ? `<div class="rec"><small>${t}</small>${esc(c)}</div>` : '';
+  const arquivo = v => `<div class="arq"><span class="mi">${ico('M6 3h9l4 4v14H6zM15 3v4h4M9 13h6M9 17h4')}</span><div><b>Versão ${+v.numero}</b><small>${esc([ehPdf(v) ? 'PDF' : 'Word', tam(v.tamanho), 'enviada em ' + quando(v.criada_em)].join(', '))}</small></div>${abreVersao(v, ehPdf(v) ? 'Abrir' : 'Baixar')}</div>`;
+  const anteriores = (r, t) => { const l = r.relatorio_versoes.slice(1); return l.length ? `<h3>${l.length === 1 ? 'Versão anterior' : 'Versões anteriores'}</h3>${l.map(v => `<p>${abreVersao(v, 'Versão ' + +v.numero)} <small>enviada em ${esc(curta(v.criada_em))}</small></p>${recado(t, v.comentario)}`).join('')}` : ''; };
+  // Os três grupos das listas. Em cada um, o mais recente fica no topo.
+  const GRUPOS = [['avaliar', ['Enviado', 'Em avaliação']], ['Devolvido', ['Devolvido']], ['Aprovado', ['Aprovado']]];
+  const data = r => ['Devolvido', 'Aprovado'].includes(r.situacao) && r.avaliado_em || r.enviado_em;
+  const grupo = (l, g) => l.filter(r => GRUPOS.find(x => x[0] === g)[1].includes(r.situacao)).sort((a, b) => new Date(data(b)) - new Date(data(a)));
+  const secao = (t, l, linha) => l.length ? `<section><h2 class="as">${t} <small>${l.length}</small></h2>${l.map(linha).join('')}</section>` : '';
+  // O semanal já diz o que é no título. Nos outros, o tipo entra na frente quando falta.
+  const nomeDe = r => r.tipo === 'Semanal' || r.titulo.toLowerCase().startsWith(r.tipo.toLowerCase()) ? r.titulo : r.tipo + ': ' + r.titulo;
+  const passou = r => (r.nota === null ? '' : `<b>Nota ${esc(nota(r.nota))}</b>`) + `<span>${r.situacao === 'Aprovado' ? 'Aprovado' : r.situacao === 'Devolvido' ? 'Devolvido' : 'Enviado'} em ${esc(curta(data(r)))}</span>`;
   const selo = s => `<span class="tag s${SITS.indexOf(s)}">${esc(s)}</span>`;
 
   // ---------- Estagiário ----------
   function meus() {
-    return `<div class="bar"><h2>Enviados</h2><button class="pri" data-rel="novo">Enviar relatório</button></div>` + (espera(rel) || (rel.length ? `<div class="lis">${rel.map(r =>
-      `<article><div><h3>${esc(r.titulo)}</h3>${selo(r.situacao)}</div><p>${esc([r.tipo, r.periodo, 'enviado em ' + quando(r.enviado_em)].join(' · '))}</p>${r.nota !== null ? `<p><b>Nota ${esc(nota(r.nota))}</b></p>` : ''}${r.colegas ? `<p>Com ${esc(r.colegas)}</p>` : ''}${versoes(r)}${r.tipo === 'Semanal' ? `<button data-colegas="${esc(r.id)}">${r.colegas ? 'Mudar colegas' : 'Informar colegas'}</button> ` : ''}${['Enviado', 'Devolvido'].includes(r.situacao) ? `<button data-rel="${esc(r.id)}">${r.situacao === 'Devolvido' ? 'Enviar versão corrigida' : 'Trocar o arquivo'}</button>` : ''}</article>`).join('')}</div>`
-      : '<section class="vazio"><h2>Nenhum relatório enviado</h2><p>Envie em PDF ou Word, com até 10 MB. Depois acompanhe aqui a situação, a nota e os comentários.</p></section>'));
+    const p = espera(rel); if (p) return p;
+    if (!rel.length) return '<section class="vazio"><h2>Nenhum relatório enviado</h2><p>Envie em PDF ou Word, com até 10 MB. Depois acompanhe aqui a situação, a nota e os comentários.</p></section>';
+    const linha = r => `<article class="rl"><div><button class="link" data-rver="${esc(r.id)}">${esc(nomeDe(r))}</button><p>${esc([r.periodo, r.colegas && 'em grupo com ' + r.colegas].filter(Boolean).join(', '))}</p></div><div class="dr">${r.situacao === 'Em avaliação' ? selo(r.situacao) : ''}${passou(r)}</div>${ico(VAI)}</article>`;
+    return secao('Para corrigir', grupo(rel, 'Devolvido'), r => `<article class="cor"><div><button class="link" data-rver="${esc(r.id)}">${esc(nomeDe(r))}</button><p>${esc([r.periodo, 'devolvido em ' + curta(data(r))].join(', '))}</p></div><button class="pri" data-rel="${esc(r.id)}">Enviar correção</button>${recado('Comentário do Volmir', r.comentario)}</article>`)
+      + secao('Em análise', grupo(rel, 'avaliar'), linha) + secao('Aprovados', grupo(rel, 'Aprovado'), linha);
+  }
+  function verMeu(id) {
+    const r = rel.find(x => x.id === id); if (!r) return;
+    const envia = { Devolvido: 'Enviar correção', Enviado: 'Trocar o arquivo' }[r.situacao];
+    abreDlg(`<div class="relat"><h2 id="dt">${esc(nomeDe(r))}</h2><p>${selo(r.situacao)} ${r.nota === null ? '' : `<b>Nota ${esc(nota(r.nota))}</b> `}${esc(r.periodo)}</p>${r.relatorio_versoes[0] ? arquivo(r.relatorio_versoes[0]) : ''}${recado('Comentário do Volmir', r.comentario)}${anteriores(r, 'Comentário do Volmir')}${r.tipo === 'Semanal' ? `<h3>Colegas do grupo</h3><p>${esc(r.colegas || 'Nenhum colega informado.')}</p><button type="button" data-colegas="${esc(r.id)}">${r.colegas ? 'Mudar colegas' : 'Informar colegas'}</button>` : ''}<div class="act"><button type="button" class="r" data-fecha="1">Fechar</button>${envia ? `<button type="button" class="pri" data-rel="${esc(r.id)}">${envia}</button>` : ''}</div></div>`);
   }
   // Semanas para o relatório semanal: a atual e as sete anteriores.
   const semanas = () => Array.from({ length: 8 }, (_, i) => {
@@ -81,7 +102,7 @@ window.telasDeEstagio = h => {
       await sis.enviar(f); h.fecha();
       let aviso = 'Relatório enviado.';
       // O último enviado é o que acabou de chegar.
-      if (colegas) await sis.relatorios().then(l => sis.colegas(l[0].id, colegas)).catch(() => { aviso = 'Relatório enviado, mas os colegas não foram salvos. Use “Informar colegas”.'; });
+      if (colegas) await sis.relatorios().then(l => sis.colegas(l[0].id, colegas)).catch(() => { aviso = 'Relatório enviado, mas os colegas não foram salvos. Abra o relatório e use “Informar colegas”.'; });
       toast(aviso); abrir('meus');
     }, 'Enviando…');
   }
@@ -165,36 +186,60 @@ window.telasDeEstagio = h => {
 
   // ---------- Administrador: relatórios ----------
   const dono = r => h.D().estagiarios.find(e => e.id === r.estagiario);
+  const ha = d => { const n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5); return n < 1 ? 'Enviado hoje' : n === 1 ? 'Enviado ontem' : n <= 30 ? `Enviado há ${n} dias` : 'Enviado em ' + curta(d); };
+  const NOMES = { avaliar: 'Para avaliar', Devolvido: 'Devolvidos', Aprovado: 'Aprovados' };
   function recebidos() {
     const p = espera(rel); if (p) return p;
     if (!rel.length) return '<section class="vazio"><h2>Nenhum relatório recebido</h2><p>Os relatórios enviados pelos estagiários aparecem aqui para avaliação.</p></section>';
-    const q = busca.trim().toLowerCase(), l = rel.filter(r => (!sit || r.situacao === sit) && (!tipo || r.tipo === tipo) && (!h.clin() || dono(r)?.clinica === h.clin()) && (!q || (r.titulo + ' ' + (dono(r)?.nome || '') + ' ' + (r.colegas || '')).toLowerCase().includes(q)));
-    const falta = rel.filter(r => ['Enviado', 'Em avaliação'].includes(r.situacao)).length;
-    return `<p>${falta ? `<b>${falta}</b> ${falta === 1 ? 'relatório espera' : 'relatórios esperam'} avaliação.` : 'Nenhum relatório espera avaliação.'}</p>${l.length ? `<table class="stack"><thead><tr><th>Relatório</th><th>Estagiário</th><th>Clínica</th><th>Tipo</th><th>Enviado em</th><th>Situação</th><th>Nota</th></tr></thead><tbody>${l.map(r => `<tr class="abre">${[['Relatório', `<button class="link" data-aval="${esc(r.id)}">${esc(r.titulo)}</button>`], ['Estagiário', esc(dono(r)?.nome || 'Ficha excluída')], ['Clínica', dono(r) ? tag(dono(r).clinica) : ''], ['Tipo', esc(r.tipo)], ['Enviado em', esc(quando(r.enviado_em))], ['Situação', selo(r.situacao)], ['Nota', esc(nota(r.nota))]].map(([a, b]) => b === '' ? '<td class="nd"></td>' : `<td data-l="${a}" class="${a === 'Relatório' ? 'tit' : a === 'Situação' ? 'sit' : ''}"><div>${b}</div></td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p>Nenhum resultado para esta busca.</p>'}`;
+    const q = busca.trim().toLowerCase(), l = rel.filter(r => (!tipo || r.tipo === tipo) && (!ativos || (dono(r)?.status === 'Ativo') === (ativos === 'sim')) && (!h.clin() || dono(r)?.clinica === h.clin()) && (!q || (r.titulo + ' ' + (dono(r)?.nome || '') + ' ' + (r.colegas || '')).toLowerCase().includes(q)));
+    const linha = r => { const e = dono(r), n = r.relatorio_versoes.length, espera = GRUPOS[0][1].includes(r.situacao);
+      return `<article class="rl adm"><span class="${esc(e?.clinica || '')}" title="${esc(e?.clinica || '')}"><i class="pt"></i><span class="vh">${esc(e?.clinica || '')}</span></span><div><button class="link" data-aval="${esc(r.id)}">${esc(e?.nome || 'Ficha excluída')}<span class="vh">: ${esc(nomeDe(r))}</span></button><p>${esc([nomeDe(r), r.colegas && 'em grupo com ' + r.colegas, espera && n > 1 && 'versão ' + n].filter(Boolean).join(', '))}</p></div><div class="dr">${r.situacao === 'Em avaliação' ? selo(r.situacao) : ''}${espera ? `<span>${esc(ha(r.enviado_em))}</span>` : passou(r)}</div>${ico(VAI)}</article>`; };
+    const html = GRUPOS.filter(g => !sit || g[0] === sit).map(g => secao(NOMES[g[0]], grupo(l, g[0]), linha)).join('');
+    return `<div class="chips" role="group" aria-label="Situação">${[['', 'Todos'], ...Object.entries(NOMES)].map(([v, t]) => `<button data-rsit="${v}" aria-pressed="${v === sit}">${t}</button>`).join('')}</div>${html || `<p>${sit === 'avaliar' && !q && !tipo && !ativos ? 'Nenhum relatório espera avaliação.' : 'Nenhum relatório com estes filtros.'}</p>`}`;
   }
-  const ferrRecebidos = () => `<div class="filt"><input id="rbusca" type="search" placeholder="Buscar" aria-label="Buscar relatório ou estagiário" value="${esc(busca)}">${h.FILTRA}<select id="rsit" aria-label="Situação">${op(SITS, sit, 'Situação: todas')}</select><select id="rtipo" aria-label="Tipo">${op([...new Set([...TIPOS, ...(rel || []).map(r => r.tipo)])], tipo, 'Tipo: todos')}</select></div>`;
+  const ferrRecebidos = () => `<div class="filt"><input id="rbusca" type="search" placeholder="Buscar" aria-label="Buscar relatório ou estagiário" value="${esc(busca)}">${h.FILTRA}<select id="rativos" aria-label="Estágios">${op([['sim', 'Só estágios ativos'], ['nao', 'Só estágios não ativos']], ativos, 'Estágios: todos')}</select><select id="rtipo" aria-label="Tipo">${op([...new Set([...TIPOS, ...(rel || []).map(r => r.tipo)])], tipo, 'Tipo: todos')}</select></div>`;
+  // O último arquivo aberto fica na memória, para não ser baixado duas vezes.
+  let ultimo = null, marca = Promise.resolve();
+  const baixa = async v => { if (ultimo?.v !== v) ultimo = { v, blob: await sis.abrir(v) }; return ultimo.blob; };
+  // Ver o arquivo muda "Enviado" para "Em avaliação". Quem aprova ou devolve espera esta gravação terminar.
+  const vista = r => { if (h.adm() && r.situacao === 'Enviado') marca = sis.avaliar(r.id, 'Em avaliação', null, null).then(() => { if (r.situacao !== 'Enviado') return; r.situacao = 'Em avaliação'; h.pinta(); const s = $('dlg').querySelector('.tag'); if (s) s.outerHTML = selo(r.situacao); }); return marca; };
+  // PDF ao lado do comentário só no computador. No celular a tela é pequena: o arquivo abre em outra aba.
+  const cabePdf = () => matchMedia('(min-width:901px) and (pointer:fine)').matches && navigator.pdfViewerEnabled !== false;
+  async function mostraPdf(r, v) {
+    const f = $('dlg').querySelector('form'), q = f.querySelector('.pdf');
+    try {
+      const b = await baixa(v.id); if (!f.isConnected) return;
+      const u = URL.createObjectURL(b), i = document.createElement('iframe');
+      i.title = 'Arquivo do relatório'; i.src = u + '#view=FitH&navpanes=0'; q.replaceChildren(i);
+      $('dlg').addEventListener('close', () => URL.revokeObjectURL(u), { once: true });
+      vista(r).catch(() => {});
+    } catch (x) { if (f.isConnected) q.innerHTML = `<p class="err" role="alert">${esc(falha(x))}</p>`; }
+  }
   function formAvalia(id) {
     const r = rel.find(x => x.id === id); if (!r) return;
-    const rasc = r.situacao === 'Enviado' || r.situacao === 'Em avaliação' ? '' : r.comentario;
-    abreDlg(`<form class="largo"><h2 id="dt">${esc(r.titulo)}</h2><p>${esc([dono(r)?.nome || 'Ficha excluída', r.tipo, r.periodo].join(' · '))} ${selo(r.situacao)}</p>${r.colegas ? `<p>Em grupo com ${esc(r.colegas)}</p>` : ''}${versoes(r)}<fieldset><label class="f w">Comentário<textarea name="comentario" maxlength="5000">${esc(rasc)}</textarea><em>Obrigatório para devolver. O estagiário lê este texto.</em></label><label class="f">Nota de 0 a 10 <span class="op">(opcional)</span><input name="nota" type="number" min="0" max="10" step="0.1" value="${r.nota ?? ''}"></label></fieldset><p class="err" id="ferro" role="alert" hidden></p><div class="act"><button type="button" class="bad" data-relexc="${esc(r.id)}">Excluir</button><button type="button" class="r" data-fecha="1">Fechar</button><button value="Devolvido">Devolver</button><button class="pri" id="ok" value="Aprovado">Aprovar</button></div></form>`);
+    const e = dono(r), v = r.relatorio_versoes[0], lado = v && ehPdf(v) && cabePdf(), rasc = GRUPOS[0][1].includes(r.situacao) ? '' : r.comentario, antes = anteriores(r, 'Seu comentário');
+    const campos = `<label class="f">Comentário<textarea name="comentario" maxlength="5000">${esc(rasc)}</textarea><em>Obrigatório para devolver. O estagiário lê este texto.</em></label><label class="f nt">Nota de 0 a 10 <span class="op">(opcional)</span><input name="nota" type="number" min="0" max="10" step="0.1" value="${r.nota ?? ''}"></label>`;
+    abreDlg(`<form class="largo relat"${lado ? ' id="compdf"' : ''}><h2 id="dt">${esc(nomeDe(r))}</h2><p>${e ? `<span class="cl ${esc(e.clinica)}"><i class="pt"></i><b>${esc(e.nome)}</b></span>` : 'Ficha excluída'} <span>${esc(r.periodo)}</span> ${selo(r.situacao)}${r.colegas ? `<br>Em grupo com ${esc(r.colegas)}` : ''}</p><div class="av2">${lado ? `<div class="pdf"><p role="status">Abrindo o arquivo…</p></div><div><p class="vs"><span>Versão ${+v.numero}, ${esc(curta(v.criada_em))}</span>${abreVersao(v, 'Abrir em outra aba')}</p>${campos}${antes}</div>` : `<div>${v ? arquivo(v) : ''}${antes}</div><div>${campos}</div>`}</div><p class="err" id="ferro" role="alert" hidden></p><div class="act"><button type="button" class="bad" data-relexc="${esc(r.id)}">Excluir</button><button class="r" value="Devolvido">Devolver</button><button class="pri" id="ok" value="Aprovado">Aprovar</button></div></form>`);
     aoEnviar(async (f, s) => {
       if (s === 'Devolvido' && !f.get('comentario').trim()) throw { m: 'Escreva o que precisa ser corrigido.' };
+      await marca.catch(() => {});
       await sis.avaliar(r.id, s, f.get('nota') === '' ? null : +f.get('nota'), f.get('comentario'));
-      h.fecha(); toast(s === 'Aprovado' ? 'Relatório aprovado.' : 'Relatório devolvido.'); abrir('relatorios');
+      r.situacao = s; h.fecha(); toast(s === 'Aprovado' ? 'Relatório aprovado.' : 'Relatório devolvido.'); abrir('relatorios');
     }, 'Salvando…');
+    if (lado) mostraPdf(r, v);
   }
   async function abreArquivo(b) {
-    const v = b.dataset.abre, r = rel.find(x => x.relatorio_versoes.some(y => y.id === v)), nome = r.relatorio_versoes.find(y => y.id === v).nome, pdf = /\.pdf$/i.test(nome);
-    const aba = pdf ? window.open('about:blank', '_blank') : null, t = b.textContent;
+    const v = b.dataset.abre, r = rel.find(x => x.relatorio_versoes.some(y => y.id === v)), ver = r.relatorio_versoes.find(y => y.id === v), pdf = ehPdf(ver);
+    const aba = pdf ? window.open('about:blank', '_blank') : null, t = b.innerHTML;
     if (aba) aba.opener = null;
     b.disabled = true; b.textContent = 'Abrindo…';
     try {
-      const u = URL.createObjectURL(await sis.abrir(v));
-      if (aba) aba.location.replace(u); else { const a = document.createElement('a'); a.href = u; a.download = nome; a.click(); }
+      const u = URL.createObjectURL(await baixa(v));
+      if (aba) aba.location.replace(u); else { const a = document.createElement('a'); a.href = u; a.download = ver.nome; a.click(); }
       setTimeout(() => URL.revokeObjectURL(u), 60000);
-      if (h.adm() && r.situacao === 'Enviado') { await sis.avaliar(r.id, 'Em avaliação', null, null); r.situacao = 'Em avaliação'; h.pinta(); const s = $('dlg').querySelector('.tag'); if (s) s.outerHTML = selo(r.situacao); }
+      await vista(r);
     } catch (x) { aba?.close(); toast(falha(x)); }
-    b.disabled = false; b.textContent = t;
+    b.disabled = false; b.innerHTML = t;
   }
 
   // ---------- Administrador: convites ----------
@@ -244,6 +289,8 @@ window.telasDeEstagio = h => {
     else if (d.horaexc) { if (confirma('Confirmar exclusão')) tenta(async () => { await sis.horasExcluir(d.horaexc); h.fecha(); }, 'Registro excluído.', 'horas'); }
     else if (d.abre) abreArquivo(b);
     else if (d.aval) formAvalia(d.aval);
+    else if (d.rver) verMeu(d.rver);
+    else if ('rsit' in d) { sit = d.rsit; h.pinta(); $('v').querySelector('.chips [aria-pressed=true]')?.focus({ preventScroll: true }); }
     else if (d.relexc) { if (confirma('Confirmar exclusão')) tenta(async () => { const r = await sis.excluir(d.relexc); h.fecha(); toast(r.arquivos ? 'Relatório excluído. Os arquivos foram para a lixeira do Drive.' : 'Relatório excluído, mas os arquivos continuam no Drive.'); }, '', 'relatorios'); }
     else if (d.convite) formConvite();
     else if (d.politica) formPolitica();
@@ -256,6 +303,6 @@ window.telasDeEstagio = h => {
     else return false;
     return true;
   }
-  document.addEventListener('input', e => { const v = e.target.value; if (e.target.id === 'rbusca') busca = v; else if (e.target.id === 'rsit') sit = v; else if (e.target.id === 'rtipo') tipo = v; else return; h.pinta(); });
-  return { abrir, clique, telas: { agenda, meus, horas, relatorios: recebidos, convites }, ferr: { relatorios: ferrRecebidos }, acao: { agenda: acaoAgenda } };
+  document.addEventListener('input', e => { const v = e.target.value; if (e.target.id === 'rbusca') busca = v; else if (e.target.id === 'rativos') ativos = v; else if (e.target.id === 'rtipo') tipo = v; else return; h.pinta(); });
+  return { abrir, clique, telas: { agenda, meus, horas, relatorios: recebidos, convites }, ferr: { relatorios: ferrRecebidos }, acao: { agenda: acaoAgenda, meus: () => '<button class="pri" data-rel="novo">Enviar relatório</button>' } };
 };
