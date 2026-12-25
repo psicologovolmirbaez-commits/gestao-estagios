@@ -93,26 +93,38 @@ window.telasDeEntrada = (() => {
       if (document.activeElement === e.cep) (r.logradouro ? e.numero : e.endereco).focus();
     });
   }
-  // Data em três campos: dia, mês e ano. O campo escondido guarda aaaa-mm-dd, ou vazio enquanto a data não valer.
-  const campoData = (f, rot, dica, w) => `<div class="f${w}" role="group" aria-label="${f.l}">${rot}<input type="hidden" name="${f.k}"><div class="data">${[['Dia', 'dd', 2, 'day'], ['Mês', 'mm', 2, 'month'], ['Ano', 'aaaa', 4, 'year']].map(([l, p, n, a]) => `<input type="text" inputmode="numeric" data-n="${n}" maxlength="${n}" placeholder="${p}" aria-label="${l}" autocomplete="${f.ac ? f.ac + '-' + a : 'off'}">`).join('<span aria-hidden="true">/</span>')}</div>${dica}</div>`;
+  // Data em um campo só: digita-se dia, mês e ano em sequência, ou abre-se o calendário do navegador pelo ícone.
+  // O campo do calendário guarda aaaa-mm-dd, ou vazio enquanto a data não valer.
+  const campoData = (f, rot, dica, w) => `<div class="f${w}" role="group" aria-label="${f.l}">${rot}<div class="data">${[['Dia', 'dd', 2, 'day'], ['Mês', 'mm', 2, 'month'], ['Ano', 'aaaa', 4, 'year']].map(([l, p, n, a]) => `<input type="text" inputmode="numeric" data-n="${n}" maxlength="${n}" placeholder="${p}" aria-label="${l}" autocomplete="${f.ac ? f.ac + '-' + a : 'off'}">`).join('<span aria-hidden="true">/</span>')}<span class="cal" title="Abrir calendário"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><input type="date" name="${f.k}" tabindex="-1" aria-label="Abrir calendário"></span></div>${dica}</div>`;
   function datas(form) {
     form.querySelectorAll('.data').forEach(g => {
-      const c = [...g.querySelectorAll('input')], iso = g.previousElementSibling;
+      const c = [...g.querySelectorAll('[data-n]')], iso = g.querySelector('[type=date]');
+      const calendario = () => { try { iso.showPicker(); } catch (_) {} };
       const junta = () => {
         const [d, m, a] = c.map(x => +x.value), t = new Date(Date.UTC(a, m - 1, d));
         const vale = a >= 1920 && a <= 2100 && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
         iso.value = vale ? t.toISOString().slice(0, 10) : '';
         c.forEach(x => x.setCustomValidity(''));
       };
+      iso.addEventListener('click', calendario);
+      iso.addEventListener('input', () => { const [a, m, d] = iso.value.split('-'); [d, m, a].forEach((v, n) => { c[n].value = v || ''; }); junta(); });
+      // Clicar em qualquer vão do campo leva à primeira parte ainda vazia.
+      g.addEventListener('click', ev => { if (ev.target === g || ev.target.matches('.data>span:not(.cal)')) (c.find(x => !x.value) || c[0]).focus(); });
       c.forEach((x, i) => {
+        x.addEventListener('focus', () => x.select());
         x.addEventListener('input', ev => {
           const barra = /\D$/.test(x.value);
           x.value = x.value.replace(/\D/g, ''); junta();
           // Só avança quando a pessoa digita: ao apagar ou no preenchimento automático o foco fica onde está.
-          if (ev.inputType === 'insertText' && c[i + 1] && x.value && (barra || x.value.length === +x.dataset.n)) { c[i + 1].focus(); c[i + 1].select(); }
+          if (ev.inputType === 'insertText' && c[i + 1] && x.value && (barra || x.value.length === +x.dataset.n)) c[i + 1].focus();
         });
         x.addEventListener('blur', () => { if (i < 2 && x.value.length === 1 && x.value !== '0') x.value = '0' + x.value; });
-        x.addEventListener('keydown', ev => { if (ev.key === 'Backspace' && !x.value && i) { ev.preventDefault(); c[i - 1].focus(); } });
+        x.addEventListener('keydown', ev => {
+          const ini = x.selectionStart, fim = x.selectionEnd, tudo = ini === 0 && fim === x.value.length;
+          const vai = ev.key === 'ArrowLeft' && (tudo || !fim) || ev.key === 'Backspace' && !x.value ? c[i - 1] : ev.key === 'ArrowRight' && (tudo || ini === x.value.length) ? c[i + 1] : null;
+          if (ev.altKey && ev.key === 'ArrowDown') { ev.preventDefault(); calendario(); }
+          else if (vai) { ev.preventDefault(); vai.focus(); }
+        });
         x.addEventListener('paste', ev => {
           const v = ev.clipboardData.getData('text').trim(), b = v.match(/^(\d{1,2})\D(\d{1,2})\D(\d{4})$/) || v.match(/^(\d\d)(\d\d)(\d{4})$/);
           if (!b) return;
