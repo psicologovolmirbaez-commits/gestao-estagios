@@ -34,7 +34,7 @@ window.telasDeEstagio = h => {
     try {
       if (view === 'convites') { const r = await Promise.all([sis.convites(), sis.politica(), sis.entradaLigada()]); if (n !== vez) return; [conv, pol, ligada] = r; }
       else if (view === 'horas') { const r = await sis.horas(); if (n !== vez) return; hor = r; for (const x of hor.registros) x.atividade = atividade(x.atividade); }
-      else if (view === 'agenda') { const i = h.iso(h.inicioDaSemana()), r = await sis.semana(i); if (n !== vez) return; sema = { ...r, i }; estagio = r.tipo; }
+      else if (view === 'agenda') { const r = await ag.abrir(sis, () => n === vez, () => h.pinta()); if (n !== vez) return; sema = r; estagio = r.tipo; }
       else if (view === 'meus') { const r = await Promise.all([sis.relatorios(), estagio || sis.semana(h.iso(h.inicioDaSemana())).then(s => s.tipo)]); if (n !== vez) return; [rel, estagio] = r; }
       else { const r = await sis.relatorios(); if (n !== vez) return; rel = r; }
     } catch (x) { if (n !== vez) return; erro = falha(x); }
@@ -107,17 +107,9 @@ window.telasDeEstagio = h => {
     }, 'Enviando…');
   }
 
-  // ---------- Estagiário: agenda, só para consulta ----------
-  function agenda() {
-    const ini = h.inicioDaSemana(), p = espera(sema?.i === h.iso(ini)); if (p) return h.barraSemana(ini) + p;
-    const faz = h.papel(sema), fim = a => { const [x, y] = a.hora.split(':').map(Number), t = (x * 60 + y + (+a.duracao || 0)) % 1440; return [t / 60 | 0, t % 60].map(n => String(n).padStart(2, '0')).join(':'); };
-    const evs = [...sema.atendimentos.map(a => ({ ...a, quando: `${a.hora} às ${fim(a)}`, titulo: a.paciente || 'Paciente',
-      quem: [`Você ${faz}${a.participa ? ', com ' + a.psicologo : ''}`, a.clinica].filter(Boolean).join(' · ') })),
-    ...sema.reunioes.map(r => ({ ...r, titulo: 'Reunião ' + r.tipo.toLowerCase(), quem: r.clinica })),
-    ...sups().filter(s => ['Pedida', 'Confirmada'].includes(s.situacao)).map(s => ({ ...s, situacao: '', sup: s.situacao, quando: `${s.hora} às ${fim(s)}`, titulo: 'Supervisão', quem: s.forma === 'On-line' ? 'On-line' : s.clinica }))];
-    const n = sema.atendimentos.length, m = sema.reunioes.length, nao = sups().filter(s => s.situacao === 'Recusada' && s.data >= hoje());
-    return `${h.barraSemana(ini, `${n} ${n === 1 ? 'atendimento' : 'atendimentos'} e ${m} ${m === 1 ? 'reunião' : 'reuniões'}`)}${nao.map(s => `<div class="cfg"><div><b>Supervisão de ${h.fd(s.data)}, às ${esc(s.hora)}: recusada</b>${s.resposta ? `<p>${esc(s.resposta)}</p>` : ''}</div></div>`).join('')}${h.grade(ini, evs)}<p>Em caso de dúvida sobre os horários, entre em contato com o psicólogo responsável.</p>`;
-  }
+  // ---------- Estagiário: agenda, só para consulta. As visões ficam em agenda.js ----------
+  const ag = window.agendaDoEstagiario({ ...h, ico });
+  const agenda = () => ag.tela(espera, sups().filter(s => s.situacao === 'Recusada' && s.data >= hoje()).map(s => `<div class="cfg"><div><b>Supervisão de ${h.fd(s.data)}, às ${esc(s.hora)}: recusada</b>${s.resposta ? `<p>${esc(s.resposta)}</p>` : ''}</div></div>`).join(''));
 
   // ---------- Estagiário: supervisão ----------
   const sups = () => sema?.supervisoes || [];
@@ -145,7 +137,7 @@ window.telasDeEstagio = h => {
     f.addEventListener('click', e => { const b = e.target.closest('[data-supmais]'); if (b) { de = mais(+b.dataset.supmais); busca(); } });
     aoEnviar(async d => {
       try { await sis.supPedir(Object.fromEntries(d)); } catch (x) { busca(); throw x; }
-      h.fecha(); toast('Pedido enviado. Acompanhe a resposta aqui.'); abrir('agenda');
+      h.fecha(); toast('Pedido enviado. Acompanhe a resposta aqui.'); ag.vence(); abrir('agenda');
     }, 'Enviando…');
     busca();
   }
@@ -282,9 +274,10 @@ window.telasDeEstagio = h => {
     const confirma = txt => { if (d.certeza) return true; d.certeza = 1; b.textContent = txt; return false; };
     if (d.rel) formEnvio(d.rel === 'novo' ? null : d.rel);
     else if (d.colegas) formColegas(d.colegas);
+    else if (d.ag) ag.clique(b);
     else if (d.sup) formSup();
     else if (d.suph) tenta(async () => { sis ||= await conexao.use('sistema'); await formRegra(); b.disabled = false; });
-    else if (d.supcanc) { if (confirma('Confirmar cancelamento')) tenta(async () => { await sis.supCancelar(d.supcanc); h.fecha(); }, 'Supervisão cancelada.', 'agenda'); }
+    else if (d.supcanc) { if (confirma('Confirmar cancelamento')) tenta(async () => { await sis.supCancelar(d.supcanc); ag.vence(); h.fecha(); }, 'Supervisão cancelada.', 'agenda'); }
     else if (d.hora) formHoras(d.hora === 'novo' ? null : d.hora);
     else if (d.horaexc) { if (confirma('Confirmar exclusão')) tenta(async () => { await sis.horasExcluir(d.horaexc); h.fecha(); }, 'Registro excluído.', 'horas'); }
     else if (d.abre) abreArquivo(b);
@@ -304,5 +297,5 @@ window.telasDeEstagio = h => {
     return true;
   }
   document.addEventListener('input', e => { const v = e.target.value; if (e.target.id === 'rbusca') busca = v; else if (e.target.id === 'rativos') ativos = v; else if (e.target.id === 'rtipo') tipo = v; else return; h.pinta(); });
-  return { abrir, clique, telas: { agenda, meus, horas, relatorios: recebidos, convites }, ferr: { relatorios: ferrRecebidos }, acao: { agenda: acaoAgenda, meus: () => '<button class="pri" data-rel="novo">Enviar relatório</button>' } };
+  return { abrir, clique, rotaAgenda: ag.rota, telas: { agenda, meus, horas, relatorios: recebidos, convites }, ferr: { relatorios: ferrRecebidos }, acao: { agenda: acaoAgenda, meus: () => '<button class="pri" data-rel="novo">Enviar relatório</button>' } };
 };

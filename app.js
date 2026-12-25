@@ -39,7 +39,7 @@ estudos:{n:'Estudos',s:'material de estudo',a:'Novo',nome:x=>x.titulo,flt:'abord
 // As horas são registradas pelo estagiário; o administrador confere na ficha, por isso não têm tela própria aqui.
 const COLS=Object.keys(S),TELAS=COLS.filter(c=>c!=='horas'),SUG=[['Terapia Cognitivo-Comportamental: Teoria e Prática','Judith S. Beck','TCC'],['Prevenção de Recaída','G. Alan Marlatt e Dennis M. Donovan','Prevenção de recaída'],['Entrevista Motivacional','William R. Miller e Stephen Rollnick','Entrevista motivacional'],['Terapia Familiar: Conceitos e Métodos','Michael P. Nichols','Sistêmica'],['Famílias: Funcionamento e Tratamento','Salvador Minuchin','Sistêmica']];
 const sugA=a=>a==='TCC'?ASS[1]:a==='Sistêmica'?ASS[2]:ASS[0];
-const EXT={manual:['Manual do estagiário',MANUAL.local],relatorios:['Relatórios recebidos','Avaliação dos relatórios enviados pelos estagiários'],convites:['Convites','Entrada dos estagiários e política de uso'],historico:['Histórico','Quem mudou cada cadastro e cópia de segurança dos dados'],meus:['Meus relatórios','Envio, situação, notas e comentários'],horas:['Minhas horas','Registro das atividades do estágio'],agenda:['Minha semana','Seus atendimentos e as reuniões em que você participa']};
+const EXT={manual:['Manual do estagiário',MANUAL.local],relatorios:['Relatórios recebidos','Avaliação dos relatórios enviados pelos estagiários'],convites:['Convites','Entrada dos estagiários e política de uso'],historico:['Histórico','Quem mudou cada cadastro e cópia de segurança dos dados'],meus:['Meus relatórios','Envio, situação, notas e comentários'],horas:['Minhas horas','Registro das atividades do estágio'],agenda:['Minha agenda','Seus atendimentos, reuniões e supervisões']};
 const vazio=()=>Object.fromEntries(COLS.map(c=>[c,[]]));
 let adm=true,prev=false,ass=null,assu='',real=vazio(),D=real,demo=false,db=null,dl=null,pronto=new Set,erro='',clin='',view='semana',sem=0,diaV='',busca='',filtro='',per='',ed=null,ver=null,tt;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -73,7 +73,7 @@ const SUB={estagiarios:'Fichas, horas cumpridas e contato de urgência',faculdad
 function pintaTema(){const e=document.documentElement.dataset.tema==='escuro';$('tema').innerHTML=ico(e?'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1':'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z')+`<span>${e?'Tema claro':'Tema escuro'}</span>`;$('tema').setAttribute('aria-label',e?'Usar tema claro':'Usar tema escuro');$('tema').title=e?'Tema claro':'Tema escuro'}
 // No computador, o menu pode ficar só com os ícones. No celular, há uma barra embaixo e o menu completo abre em "Mais".
 const MENU=[['Agenda',[['semana','Semana'],['atendimentos'],['supervisoes'],['reunioes']]],['Pessoas',[['estagiarios'],['pacientes'],['faculdades']]],['Acompanhamento',[['relatorios','Relatórios'],['estudos']]],['Administração',[['convites','Convites'],['historico','Histórico']]]],BARRA=['semana','estagiarios','pacientes','relatorios'];
-const MENU_EST=[['',[['agenda','Minha semana'],['meus','Meus relatórios'],['horas','Minhas horas'],['estudos'],['manual','Manual']]]],BARRA_EST=['agenda','meus','horas','estudos'],CURTO={agenda:'Semana',meus:'Relatórios',horas:'Horas'};
+const MENU_EST=[['',[['agenda','Minha agenda'],['meus','Meus relatórios'],['horas','Minhas horas'],['estudos'],['manual','Manual']]]],BARRA_EST=['agenda','meus','horas','estudos'],CURTO={agenda:'Agenda',meus:'Relatórios',horas:'Horas'};
 function pintaMenu(){
  const g=adm?MENU:MENU_EST,b=adm?BARRA:BARRA_EST,nome=([k,n])=>n||S[k].n,at=k=>k===view?'aria-current="page"':'';
  $('nav').innerHTML=g.map(([t,l])=>`<div class="gr">${t?`<p>${t}</p>`:''}${l.map(i=>`<a href="#${i[0]}" class="${b.includes(i[0])?'nabarra':''}" title="${nome(i)}" ${at(i[0])}>${ico(IC[i[0]])}<span>${nome(i)}</span></a>`).join('')}</div>`).join('');
@@ -119,19 +119,21 @@ function tabela(c,r){
  return `<table class="stack cad-${c}"><thead><tr>${S[c].c.map(k=>`<th>${cab(c,k)}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr class="abre">${S[c].c.map((k,i)=>{const v=cel(c,k,x);const tit=c==='atendimentos'?k==='paciente':c==='supervisoes'?k==='estagiario':i===0,sit=['status','situacao'].includes(k);let h=tit?`<button class="link" data-ver="${c}" data-id="${esc(x.id)}">${esc(v)}</button>`:k==='clinica'||sit?tag(v):k==='portal'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">Abrir portal</a>`:Array.isArray(k)&&k[2]?`${k[2](x)}<span>${esc(v)}</span>`:`<span>${esc(v)}</span>`;return v===''&&i?'<td class="nd"></td>':`<td data-l="${cab(c,k)}" class="${tit?'tit':sit?'sit':Array.isArray(k)?'':'k-'+k}"><div>${h}</div></td>`}).join('')}</tr>`).join('')}</tbody></table>`;
 }
 function inicio(){return `<section class="vazio"><h2>Comece pelo primeiro cadastro</h2><p>Convide os estagiários, que preenchem a própria ficha, e cadastre os pacientes. Os atendimentos que você marcar aparecem aqui, dia a dia.</p><div>${CONVIDA()}<button data-novo="pacientes">Novo paciente</button><button data-demo="1">Ver com dados de exemplo</button></div></section>`}
-// Semana em colunas, usada pelo administrador e pelo estagiário. O domingo só aparece quando há algo marcado nele.
+// Semana em colunas, do administrador. A do estagiário fica em agenda.js. O domingo só aparece quando há algo marcado nele.
 const diasDe=ini=>[...DIAS,'Domingo'].map((n,i)=>{const d=new Date(ini);d.setDate(d.getDate()+i);return[n,iso(d)]});
 // Em telas grandes a agenda ocupa a altura da janela e rola por dentro, então a coluna lista tudo. No celular, o excedente abre na visão do dia.
-const CABE=5,LINHAS=12,LIVRE=30,grande=matchMedia('(min-width:901px)');grande.addEventListener('change',()=>{menuCel(false);if(['semana','agenda'].includes(view))pinta()});
+const CABE=5,LINHAS=12,LIVRE=30,grande=matchMedia('(min-width:901px)');grande.addEventListener('change',()=>{menuCel(false);if(['semana','agenda'].includes(view))pinta();if(view==='agenda')E2.abrir('agenda')});
 // Dia escolhido no celular: o do endereço, hoje ou a segunda-feira.
 const diaSel=()=>{if(diaV)return diaV;const h=iso(new Date),l=diasDe(segunda(sem)).map(d=>d[1]);return l.includes(h)?h:l[0]};
 const porHora=(a,b)=>(a.hora||'99').localeCompare(b.hora||'99'),minutos=h=>+h.slice(0,2)*60+ +h.slice(3,5),relogio=m=>[m/60%24|0,m%60].map(n=>String(n).padStart(2,'0')).join(':');
 const fora=e=>EXCECAO.includes(e.situacao),nEv=l=>{const a=l.filter(e=>e.situacao).length,s=l.filter(e=>e.sup).length,r=l.length-a-s;return[a?a+(a===1?' atendimento':' atendimentos'):'',s?s+(s===1?' supervisão':' supervisões'):'',r?r+(r===1?' reunião':' reuniões'):''].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' e $1')};
 const marca=s=>s==='Realizado'?`<span class="ok" role="img" aria-label="Realizado" title="Realizado">${ico('M5 12.5l4.5 4.5L19 7.5')}</span>`:EXCECAO.includes(s)?`<span>${s}</span>`:'';
+const classeEv=(e,linha)=>`ev ${linha?'li':''} ${esc(e.clinica)} ${e.situacao?'':'reu'} ${fora(e)?'off':''} ${e.sup==='Pedida'?'pedida':''}`;
+const mioloEv=(e,quando)=>`<span class="eh">${esc(quando)}</span><span class="es">${e.sup==='Pedida'?'<span>Pedida</span>':marca(e.situacao)}</span><b>${esc(e.titulo)}</b><span class="eq">${esc(e.quem||'')}</span>`;
 // Um evento na agenda: cartão ou, com "linha", uma linha curta. Só abre a ficha na agenda do administrador.
 function evento(e,quando,linha){
  const t=e.abre?'button':'div',txt=[quando,e.titulo,e.papel||e.quem,e.situacao,e.sup].filter(Boolean).join(', ');
- return `<${t} class="ev ${linha?'li':''} ${esc(e.clinica)} ${e.situacao?'':'reu'} ${fora(e)?'off':''}" title="${esc(txt)}" ${linha&&e.abre?`aria-label="${esc(txt)}"`:''} ${e.abre?`data-ver="${e.abre}" data-id="${esc(e.id)}"`:''}>${linha?`${esc(e.hora||'')} <b>${esc(linha)}</b>${e.curto?' · '+esc(e.curto):''}`:`<span class="eh">${esc(quando)}</span><span class="es">${e.sup==='Pedida'?'<span>Pedida</span>':marca(e.situacao)}</span><b>${esc(e.titulo)}</b><span class="eq">${esc(e.quem||'')}</span>`}</${t}>`;
+ return `<${t} class="${classeEv(e,linha)}" title="${esc(txt)}" ${linha&&e.abre?`aria-label="${esc(txt)}"`:''} ${e.abre?`data-ver="${e.abre}" data-id="${esc(e.id)}"`:''}>${linha?`${esc(e.hora||'')} <b>${esc(linha)}</b>${e.curto?' · '+esc(e.curto):''}`:mioloEv(e,quando)}</${t}>`;
 }
 // Em dias cheios, os eventos viram linhas, os cancelados e as faltas ficam recolhidos e o que não couber abre na visão do dia.
 function colunaDia(d,evs){
@@ -207,7 +209,9 @@ setInterval(()=>{if(adm&&emDia()&&!$('v').contains(document.activeElement))pinta
 // Repintar a agenda não pode perder o ponto em que a pessoa estava.
 function pinta(){
  const era=Object.fromEntries([...document.querySelectorAll('[data-rola]')].map(e=>[e.dataset.rola==='dia'?'dia'+e.dataset.dia:e.dataset.rola,e.scrollTop]));
- pintaTela();for(const e of document.querySelectorAll('[data-rola]')){const t=era[e.dataset.rola==='dia'?'dia'+e.dataset.dia:e.dataset.rola];if(t)e.scrollTop=t}
+ const at=document.activeElement,foco=at?.dataset?.f||(at?.matches('#v h2')?'titulo':'');pintaTela();
+ if(foco)($('v').querySelector(`[data-f="${foco}"]`)||$('v').querySelector('h2[tabindex]'))?.focus({preventScroll:true});
+ for(const e of document.querySelectorAll('[data-rola]')){const t=era[e.dataset.rola==='dia'?'dia'+e.dataset.dia:e.dataset.rola];if(t)e.scrollTop=t}
 }
 function pintaTela(){
  emDia();acao();
@@ -226,7 +230,7 @@ function pintaTela(){
  v.innerHTML=h;
 }
 const X=`<button type="button" class="x" data-fecha="1" aria-label="Fechar">${ico('M6 6l12 12M18 6L6 18')}</button>`;
-const E2=telasDeEstagio({X,FILTRA,grade,barraSemana,inicioDaSemana:()=>segunda(sem),iso,papel,$,esc,toast:t=>toast(t),tag,fh,fd,D:()=>D,clin:()=>clin,adm:()=>adm,pinta:()=>pinta(),fecha:()=>fecha(),limpaDlg:()=>{ed=ver=null},salva:(...a)=>salva(...a),apaga:(...a)=>apaga(...a)});
+const E2=telasDeEstagio({X,FILTRA,CL,grande,nEv,evento,classe:classeEv,miolo:mioloEv,inicioDaSemana:()=>segunda(sem),iso,papel,$,esc,toast:t=>toast(t),tag,fh,fd,D:()=>D,clin:()=>clin,adm:()=>adm,pinta:()=>pinta(),fecha:()=>fecha(),limpaDlg:()=>{ed=ver=null},salva:(...a)=>salva(...a),apaga:(...a)=>apaga(...a)});
 const tudo=()=>{topo();ferr();pinta()};
 function toast(t,fn){clearTimeout(tt);$('toast').innerHTML=`<span>${esc(t)}</span>${fn?'<button>Desfazer</button>':''}`;$('toast').hidden=false;if(fn)$('toast').querySelector('button').onclick=()=>{$('toast').hidden=true;fn()};tt=setTimeout(()=>$('toast').hidden=true,7000)}
 
@@ -364,7 +368,7 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
  else if(d.edit)abre(d.edit,d.id);
  else if(d.transf)formTransf(d.transf);
  else if(d.fecha)fecha();
- else if(d.sem){if(diaV){diaV='';history.replaceState(null,'','#'+view)}sem=d.sem==='0'?0:sem+ +d.sem;pinta();if(view==='agenda')E2.abrir('agenda')}
+ else if(d.sem){if(diaV){diaV='';history.replaceState(null,'','#'+view)}sem=d.sem==='0'?0:sem+ +d.sem;pinta()}
  else if(d.demo){demo=true;D=exemplo();tudo()}
  else if(b.id==='pv'||b.id==='vp'){prev=b.id==='pv';busca=filtro=assu='';tudo()}
  else if(b.id==='mais')leHist(hist.at(-1)?.id);
@@ -393,7 +397,7 @@ async function mudaSit(t){
 }
 // "#semana/2026-12-25" abre um dia da agenda; assim o botão voltar do navegador retorna à semana.
 const semanaDe=d=>{const x=new Date(d+'T00:00');x.setDate(x.getDate()-(x.getDay()+6)%7);return Math.round((x-segunda(0))/6048e5)};
-function rota(){prev=false;menuCel(false);const[h,dv='']=location.hash.slice(1).split('/'),era=diaV;diaV=/^20\d\d-\d\d-\d\d$/.test(dv)&&!isNaN(new Date(dv+'T00:00'))&&iso(new Date(dv+'T00:00'))===dv?dv:'';const n=adm?(TELAS.includes(h)||['relatorios','convites','historico'].includes(h)?h:'semana'):['meus','horas','estudos','manual'].includes(h)?h:'agenda';if(!['semana','agenda'].includes(n))diaV='';if(diaV)sem=semanaDe(diaV);if(n!==view){view=n;busca=filtro=per=''}if(n==='historico')leHist();else if(EXT[n]&&n!=='manual'&&!demo)E2.abrir(n);tudo();if(diaV&&diaV!==era)$('v').querySelector(grande.matches?'h2':'.fx [aria-pressed=true]')?.focus({preventScroll:true})}
+function rota(){prev=false;menuCel(false);const[h,dv='']=location.hash.slice(1).split('/'),era=diaV;diaV=/^20\d\d-\d\d-\d\d$/.test(dv)&&!isNaN(new Date(dv+'T00:00'))&&iso(new Date(dv+'T00:00'))===dv?dv:'';const n=adm?(TELAS.includes(h)||['relatorios','convites','historico'].includes(h)?h:'semana'):['meus','horas','estudos','manual'].includes(h)?h:'agenda';if(n!=='semana')diaV='';if(n==='agenda')E2.rotaAgenda(h==='agenda'?location.hash.slice(1).split('/').slice(1):[]);if(diaV)sem=semanaDe(diaV);if(n!==view){view=n;busca=filtro=per=''}if(n==='historico')leHist();else if(EXT[n]&&n!=='manual'&&!demo)E2.abrir(n);tudo();if(diaV&&diaV!==era)$('v').querySelector(grande.matches?'h2':'.fx [aria-pressed=true]')?.focus({preventScroll:true})}
 addEventListener('hashchange',rota);
 
 // histórico e cópia de segurança
