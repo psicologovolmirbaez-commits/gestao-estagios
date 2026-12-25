@@ -72,13 +72,13 @@ window.telasDeEntrada = (() => {
   }
   // O CEP busca rua, bairro e cidade no ViaCEP. Só o número do CEP sai daqui; se falhar, a pessoa preenche à mão.
   function buscaCep(e) {
-    const dica = e.cep.parentElement.querySelector('em');
+    const dica = e.cep.parentElement.querySelector('em'), padrao = dica.textContent;
     let ultimo = '';
     dica.setAttribute('role', 'status');
     e.cep.inputMode = 'numeric'; e.cep.maxLength = 10;
     e.cep.addEventListener('input', async () => {
       const n = e.cep.value.replace(/\D/g, '');
-      if (n.length !== 8) { ultimo = ''; return; }
+      if (n.length !== 8) { ultimo = ''; dica.textContent = padrao; return; }
       e.cep.value = n.slice(0, 5) + '-' + n.slice(5);
       if (n === ultimo) return;
       ultimo = n; dica.textContent = 'Buscando o endereço…';
@@ -93,13 +93,44 @@ window.telasDeEntrada = (() => {
       if (document.activeElement === e.cep) (r.logradouro ? e.numero : e.endereco).focus();
     });
   }
+  // Data em três campos: dia, mês e ano. O campo escondido guarda aaaa-mm-dd, ou vazio enquanto a data não valer.
+  const campoData = (f, rot, dica, w) => `<div class="f${w}" role="group" aria-label="${f.l}">${rot}<input type="hidden" name="${f.k}"><div class="data">${[['Dia', 'dd', 2, 'day'], ['Mês', 'mm', 2, 'month'], ['Ano', 'aaaa', 4, 'year']].map(([l, p, n, a]) => `<input type="text" inputmode="numeric" data-n="${n}" maxlength="${n}" placeholder="${p}" aria-label="${l}" autocomplete="${f.ac ? f.ac + '-' + a : 'off'}">`).join('<span aria-hidden="true">/</span>')}</div>${dica}</div>`;
+  function datas(form) {
+    form.querySelectorAll('.data').forEach(g => {
+      const c = [...g.querySelectorAll('input')], iso = g.previousElementSibling;
+      const junta = () => {
+        const [d, m, a] = c.map(x => +x.value), t = new Date(Date.UTC(a, m - 1, d));
+        const vale = a >= 1920 && a <= 2100 && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+        iso.value = vale ? t.toISOString().slice(0, 10) : '';
+        c.forEach(x => x.setCustomValidity(''));
+      };
+      c.forEach((x, i) => {
+        x.addEventListener('input', ev => {
+          const barra = /\D$/.test(x.value);
+          x.value = x.value.replace(/\D/g, ''); junta();
+          // Só avança quando a pessoa digita: ao apagar ou no preenchimento automático o foco fica onde está.
+          if (ev.inputType === 'insertText' && c[i + 1] && x.value && (barra || x.value.length === +x.dataset.n)) { c[i + 1].focus(); c[i + 1].select(); }
+        });
+        x.addEventListener('blur', () => { if (i < 2 && x.value.length === 1 && x.value !== '0') x.value = '0' + x.value; });
+        x.addEventListener('keydown', ev => { if (ev.key === 'Backspace' && !x.value && i) { ev.preventDefault(); c[i - 1].focus(); } });
+        x.addEventListener('paste', ev => {
+          const v = ev.clipboardData.getData('text').trim(), b = v.match(/^(\d{1,2})\D(\d{1,2})\D(\d{4})$/) || v.match(/^(\d\d)(\d\d)(\d{4})$/);
+          if (!b) return;
+          ev.preventDefault(); c.forEach((y, n) => { y.value = b[n + 1].padStart(+y.dataset.n, '0'); }); junta(); c[2].focus();
+        });
+      });
+      // Aviso da data: vai para o primeiro campo vazio ou, com tudo preenchido, para o dia.
+      iso.avisa = m => { c.forEach(x => x.setCustomValidity('')); const vazio = c.find(x => !x.value); if (vazio) vazio.setCustomValidity('Preencha dia, mês e ano.'); else if (!iso.value || m) c[0].setCustomValidity(iso.value ? m : 'Esta data não existe. Confira dia, mês e ano com 4 números.'); };
+    });
+  }
   function campo(f) {
     const dica = f.hc ? `<em>${f.hc}</em>` : '', at = `name="${f.k}" ${f.op ? '' : 'required'}`, w = f.w ? ' w' : '';
     if (f.busca) return `<div class="f combo${w}"><label for="cb_${f.k}">${rotulo(f)}</label><input id="cb_${f.k}" ${at} type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="li_${f.k}" autocomplete="off" maxlength="60"><ul id="li_${f.k}" role="listbox" aria-label="${f.l}" hidden></ul>${dica}</div>`;
     if (f.t === 'dias') return `<div class="f${w}" role="group" aria-label="${f.l}">${rotulo(f)}<div class="chk g${f.o ? 2 : 3}" ${f.op ? '' : 'data-um="1"'}>${(f.o || DIAS).map(o => `<label><input type="checkbox" name="${f.k}" value="${o}">${o}</label>`).join('')}</div></div>`;
     if (f.t === 'sel' || f.t === 'ref') return `<label class="f${w}">${rotulo(f)}<select ${at}><option value="">Escolher</option>${(f.o || []).map(o => `<option value="${esc(o.id || o)}">${esc(o.nome || o)}</option>`).join('')}</select>${dica}</label>`;
     if (f.t === 'area') return `<label class="f${w}">${rotulo(f)}<textarea ${at} maxlength="1000"></textarea>${dica}</label>`;
-    const num = f.t === 'number' ? 'min="0.5" max="5000" step="0.5" inputmode="decimal"' : f.t === 'date' ? 'min="1920-01-01" max="2100-12-31"' : 'maxlength="200"';
+    if (f.t === 'date') return campoData(f, rotulo(f), dica, w);
+    const num = f.t === 'number' ? 'min="0.5" max="5000" step="0.5" inputmode="decimal"' : 'maxlength="200"';
     return `<label class="f${w}">${rotulo(f)}<input ${at} type="${f.t}" ${num} ${f.ac ? `autocomplete="${f.ac}"` : ''}>${dica}</label>`;
   }
 
@@ -142,7 +173,7 @@ window.telasDeEntrada = (() => {
     q('.sairc').onclick = sair;
 
     const e = form.elements;
-    combo(e.cidade, CIDADES_RS); buscaCep(e);
+    combo(e.cidade, CIDADES_RS); buscaCep(e); datas(form);
     const limite = new Date(); limite.setFullYear(limite.getFullYear() - 18);
     const adulto = [limite.getFullYear(), limite.getMonth() + 1, limite.getDate()].map(x => String(x).padStart(2, '0')).join('-');
     const tels = [e.telefone, e.urgTel];
@@ -150,8 +181,9 @@ window.telasDeEntrada = (() => {
     function confere(n) {
       secs[n].querySelectorAll('[data-um]').forEach(g => g.querySelector('input').setCustomValidity(g.querySelector(':checked') ? '' : 'Escolha pelo menos uma opção.'));
       const tempo = confereTempo({ inicio: e.inicio.value, fim: e.fim.value, meta: e.meta.value, semanal: e.semanal.value });
-      for (const k of ['fim', 'semanal']) e[k].setCustomValidity(tempo?.k === k ? tempo.m : '');
-      e.nascimento.setCustomValidity(e.nascimento.value > adulto ? 'É preciso ter 18 anos ou mais.' : '');
+      e.semanal.setCustomValidity(tempo?.k === 'semanal' ? tempo.m : '');
+      e.inicio.avisa(''); e.fim.avisa(tempo?.k === 'fim' ? tempo.m : '');
+      e.nascimento.avisa(e.nascimento.value > adulto ? 'É preciso ter 18 anos ou mais.' : '');
       e.cep.setCustomValidity(e.cep.value && !/^\d{5}-?\d{3}$/.test(e.cep.value) ? 'O CEP tem 8 números, no formato 00000-000.' : '');
       e.cidade.value = naLista(CIDADES_RS, e.cidade.value) || e.cidade.value;
       e.cidade.setCustomValidity(e.cidade.value && !naLista(CIDADES_RS, e.cidade.value) ? 'Escolha uma cidade da lista.' : '');
@@ -159,7 +191,7 @@ window.telasDeEntrada = (() => {
       e.supDia2.setCustomValidity(e.supDia2.value && e.supDia2.value === e.supDia.value ? 'Escolha um dia diferente do primeiro.' : !e.supDia2.value && e.supHora2.value ? 'Escolha o dia deste horário.' : '');
       e.supHora2.setCustomValidity(e.supDia2.value && !e.supHora2.value ? 'Informe o horário do segundo dia.' : '');
       return [...secs[n].querySelectorAll('input,select,textarea')].find(x => {
-        if (x.required && x.type !== 'checkbox' && x.type !== 'number' && x.type !== 'date') x.value = x.value.trimStart();
+        if (x.required && x.type !== 'checkbox' && x.type !== 'number') x.value = x.value.trimStart();
         return !x.checkValidity();
       });
     }
