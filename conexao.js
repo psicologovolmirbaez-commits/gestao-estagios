@@ -176,6 +176,23 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
         if (data.length < 1000) return todos;
       }
     },
+    // O que fica fora de "registros", só para consulta. Não inclui os códigos dos convites nem os endereços no Drive, que o banco não entrega ao site.
+    complemento: async () => {
+      const tudo = async (tabela, colunas, ordem = 'id') => {
+        const l = [];
+        for (let de = 0; ; de += 1000) {
+          const { data, error } = await sb.from(tabela).select(colunas).order(ordem).range(de, de + 999);
+          if (error) throw error;
+          l.push(...data);
+          if (data.length < 1000) return l;
+        }
+      };
+      const [relatorios, convites, aceites, politicas, historico] = await Promise.all([
+        tudo('relatorios', '*,relatorio_versoes(id,numero,nome,mime,tamanho,comentario,criada_em)'),
+        tudo('convites', 'id,email,estagiario,clinica,tipo,grupo,criado_em,expira_em,concluido_em,cancelado_em'),
+        tudo('aceites', '*'), tudo('politicas', '*', 'versao'), tudo('historico', '*')]);
+      return { relatorios, convites, aceites, politicas, historico };
+    },
     restaurar: async lista => {
       for (let i = 0; i < lista.length; i += 200) {
         const agora = new Date().toISOString();
