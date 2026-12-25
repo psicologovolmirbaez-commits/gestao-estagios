@@ -37,7 +37,7 @@ window.telasDeEntrada = (() => {
   // Compara nomes sem acento, espaço, hífen nem apóstrofo.
   const chave = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
   const naLista = (lista, v) => lista.find(x => chave(x) === chave(v)) || '';
-  // Campo de texto que filtra uma lista enquanto a pessoa digita.
+  // Campo de texto livre com sugestões que se filtram enquanto a pessoa digita. Aceita valor fora da lista.
   function combo(inp, lista) {
     const ul = inp.nextElementSibling;
     let itens = [], sel = -1;
@@ -51,20 +51,20 @@ window.telasDeEntrada = (() => {
     const abre = tudo => {
       const v = tudo ? '' : chave(inp.value);
       itens = lista.filter(x => chave(x).includes(v)).sort((a, b) => chave(b).startsWith(v) - chave(a).startsWith(v));
-      ul.innerHTML = itens.map((x, i) => `<li id="${ul.id}_${i}" role="option" aria-selected="false">${esc(x)}</li>`).join('') || '<li class="nada">Nenhuma cidade encontrada</li>';
-      ul.hidden = false; ul.scrollTop = 0; inp.setAttribute('aria-expanded', 'true'); marca(v && itens.length ? 0 : -1);
+      ul.innerHTML = itens.map((x, i) => `<li id="${ul.id}_${i}" role="option" aria-selected="false">${esc(x)}</li>`).join('') || '<li class="nada">Sem sugestão. Pode usar o nome digitado.</li>';
+      ul.hidden = false; ul.scrollTop = 0; inp.setAttribute('aria-expanded', 'true'); marca(-1);
     };
     const escolhe = x => { inp.value = x; inp.setCustomValidity(''); fecha(); };
     inp.addEventListener('focus', () => abre(!!naLista(lista, inp.value)));
     inp.addEventListener('click', () => { if (ul.hidden) abre(!!naLista(lista, inp.value)); });
     inp.addEventListener('input', () => { inp.setCustomValidity(''); abre(); });
-    inp.addEventListener('blur', () => { inp.value = naLista(lista, inp.value) || inp.value; fecha(); });
+    inp.addEventListener('blur', () => { inp.value = naLista(lista, inp.value) || inp.value.trim(); fecha(); });
     inp.addEventListener('keydown', ev => {
       if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
         ev.preventDefault();
         if (ul.hidden) return abre(true);
         if (itens.length) marca((sel + (ev.key === 'ArrowDown' ? 1 : sel < 0 ? 0 : -1) + itens.length) % itens.length);
-      } else if (ev.key === 'Enter' && !ul.hidden && sel >= 0) { ev.preventDefault(); escolhe(itens[sel]); }
+      } else if (ev.key === 'Enter' && !ul.hidden) { ev.preventDefault(); escolhe(sel >= 0 ? itens[sel] : naLista(lista, inp.value) || inp.value.trim()); }
       else if (ev.key === 'Escape') fecha();
     });
     ul.addEventListener('mousedown', ev => ev.preventDefault());
@@ -87,8 +87,8 @@ window.telasDeEntrada = (() => {
       if (n !== ultimo) return;
       if (!r) { dica.textContent = 'Não foi possível buscar agora. Preencha o endereço.'; return; }
       if (r.erro) { dica.textContent = 'CEP não encontrado. Confira o número.'; return; }
-      if (r.uf !== 'RS') { dica.textContent = 'Este CEP não é do Rio Grande do Sul.'; return; }
-      for (const [campo, v] of [[e.endereco, r.logradouro], [e.bairro, r.bairro], [e.cidade, naLista(CIDADES_RS, r.localidade || '')]]) if (v) { campo.value = v; campo.setCustomValidity(''); }
+      const cidade = r.uf === 'RS' ? naLista(CIDADES_RS, r.localidade || '') || r.localidade : r.localidade && `${r.localidade} - ${r.uf}`;
+      for (const [campo, v] of [[e.endereco, r.logradouro], [e.bairro, r.bairro], [e.cidade, cidade]]) if (v) { campo.value = v; campo.setCustomValidity(''); }
       dica.textContent = r.logradouro ? 'Endereço preenchido. Confira os dados.' : 'Cidade preenchida. Complete a rua e o bairro.';
       if (document.activeElement === e.cep) (r.logradouro ? e.numero : e.endereco).focus();
     });
@@ -137,7 +137,7 @@ window.telasDeEntrada = (() => {
   }
   function campo(f) {
     const dica = f.hc ? `<em>${f.hc}</em>` : '', at = `name="${f.k}" ${f.op ? '' : 'required'}`, w = f.w ? ' w' : '';
-    if (f.busca) return `<div class="f combo${w}"><label for="cb_${f.k}">${rotulo(f)}</label><input id="cb_${f.k}" ${at} type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="li_${f.k}" autocomplete="off" maxlength="60"><ul id="li_${f.k}" role="listbox" aria-label="${f.l}" hidden></ul>${dica}</div>`;
+    if (f.sug) return `<div class="f combo${w}"><label for="cb_${f.k}">${rotulo(f)}</label><input id="cb_${f.k}" ${at} type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="li_${f.k}" autocomplete="off" maxlength="60"><ul id="li_${f.k}" role="listbox" aria-label="${f.l}" hidden></ul>${dica}</div>`;
     if (f.t === 'dias') return `<div class="f${w}" role="group" aria-label="${f.l}">${rotulo(f)}<div class="chk g${f.o ? 2 : 3}" ${f.op ? '' : 'data-um="1"'}>${(f.o || DIAS).map(o => `<label><input type="checkbox" name="${f.k}" value="${o}">${o}</label>`).join('')}</div></div>`;
     if (f.t === 'sel' || f.t === 'ref') return `<label class="f${w}">${rotulo(f)}<select ${at}><option value="">Escolher</option>${(f.o || []).map(o => `<option value="${esc(o.id || o)}">${esc(o.nome || o)}</option>`).join('')}</select>${dica}</label>`;
     if (f.t === 'area') return `<label class="f${w}">${rotulo(f)}<textarea ${at} maxlength="1000"></textarea>${dica}</label>`;
@@ -197,8 +197,8 @@ window.telasDeEntrada = (() => {
       e.inicio.avisa(''); e.fim.avisa(tempo?.k === 'fim' ? tempo.m : '');
       e.nascimento.avisa(e.nascimento.value > adulto ? 'É preciso ter 18 anos ou mais.' : '');
       e.cep.setCustomValidity(e.cep.value && !/^\d{5}-?\d{3}$/.test(e.cep.value) ? 'O CEP tem 8 números, no formato 00000-000.' : '');
-      e.cidade.value = naLista(CIDADES_RS, e.cidade.value) || e.cidade.value;
-      e.cidade.setCustomValidity(e.cidade.value && !naLista(CIDADES_RS, e.cidade.value) ? 'Escolha uma cidade da lista.' : '');
+      e.cidade.value = naLista(CIDADES_RS, e.cidade.value) || e.cidade.value.trim();
+      e.cidade.setCustomValidity(e.cidade.value && !/\p{L}{2}/u.test(e.cidade.value) ? 'Escreva o nome da cidade.' : '');
       tels.forEach(x => { const t = telefone(x.value); if (t) x.value = t; x.setCustomValidity(x.value && !t ? 'Informe o DDD e os 9 dígitos, como (51) 99999-9999.' : ''); });
       e.supDia2.setCustomValidity(e.supDia2.value && e.supDia2.value === e.supDia.value ? 'Escolha um dia diferente do primeiro.' : !e.supDia2.value && e.supHora2.value ? 'Escolha o dia deste horário.' : '');
       e.supHora2.setCustomValidity(e.supDia2.value && !e.supHora2.value ? 'Informe o horário do segundo dia.' : '');

@@ -11,7 +11,7 @@ window.CAMPOS_FICHA = [
   { k: 'nascimento', l: 'Data de nascimento', t: 'date', ac: 'bday', hc: 'Idade mínima de 18 anos' },
   { k: 'telefone', l: 'Telefone ou WhatsApp', t: 'tel', ac: 'tel-national', hc: 'Ex.: (51) 99999-9999' },
   { k: 'cep', l: 'CEP', t: 'text', ac: 'postal-code', op: 'opcional', hc: 'Preenche rua, bairro e cidade.' },
-  { k: 'cidade', l: 'Cidade', t: 'sel', o: CIDADES_RS, busca: 1, hc: 'Digite para procurar. Só cidades do RS.' },
+  { k: 'cidade', l: 'Cidade', t: 'text', sug: CIDADES_RS, hc: 'De outro estado, inclua a sigla. Ex.: Florianópolis - SC' },
   { k: 'endereco', l: 'Endereço', t: 'text', w: 1, ac: 'address-line1', hc: 'Rua ou avenida' },
   { k: 'numero', l: 'Número', t: 'text', hc: 'Se não houver, escreva S/N.' },
   { k: 'complemento', l: 'Complemento', t: 'text', ac: 'address-line2', hc: 'Ex.: casa ou apto 101' },
