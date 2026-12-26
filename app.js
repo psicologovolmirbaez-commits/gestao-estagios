@@ -234,12 +234,15 @@ const E2=telasDeEstagio({X,FILTRA,CL,grande,nEv,evento,classe:classeEv,miolo:mio
 const tudo=()=>{topo();ferr();pinta()};
 function toast(t,fn){clearTimeout(tt);$('toast').innerHTML=`<span>${esc(t)}</span>${fn?'<button>Desfazer</button>':''}`;$('toast').hidden=false;if(fn)$('toast').querySelector('button').onclick=()=>{$('toast').hidden=true;fn()};tt=setTimeout(()=>$('toast').hidden=true,7000)}
 
-async function salva(c,id,x){const{id:_,...b}=x;if(demo){D[c]=[...D[c].filter(y=>y.id!==id),{...b,id}];pinta();return}if(bloq())throw 0;await db.doc(c+'/'+id).set(b)}
+// Atendimentos e supervisões passam pelos serviços do banco, que conferem as regras. "versao" é a do cadastro quando a tela o abriu (nula quando é novo).
+const noDemo=(c,id,b)=>{D[c]=[...D[c].filter(y=>y.id!==id),{...b,id}];pinta()};
+async function salva(c,id,x,versao=null){const{id:_,...b}=x;if(demo)return noDemo(c,id,b);if(bloq()||(EVENTO_SERV.includes(c)&&!serv))throw 0;await(EVENTO_SERV.includes(c)?serv[c](id,b,versao):db.doc(c+'/'+id).set(b))}
 async function apaga(c,id){if(demo){D[c]=D[c].filter(y=>y.id!==id);pinta();return}if(bloq())throw 0;await db.doc(c+'/'+id).delete()}
 // Grava vários cadastros de uma coleção em um só pedido.
 async function salvaVarios(c,l){if(!l.length)return;if(demo){for(const x of l)await salva(c,x.id,x);return}if(bloq()||!seg)throw 0;await seg.restaurar(l.map(({id,...dados})=>({colecao:c,id,dados})))}
 // Excluir um paciente desmarca o que ele ainda tem pela frente. Realizados e faltas ficam, porque contam nas horas e no histórico.
 const aDesmarcar=id=>D.atendimentos.filter(a=>a.paciente===id&&situacao(a)==='Agendado').map(a=>({...a}));
+const EVENTO_SERV=['atendimentos','supervisoes'];
 const FALHA='Não foi possível salvar. Verifique a conexão e tente de novo.';
 
 // formulário
@@ -259,7 +262,7 @@ const EVENTO={atendimentos:'Atendimento',supervisoes:'Supervisão',reunioes:'Reu
 function troca(c){if(c===ed.c)return;abre(c,null,{clinica:$('c_clinica').value,data:$('c_data').value,hora:$('c_hora').value});$('dlg').querySelector('[data-troca][aria-pressed=true]').focus()}
 function abre(c,id,vals){
  const s=S[c],x=id?vals||D[c].find(y=>y.id===id):{...Object.fromEntries(s.f.filter(f=>f.k).map(f=>[f.k,f.k==='clinica'?clin:typeof f.d==='function'?f.d():f.d])),...vals};if(!x)return;
- ed={c,id:id||null,base:id?D[c].find(y=>y.id===id)||{}:Object.fromEntries(s.f.filter(f=>f.soEd).map(f=>[f.k,f.d]))};ver=null;
+ ed={c,id:id||null,versao:id?serv?.versao(c,id):null,base:id?D[c].find(y=>y.id===id)||{}:Object.fromEntries(s.f.filter(f=>f.soEd).map(f=>[f.k,f.d]))};ver=null;
  const gs=[];for(const f of s.f){if(f.soEd&&!id)continue;if(f.g||!gs.length)gs.push([f.g||'',[]]);if(f.k)gs.at(-1)[1].push(f)}
  const ps=[...new Set([RESP,...D.pacientes.map(p=>p.psicologo),...D.atendimentos.map(p=>p.psicologo)].filter(Boolean))];
  $('dlg').innerHTML=`<form id="form" autocomplete="off"><h2 id="dt" style="margin-bottom:18px">${id?'Editar':s.a} ${s.s}</h2>${!id&&view==='semana'&&EVENTO[c]?`<div class="seg ev2" role="group" aria-label="Tipo de evento">${Object.entries(EVENTO).map(([k,n])=>`<button type="button" data-troca="${k}" aria-pressed="${k===c}">${n}</button>`).join('')}</div>`:''}<datalist id="psis">${ps.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>${gs.map(([g,fs])=>`<fieldset>${g?`<legend>${g}</legend>`:''}${fs.map(f=>campo(f,x[f.k],x.clinica)).join('')}</fieldset>`).join('')}<p class="err" id="ferro" role="alert" hidden></p><div class="act">${id?'<button type="button" class="bad" id="exc">Excluir</button>':''}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">Salvar</button></div>${X}</form>`;
@@ -291,6 +294,7 @@ const TROCA=20;
 const pessoas=a=>[...a.estagiario?[[a.estagiario,nm('estagiarios',a.estagiario)]]:[],...!a.estagiario||a.participa!==false?[['psi:'+(a.psicologo||RESP).trim().toLowerCase(),a.psicologo||RESP]]:[]];
 const faixa=a=>{const i=new Date(a.data+'T'+a.hora).getTime();return[i,i+(+a.duracao||0)*6e4]};
 const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+// Estas regras avisam antes de enviar. Quem decide é o banco: mudou aqui, mude também privado.choque em supabase/21_servicos_agenda.sql.
 // O que já ocupa as pessoas. Supervisão on-line fica sem local, porque não exige deslocamento. Reunião não tem duração: conta como 1 hora, só para a supervisão.
 // Mudou aqui, mude também privado.ocupado em supabase/18_semanal_supervisao.sql.
 const VOLMIR=['psi:'+RESP.toLowerCase(),RESP],localSup=s=>s.forma==='On-line'?'':s.clinica;
@@ -311,6 +315,8 @@ function conflito(id,x,c='atendimentos'){
   if(p)return{m:`${txt}: ${p[1]} já está ${a.onde} ${quando}`};
  }
 }
+// O e-mail liga a conta Google à ficha, então só pode estar em uma. O banco confere de novo (supabase/20_email_unico.sql).
+const emailRepetido=(id,x)=>{const m=e=>(e.email||'').trim().toLowerCase(),y=m(x)&&D.estagiarios.find(e=>e.id!==id&&m(e)===m(x));return y?{m:`Este e-mail já está na ficha de ${y.nome}.`}:null};
 // O atendimento nunca vem antes do início do tratamento (o mesmo dia vale).
 const antes=(data,inicio)=>data<inicio;
 function confereInicio(c,id,x){
@@ -341,13 +347,13 @@ async function respondeSup(f,b){
  const novo={...x,situacao:b.value,resposta:f.resposta.value.trim()},cf=conflito(x.id,novo,'supervisoes'),bs=[...f.querySelectorAll('button')];
  const diz=m=>{$('ferro').textContent=m;$('ferro').hidden=false};if(cf)return diz(cf.m);
  bs.forEach(y=>y.disabled=true);
- try{await salva('supervisoes',x.id,novo);fecha();toast(b.value==='Confirmada'?'Supervisão confirmada.':'Pedido recusado.')}catch(_){diz(FALHA);bs.forEach(y=>y.disabled=false)}
+ try{if(demo)noDemo('supervisoes',x.id,novo);else if(serv)await serv.responder(x.id,novo.situacao,novo.resposta);else throw 0;fecha();toast(b.value==='Confirmada'?'Supervisão confirmada.':'Pedido recusado.')}catch(e){diz(e?.m||FALHA);bs.forEach(y=>y.disabled=false)}
 }
 const fecha=()=>{ed=ver=null;$('dlg').close()};
 $('dlg').addEventListener('close',()=>{ed=ver=null});
-$('dlg').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='ftransf')return transfere(e.target.dataset.id);if(e.target.id==='fresp')return respondeSup(e.target,e.submitter);if(!ed)return;const b=$('ok'),{c,id,base}=ed;b.disabled=true;b.textContent='Salvando…';
- let sobe=null;try{const novo={...base,...le()},a=$('c_arquivo')?.files[0],velho=base.arquivo?.id,tempo=ed.c==='estagiarios'?confereTempo(novo):confereInicio(c,id,novo);if(tempo)throw tempo;if(a){if(!/^(application\/pdf|video\/(mp4|webm))$/.test(a.type))throw{m:'Escolha um arquivo em PDF, MP4 ou WebM.'};if(a.size>32*1048576)throw{m:'O arquivo passa de 32 MB. Use um link para ele.'};b.textContent='Enviando arquivo…';try{sobe=await ass.upload(a)}catch(_){throw{m:'Não foi possível enviar o arquivo. Tente de novo ou use um link.'}}novo.arquivo={id:sobe.id,nome:a.name,tipo:a.type}}else if($('c_tira')?.checked)delete novo.arquivo;
- await salva(c,id||'i'+crypto.randomUUID(),novo);if(velho&&velho!==novo.arquivo?.id&&!demo)ass?.delete(velho).catch(()=>{});fecha();toast('Salvo.')}
+$('dlg').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='ftransf')return transfere(e.target.dataset.id);if(e.target.id==='fresp')return respondeSup(e.target,e.submitter);if(!ed)return;const b=$('ok'),{c,id,base,versao}=ed;b.disabled=true;b.textContent='Salvando…';
+ let sobe=null;try{const novo={...base,...le()},a=$('c_arquivo')?.files[0],velho=base.arquivo?.id,tempo=ed.c==='estagiarios'?confereTempo(novo)||emailRepetido(id,novo):confereInicio(c,id,novo);if(tempo)throw tempo;if(a){if(!/^(application\/pdf|video\/(mp4|webm))$/.test(a.type))throw{m:'Escolha um arquivo em PDF, MP4 ou WebM.'};if(a.size>32*1048576)throw{m:'O arquivo passa de 32 MB. Use um link para ele.'};b.textContent='Enviando arquivo…';try{sobe=await ass.upload(a)}catch(_){throw{m:'Não foi possível enviar o arquivo. Tente de novo ou use um link.'}}novo.arquivo={id:sobe.id,nome:a.name,tipo:a.type}}else if($('c_tira')?.checked)delete novo.arquivo;
+ await salva(c,id||'i'+crypto.randomUUID(),novo,versao);if(velho&&velho!==novo.arquivo?.id&&!demo)ass?.delete(velho).catch(()=>{});fecha();toast('Salvo.')}
  catch(x){if(sobe)ass.delete(sobe.id).catch(()=>{});if($('ferro')){$('ferro').textContent=x?.m||FALHA;$('ferro').hidden=false;b.disabled=false;b.textContent='Salvar'}}});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='c_clinica'){const v=le();for(const f of S[ed.c].f)if(f.t==='ref'||f.t==='multi'){const h=$('c_'+f.k),n=document.createElement('div');const keep=[].concat(v[f.k]||[]).filter(i=>{const x=D[f.r].find(x=>x.id===i);return x&&(!x.clinica||x.clinica===v.clinica)});n.innerHTML=campo(f,f.t==='ref'?keep[0]||'':keep,v.clinica);(f.t==='ref'?h.closest('label'):h).replaceWith(n.firstElementChild)}}
  if(e.target.id==='c_paciente'&&ed.c==='atendimentos'){const p=D.pacientes.find(x=>x.id===e.target.value);if(p){if(!$('c_clinica').value){$('c_clinica').value=p.clinica;$('c_clinica').dispatchEvent(new Event('change',{bubbles:true}))}$('c_psicologo').value=p.psicologo||RESP}}
@@ -382,7 +388,7 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
   const{c,id,base}=ed,desm=c==='pacientes'?aDesmarcar(id):[],n=desm.length;
   if(!d.ok){d.ok=1;b.textContent='Confirmar exclusão';if(n){$('ferro').textContent=n===1?'O atendimento que ainda não aconteceu será cancelado.':`Os ${n} atendimentos que ainda não aconteceram serão cancelados.`;$('ferro').hidden=false}return}
   try{await salvaVarios('atendimentos',desm.map(a=>({...a,situacao:'Cancelado'})));try{await apaga(c,id)}catch(x){await salvaVarios('atendimentos',desm).catch(()=>{});throw x}fecha();const q=!demo&&base.arquivo?.id;if(q)ass?.delete(q).catch(()=>{});
-   toast(n?`Excluído. ${n===1?'1 atendimento cancelado':n+' atendimentos cancelados'}.`:'Excluído.',q?null:async()=>{try{await salva(c,id,base);await salvaVarios('atendimentos',desm)}catch(_){toast(FALHA)}})}catch(_){toast(FALHA)}}
+   toast(n?`Excluído. ${n===1?'1 atendimento cancelado':n+' atendimentos cancelados'}.`:'Excluído.',q?null:async()=>{try{await salva(c,id,base);await salvaVarios('atendimentos',desm)}catch(e){toast(e?.m||FALHA)}})}catch(_){toast(FALHA)}}
  else if(b.id==='csv'){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'},fs=S[view].f.filter(f=>f.k);const t='\ufeff'+[fs.map(f=>q(f.l)),...linhas().map(x=>fs.map(f=>q(val(view,f.k,x))))].map(r=>r.join(';')).join('\r\n');try{await dl.save({filename:view+'.csv',data:t})}catch(_){}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value;pinta()}});
@@ -392,7 +398,7 @@ async function mudaSit(t){
  const x=D.atendimentos.find(a=>a.id===t.dataset.sit);if(!x)return;const novo={...x,situacao:t.value};
  const diz=(m,erro)=>{const p=$('ferro');if(!p)return;p.textContent=m;p.className=erro?'err':'';p.hidden=false};
  const cf=x.situacao==='Cancelado'&&conflito(x.id,novo);if(cf){t.value=x.situacao;return diz(cf.m,1)}
- t.disabled=true;try{await salva('atendimentos',x.id,novo);if(!demo){const i=D.atendimentos.findIndex(a=>a.id===x.id);if(i>=0)D.atendimentos[i]=novo;pinta()}diz('Situação atualizada.')}catch(_){t.value=x.situacao;diz(FALHA,1)}
+ t.disabled=true;try{if(demo)noDemo('atendimentos',x.id,novo);else if(serv)await serv.situacao(x.id,novo.situacao);else throw 0;diz('Situação atualizada.')}catch(e){t.value=x.situacao;diz(e?.m||FALHA,1)}
  t.disabled=false;
 }
 // "#semana/2026-12-25" abre um dia da agenda; assim o botão voltar do navegador retorna à semana.
@@ -401,7 +407,7 @@ function rota(){prev=false;menuCel(false);const[h,dv='']=location.hash.slice(1).
 addEventListener('hashchange',rota);
 
 // histórico e cópia de segurança
-let seg=null,hist=[],hErro='',hFim=false,hVez=0,copia=null;
+let serv=null,seg=null,hist=[],hErro='',hFim=false,hVez=0,copia=null;
 async function leHist(antes){
  if(!seg||demo)return;const vez=++hVez;if(!antes){hist=[];hFim=false}hErro='';
  try{const l=await seg.historico(antes);if(vez!==hVez)return;hist=[...hist,...l];hFim=l.length<50}catch(_){if(vez!==hVez)return;hErro='Não foi possível abrir o histórico. Verifique a internet e tente de novo.'}
@@ -426,7 +432,7 @@ async function recupera(id,b){
  const h=hist.find(x=>x.id===id);if(!h)return;b.disabled=true;
  const{arquivo,...x}=h.antes;
  const cf=['atendimentos','supervisoes'].includes(h.colecao)&&conflito(h.registro,x,h.colecao);if(cf){b.disabled=false;return toast(cf.m)}
- try{await salva(h.colecao,h.registro,x);toast(arquivo?'Cadastro recuperado, sem o arquivo anexado.':'Cadastro recuperado.');leHist()}catch(_){b.disabled=false;toast(FALHA)}
+ try{await salva(h.colecao,h.registro,x,serv?.versao(h.colecao,h.registro));toast(arquivo?'Cadastro recuperado, sem o arquivo anexado.':'Cadastro recuperado.');leHist()}catch(e){b.disabled=false;toast(e?.m||FALHA)}
 }
 async function baixaCopia(b){
  if(!seg||!dl)return toast('Os dados ainda não abriram. Tente de novo em instantes.');b.disabled=true;
@@ -446,7 +452,7 @@ async function leCopia(t){
 }
 async function restauraCopia(b){
  if(!copia?.length)return;b.disabled=true;b.textContent='Restaurando…';
- try{await seg.restaurar(copia);copia=null;fecha();toast('Cópia restaurada.');leHist()}catch(_){b.disabled=false;b.textContent='Tentar de novo';toast('A restauração não terminou. Parte dos cadastros pode ter voltado; tente de novo.')}
+ try{await seg.restaurar(copia);copia=null;fecha();toast('Cópia restaurada.');leHist()}catch(e){b.disabled=false;b.textContent='Tentar de novo';toast(e?.m||'A restauração não terminou. Parte dos cadastros pode ter voltado; tente de novo.')}
 }
 
 function exemplo(){
@@ -469,6 +475,7 @@ function inicia(st){
  const nao='Não foi possível falar com o banco de dados. Verifique a internet e abra o site de novo.';
  conexao.use('downloads').then(d=>{dl=d;if(d&&$('csv'))$('csv').hidden=false}).catch(()=>{});
  conexao.use('seguranca').then(s=>{seg=s;if(view==='historico')leHist()}).catch(()=>{});
+ conexao.use('agenda').then(s=>{serv=s}).catch(()=>{});
  conexao.use('assets').then(a=>{ass=a}).catch(()=>{});
  const t=setTimeout(()=>{if(pronto.size<alvo().length){erro='Os dados estão demorando para responder. Verifique a internet; a página continua tentando.';pinta()}},12000);
  Promise.all([conexao.use('db'),conexao.use('user').then(async u=>{if(u&&await u.canEdit()===false){adm=false;rota()}}).catch(()=>{})]).then(([x])=>{db=x;if(!x){clearTimeout(t);erro=nao;pinta();return}

@@ -151,21 +151,21 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
   }
 
   // Dados: cada cadastro é uma linha (coleção, id, dados).
-  const cache = {}, ouvintes = {};
+  const cache = {}, versoes = {}, ouvintes = {}; // versoes: o "atualizado_em" de cada linha, para o banco notar que ela mudou em outro aparelho
   const foto = (id, dados) => ({ id, exists: dados !== undefined, data: () => dados });
   const avisar = c => (ouvintes[c] || []).forEach(o => o());
   async function carregar(c) {
-    const linhas = {};
+    const linhas = {}, vs = {};
     for (let de = 0; ; de += 1000) {
-      const { data, error } = await sb.from('registros').select('id,dados').eq('colecao', c).order('id').range(de, de + 999);
+      const { data, error } = await sb.from('registros').select('id,dados,atualizado_em').eq('colecao', c).order('id').range(de, de + 999);
       if (error) throw error;
-      for (const l of data) linhas[l.id] = l.dados;
+      for (const l of data) { linhas[l.id] = l.dados; vs[l.id] = l.atualizado_em; }
       if (data.length < 1000) break;
     }
-    cache[c] = linhas; avisar(c);
+    cache[c] = linhas; versoes[c] = vs; avisar(c);
   }
   function ouvir(c, fn, erro) { (ouvintes[c] ||= []).push(fn); carregar(c).catch(e => erro?.(e)); }
-  const ok = ({ error }) => { if (error) throw error; };
+  const ok = ({ error }) => { if (error) throw /registros_email_unico/.test(error.message) ? { m: 'Já existe uma ficha com este e-mail.' } : error; };
   const db = {
     collection: c => ({ onSnapshot: (fn, erro) => ouvir(c, () => fn({ docs: Object.entries(cache[c]).map(([i, d]) => foto(i, d)), metadata: { fromCache: false } }), erro) }),
     doc: caminho => {
@@ -178,10 +178,25 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
         },
         delete: async () => {
           ok(await sb.from('registros').delete().eq('colecao', c).eq('id', id));
-          if (cache[c]) { delete cache[c][id]; avisar(c); }
+          if (cache[c]) { delete cache[c][id]; delete versoes[c][id]; avisar(c); }
         },
       };
     },
+  };
+  // Serviços da agenda: a tela manda os dados e o banco decide, conferindo as regras de novo (supabase/21_servicos_agenda.sql).
+  // Quando ele recusa, a lista é buscada de novo, porque a recusa costuma ser sinal de tela desatualizada.
+  async function servico(c, id, nome, dados) {
+    try {
+      const r = await rpc(nome, { p_id: id, ...dados });
+      if (cache[c]) { cache[c][id] = r.dados; versoes[c][id] = r.versao; avisar(c); }
+    } catch (e) { if (cache[c]) carregar(c).catch(() => {}); throw e; }
+  }
+  const agenda = {
+    versao: (c, id) => versoes[c]?.[id] || null,
+    atendimentos: (id, p_dados, p_versao) => servico('atendimentos', id, 'atendimento_salvar', { p_dados, p_versao }),
+    supervisoes: (id, p_dados, p_versao) => servico('supervisoes', id, 'supervisao_salvar', { p_dados, p_versao }),
+    situacao: (id, p_situacao) => servico('atendimentos', id, 'atendimento_situacao', { p_situacao }),
+    responder: (id, p_situacao, p_resposta) => servico('supervisoes', id, 'supervisao_responder', { p_situacao, p_resposta }),
   };
   // Histórico de alterações e cópia de segurança (só o administrador passa pelas regras do banco).
   const seguranca = {
@@ -264,6 +279,6 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } };
   const user = { canEdit: async () => papel === 'adm' };
-  window.conexao = { use: async n => ({ db, user, downloads, assets: papel === 'adm' ? assets : null, seguranca: papel === 'adm' ? seguranca : null, sistema })[n] || null };
+  window.conexao = { use: async n => ({ db, user, downloads, assets: papel === 'adm' ? assets : null, seguranca: papel === 'adm' ? seguranca : null, agenda: papel === 'adm' ? agenda : null, sistema })[n] || null };
   comecar().catch(() => telaEntrar());
 })();

@@ -1,0 +1,18 @@
+# Avisa quando uma mudança quebra as regras do banco. Usa um Postgres temporário e dados inventados; não acessa o sistema no ar.
+name: Testes
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  banco:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: teste }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env: { PGHOST: localhost, PGUSER: postgres, PGPASSWORD: teste }
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash testes/banco/rodar.sh
