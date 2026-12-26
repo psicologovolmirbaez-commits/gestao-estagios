@@ -34,6 +34,19 @@ async function script(pedido: Record<string, unknown>) {
   return d;
 }
 
+// Lê o envio aos poucos e para assim que passar do limite, mesmo que o tamanho informado seja falso ou não venha.
+async function formulario(req: Request) {
+  const partes: Uint8Array<ArrayBuffer>[] = [];
+  let total = 0;
+  for await (const p of req.body ?? []) {
+    total += p.length;
+    if (total > LIMITE + 100_000) throw new Aviso('O arquivo passa de 10 MB.', 413);
+    partes.push(p);
+  }
+  return await new Response(new Blob(partes), { headers: { 'Content-Type': req.headers.get('Content-Type') ?? '' } }).formData()
+    .catch(() => { throw new Aviso('Pedido inválido.'); });
+}
+
 // O conteúdo manda, não a extensão nem o tipo que o navegador informou.
 function reconhecer(b: Uint8Array, nome: string): [string, string] {
   const comeca = (...x: number[]) => x.every((v, i) => b[i] === v);
@@ -78,7 +91,9 @@ Deno.serve(async (req) => {
     const acao = new URL(req.url).pathname.split('/').pop();
 
     if (acao === 'enviar') {
-      const f = await req.formData(), arq = f.get('arquivo');
+      // A permissão vem antes do arquivo: sem ela, nada é recebido. O banco confere tudo de novo ao reservar o envio.
+      if (await chamar('meu_papel', {}) !== 'estagiario') throw new Aviso('Só estagiários com acesso liberado podem enviar relatórios.', 403);
+      const f = await formulario(req), arq = f.get('arquivo');
       if (!(arq instanceof File) || !arq.size) throw new Aviso('Escolha um arquivo.');
       if (arq.size > LIMITE) throw new Aviso('O arquivo passa de 10 MB.', 413);
       const bytes = new Uint8Array(await arq.arrayBuffer()), [ext, mime] = reconhecer(bytes, arq.name);
