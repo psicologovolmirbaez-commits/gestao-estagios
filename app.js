@@ -194,7 +194,7 @@ function material(x){
  if(f&&/^[\w-]+$/.test(f.id||''))ls.push([/^video/.test(f.tipo)?'video':'pdf',`href="#" data-arq="${esc(f.id)}"`]);
  if(temLink(x))ls.push([/\.pdf([?#]|$)/i.test(x.link)?'pdf':x.formato==='Vídeo'?'video':'link',`href="${esc(x.link)}"`]);
  const k=ls[0]?.[0]||'ref',vence=aVencer(x)!=='9999',meta=[x.formato,x.autor,x.para&&x.para!=='Todos'?x.para:''].filter(Boolean).join(', ');
- return `<article class="mat ${k==='ref'?'ref':''}"><span class="mi">${ico(MAT[k][1])}</span><div><b>${esc(x.titulo)}</b><p>${esc(meta+(x.obs?'. '+x.obs:''))}</p></div>${x.prazo?`<span class="tag ${vence?'t-av':''}">${vence?'Até':'Prazo:'} ${fd(x.prazo)}</span>`:''}<div class="ac">${ls.map(([t,h])=>`<a target="_blank" rel="noopener" ${h}><span>${MAT[t][0]}</span><span class="vh">: ${esc(x.titulo)}</span>${ico('M8 16L17 7M9 7h8v8')}</a>`).join('')||`<span>${MAT.ref[0]}</span>`}</div></article>`;
+ return `<article class="mat ${k==='ref'?'ref':''}"><span class="mi">${ico(MAT[k][1])}</span><div><b>${esc(x.titulo)}</b><p>${esc(meta+(x.obs?'. '+x.obs:''))}</p></div>${x.prazo?`<span class="tag ${vence?'t-av':''}">${vence?'Até':'Prazo:'} ${fd(x.prazo)}</span>`:''}<div class="ac">${ls.map(([t,h])=>`<a target="_blank" rel="noopener" ${t==='video'?'data-video ':''}${h}><span>${MAT[t][0]}</span><span class="vh">: ${esc(x.titulo)}</span>${ico('M8 16L17 7M9 7h8v8')}</a>`).join('')||`<span>${MAT.ref[0]}</span>`}</div></article>`;
 }
 function portal(){
  const de=x=>ASS.includes(x.assunto)?x.assunto:'Outro',tem=ASS.filter(a=>D.estudos.some(x=>de(x)===a)),q=busca.trim().toLowerCase();if(!tem.includes(assu))assu='';

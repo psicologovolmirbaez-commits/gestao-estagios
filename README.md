@@ -13,6 +13,7 @@ O site usa HTML, CSS e JavaScript puros, sem etapa de compilação.
 | `index.html` | Página e estilos |
 | `inicio.js` | Tema claro ou escuro |
 | `conexao.js` | Login e comunicação com o servidor |
+| `sessao.js` | Aviso e saída automática após 1 hora sem uso |
 | `app.js` | Telas do administrador, agenda e portal de estudos |
 | `relatorios.js` | Relatórios, convites e "Minhas horas" |
 | `agenda.js` | "Minha agenda", do estagiário: dia, semana e mês |

@@ -41,10 +41,25 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     }
   }
   const entrar = async () => {
+    sessao.limpa();
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
     if (error) telaEntrar('Não foi possível abrir o login do Google. Tente de novo.');
   };
-  const sair = async () => { await sb.auth.signOut({ scope: 'local' }); location.replace(location.pathname); };
+  // Sem internet, ou se o servidor demorar, a sessão sai deste navegador do mesmo jeito.
+  const sair = async () => {
+    await Promise.race([sb.auth.signOut({ scope: 'local' }).catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
+    try { delete localStorage['sb-' + new URL(URL_BD).hostname.split('.')[0] + '-auth-token']; } catch (_) {}
+    sessao.limpa();
+    location.replace(location.pathname);
+  };
+  const PAROU = 'Você ficou 1 hora sem usar o sistema e foi desconectado por segurança. Entre de novo para continuar.';
+  const sairParado = async () => {
+    porta('Desconectando…', 'O sistema ficou 1 hora sem uso.', []);
+    for (const d of document.querySelectorAll('dialog[open]')) d.close();
+    try { sessionStorage.parou = 1; } catch (_) {}
+    await sair();
+  };
+  const parou = () => { try { const p = sessionStorage.parou; delete sessionStorage.parou; return p && PAROU; } catch (_) { return ''; } };
   const telaEntrar = msg => porta('Gestão de Estágios', msg || (token() ? 'Você recebeu um convite. Entre com a sua conta Google para fazer o cadastro.' : 'Entre com a conta Google autorizada.'), [['Entrar com Google', entrar, true]]);
 
   // Chamadas ao banco e ao servidor. O texto do erro só aparece quando foi escrito para a pessoa.
@@ -97,9 +112,11 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
 
   async function comecar() {
     const falhou = new URLSearchParams(location.search).has('error');
+    if (sessao.vencida()) return sairParado();
     const { data: { session } } = await sb.auth.getSession();
     if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
-    if (!session) return telaEntrar(falhou && 'O login não foi concluído. Confira se escolheu a conta autorizada e tente de novo.');
+    if (!session) return telaEntrar(falhou ? 'O login não foi concluído. Confira se escolheu a conta autorizada e tente de novo.' : parou());
+    sessao.vigia(session.user.id, parado => parado ? sairParado() : location.replace(location.pathname));
     const { data, error } = await sb.rpc('meu_papel');
     if (error) return porta('Sem conexão', 'Não foi possível conferir seu acesso. Verifique a internet.', [['Tentar de novo', () => location.reload()], ['Sair', sair]]);
     const email = session.user.email, caixa = () => { porta('', '', []); return document.getElementById('porta').lastElementChild; };

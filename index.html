@@ -7,7 +7,7 @@
 <title>Gestão de Estágios</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <meta name="referrer" content="no-referrer">
-<script src="inicio.js?v=41"></script>
+<script src="inicio.js?v=42"></script>
 <style>
 :root{color-scheme:light;--bg:light-dark(#fff,#151936);--ink:light-dark(#1c2148,#eef0ff);--mut:light-dark(#5b6085,#aab0d6);--line:light-dark(#d6d8e8,#3a4070);--hair:light-dark(#e6e7f0,#2c3260);--campo:light-dark(#a9adc9,#535a8c);--soft:light-dark(#f4f3fa,#1f2447);--hoje:light-dark(#f8f8fd,#1a1f42);--sel:light-dark(#e6e8f7,#2b3268);--selt:light-dark(#2b3a9e,#d3dbff);--btn:light-dark(#2b3a9e,#a9b8ff);--btni:light-dark(#fff,#131736);--cac:light-dark(#1a4fa8,#a6cbff);--cacb:light-dark(#dbe9ff,#213c72);--cacp:light-dark(#2f6fd6,#7fb0ff);--can:light-dark(#a8321f,#ffb9a8);--canb:light-dark(#ffe1d9,#5c2a2c);--canp:light-dark(#dc4a30,#ff9680);--bad:light-dark(#b3261e,#ff9d94);--ok:light-dark(#0f5c3a,#8fd8bd);--okb:light-dark(#e1f3ec,#1d4440);--av:light-dark(#6b4a00,#ffe08a);--avb:light-dark(#fff0c2,#4d4220);
 --ceu1:light-dark(#ffc9b5,#1a1f4d);--ceu2:light-dark(#ffe9d6,#3a3a7c);--sol:light-dark(#fff6e2,#f4efd2);--m1:light-dark(#c9b4dc,#2f3170);--m2:light-dark(#aaa2d6,#262a61);--mata:light-dark(#2f7d64,#1d4a4a);--mata2:light-dark(#1f5f4f,#143738);--rio:light-dark(#3f74d8,#23408f);--rio2:light-dark(#6b9bee,#345bb8);--esp:light-dark(#fff,#cfdcff);--rocha:light-dark(#5a5490,#1c1f4c);--canoa:light-dark(#e2492f,#e8654d);--tit:light-dark(#1c2148,#fff);--pad:max(2.2vw,16px)}
@@ -228,6 +228,7 @@ fieldset,#form fieldset{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 1
 .ficha>dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.chk.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.chk.g2,.cad fieldset{grid-template-columns:1fr}.hr{grid-template-columns:minmax(0,1fr) auto}.hr .tr{grid-column:1/-1;grid-row:2}.bar button{padding-inline:12px}.q{width:44px;padding:0!important}}
 .ev2{margin:16px 0 20px}
+#aviso{width:min(480px,calc(100vw - 32px));height:fit-content;margin:auto;border-radius:14px}#aviso>div{display:block;min-height:0}#aviso h2{padding:0}#aviso p{min-height:4.6em;margin:10px 0 16px}#aviso .act{margin-inline:0;padding-inline:0}
 </style></head><body>
 <div id="app"><aside id="lado"><div class="marca"><svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="13" fill="var(--canoa)"/><path fill="#fff" d="M7 19c8 3 20 3 28 0-1 7-5 9-9 9H16c-4 0-8-2-9-9z"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="M9 34c3-2 5-2 8 0s5 2 8 0 5-2 8 0"/></svg><b>Gestão de Estágios</b><button id="recolhe" aria-controls="lado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.5 5v14"/></svg></button></div><nav id="nav" aria-label="Áreas"></nav><div id="pe"><button id="tema"></button></div></aside><div id="veu" hidden></div><nav id="barra" aria-label="Áreas principais"></nav><div id="corpo">
 <svg id="cena" hidden viewBox="0 0 1200 262" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
@@ -252,12 +253,13 @@ fieldset,#form fieldset{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 1
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="vendor/supabase-2.120.0.js"></script>
-<script src="politica.js?v=41"></script>
-<script src="cidades.js?v=41"></script>
-<script src="ficha.js?v=41"></script>
-<script src="manual.js?v=41"></script>
-<script src="cadastro.js?v=41"></script>
-<script src="conexao.js?v=41"></script>
-<script src="agenda.js?v=41"></script>
-<script src="relatorios.js?v=41"></script>
-<script src="app.js?v=41"></script></body></html>
+<script src="politica.js?v=42"></script>
+<script src="cidades.js?v=42"></script>
+<script src="ficha.js?v=42"></script>
+<script src="manual.js?v=42"></script>
+<script src="cadastro.js?v=42"></script>
+<script src="sessao.js?v=42"></script>
+<script src="conexao.js?v=42"></script>
+<script src="agenda.js?v=42"></script>
+<script src="relatorios.js?v=42"></script>
+<script src="app.js?v=42"></script></body></html>
