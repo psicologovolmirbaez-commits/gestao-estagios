@@ -7,7 +7,7 @@
 <title>Gestão de Estágios</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <meta name="referrer" content="no-referrer">
-<script src="inicio.js?v=43"></script>
+<script src="inicio.js?v=44"></script>
 <style>
 :root{color-scheme:light;--bg:light-dark(#fff,#151936);--ink:light-dark(#1c2148,#eef0ff);--mut:light-dark(#5b6085,#aab0d6);--line:light-dark(#d6d8e8,#3a4070);--hair:light-dark(#e6e7f0,#2c3260);--campo:light-dark(#a9adc9,#535a8c);--soft:light-dark(#f4f3fa,#1f2447);--hoje:light-dark(#f8f8fd,#1a1f42);--sel:light-dark(#e6e8f7,#2b3268);--selt:light-dark(#2b3a9e,#d3dbff);--btn:light-dark(#2b3a9e,#a9b8ff);--btni:light-dark(#fff,#131736);--cac:light-dark(#1a4fa8,#a6cbff);--cacb:light-dark(#dbe9ff,#213c72);--cacp:light-dark(#2f6fd6,#7fb0ff);--can:light-dark(#a8321f,#ffb9a8);--canb:light-dark(#ffe1d9,#5c2a2c);--canp:light-dark(#dc4a30,#ff9680);--bad:light-dark(#b3261e,#ff9d94);--ok:light-dark(#0f5c3a,#8fd8bd);--okb:light-dark(#e1f3ec,#1d4440);--av:light-dark(#6b4a00,#ffe08a);--avb:light-dark(#fff0c2,#4d4220);
 --ceu1:light-dark(#ffc9b5,#1a1f4d);--ceu2:light-dark(#ffe9d6,#3a3a7c);--sol:light-dark(#fff6e2,#f4efd2);--m1:light-dark(#c9b4dc,#2f3170);--m2:light-dark(#aaa2d6,#262a61);--mata:light-dark(#2f7d64,#1d4a4a);--mata2:light-dark(#1f5f4f,#143738);--rio:light-dark(#3f74d8,#23408f);--rio2:light-dark(#6b9bee,#345bb8);--esp:light-dark(#fff,#cfdcff);--rocha:light-dark(#5a5490,#1c1f4c);--canoa:light-dark(#e2492f,#e8654d);--tit:light-dark(#1c2148,#fff);--pad:max(2.2vw,16px)}
@@ -23,6 +23,8 @@ button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid #ff8b3d;outline-offset:2px}
 .pri{background:var(--btn);color:var(--btni);border-color:transparent}
 .link{border:0;background:none;padding:4px 0;min-height:32px;text-align:left;color:inherit;font-weight:600;border-radius:4px}.link:hover{text-decoration:underline;text-underline-offset:4px}
+.saida h2{margin-bottom:12px}.saida p{margin:0 0 18px}.saida h3{font-size:17px;margin:0 0 2px}.saida section{margin:0 0 20px}.saida section p{margin:0 0 8px;font-size:15px;color:var(--mut)}.saida section ul{list-style:none;margin:0;padding:0}.saida li{border-top:1px solid var(--hair);padding:9px 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 16px}.saida li label{display:inline-flex;gap:8px;align-items:center;min-height:32px;font-size:15px;white-space:nowrap}.saida [type=checkbox],.saida [type=radio]{width:20px;height:20px;min-height:0;margin:0;flex:none;accent-color:var(--btn)}
+.saida .hist{margin:0 0 18px;padding-left:20px}.saida .hist li{display:list-item;border:0;padding:3px 0}.sits{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}.sits label{flex:1 1 200px;display:flex;gap:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}.sits label:has(:checked){border-color:var(--btn)}.sits small{display:block;font-size:15px;font-weight:400;color:var(--mut)}.saida .guarda{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:15px}.saida .guarda:empty{display:none}.perigo{background:var(--bad);color:var(--bg);border-color:transparent}
 .bad{color:var(--bad)}.err{color:var(--bad);font-weight:600;margin:0 0 10px}
 .none{color:var(--mut);font-size:15px}.op{font-weight:400;color:var(--mut)}
 summary{cursor:pointer;min-height:32px;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
@@ -251,15 +253,17 @@ fieldset,#form fieldset{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 1
 <main><div class="in"><div id="ferr"></div><div id="v" aria-live="off"><p>Carregando os dados…</p></div></div></main>
 </div></div>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
+<dialog id="dlg2" aria-labelledby="dt2"></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="vendor/supabase-2.120.0.js"></script>
-<script src="politica.js?v=43"></script>
-<script src="cidades.js?v=43"></script>
-<script src="ficha.js?v=43"></script>
-<script src="manual.js?v=43"></script>
-<script src="cadastro.js?v=43"></script>
-<script src="sessao.js?v=43"></script>
-<script src="conexao.js?v=43"></script>
-<script src="agenda.js?v=43"></script>
-<script src="relatorios.js?v=43"></script>
-<script src="app.js?v=43"></script></body></html>
+<script src="politica.js?v=44"></script>
+<script src="cidades.js?v=44"></script>
+<script src="ficha.js?v=44"></script>
+<script src="manual.js?v=44"></script>
+<script src="cadastro.js?v=44"></script>
+<script src="sessao.js?v=44"></script>
+<script src="servicos.js?v=44"></script>
+<script src="conexao.js?v=44"></script>
+<script src="agenda.js?v=44"></script>
+<script src="relatorios.js?v=44"></script>
+<script src="app.js?v=44"></script></body></html>

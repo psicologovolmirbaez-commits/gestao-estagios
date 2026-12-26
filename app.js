@@ -15,9 +15,11 @@ const EXTERNA='Transferência externa';
 const clinica={k:'clinica',l:'Clínica',t:'sel',o:CL,req:1};
 const psi={k:'psicologo',l:'Psicólogo encarregado',t:'text',req:1,d:RESP,list:1};
 // f = campos do formulário; c = colunas da tabela; flt = campo do filtro
+// Situações de quem já saiu. Só se chega a elas por "Encerrar estágio".
+const FORA=['Concluído','Afastado'];
 const S={
 estagiarios:{n:'Estagiários',s:'estagiário',a:'Novo',nome:x=>x.nome,flt:'tipo',f:[
- ...CAMPOS_FICHA.flatMap(f=>f.k==='clinica'?[f,{k:'status',l:'Situação',t:'sel',o:['Ativo','Aguardando autorização','Concluído','Afastado'],d:'Ativo',req:1}]:[f]),
+ ...CAMPOS_FICHA.flatMap(f=>f.k==='clinica'?[f,{k:'status',l:'Situação',t:'sel',o:['Ativo','Aguardando autorização',...FORA],d:'Ativo',req:1}]:f.k==='fim'?[f,{k:'encerrado',l:'Término real',t:'date',soEd:1}]:[f]),
  {g:'Anotações'},{k:'obs',l:'Observações',t:'area',w:1}],
  c:['nome','clinica','tipo','dias',['Horas cumpridas',x=>fh(horas(x.id))+(x.meta?' de '+fh(+x.meta):''),x=>+x.meta?`<div class="tr"><i style="width:${Math.min(100,horas(x.id)/x.meta*100)}%"></i></div>`:''],'status']},
 faculdades:{n:'Faculdades',s:'faculdade',a:'Nova',nome:x=>x.nome,f:[{k:'nome',l:'Nome da instituição de ensino',t:'text',req:1,w:1,h:'O estagiário escolhe nesta lista ao fazer o cadastro.'},{k:'portal',l:'Link do portal',t:'url',w:1,h:'Endereço que começa com https://'},{k:'estudo',l:'Aceita estudo e relatórios como horas de estágio',t:'marca',d:true,w:1,h:'Sem a marcação, essas horas aparecem separadas e ficam fora do total do estagiário.'},
@@ -230,19 +232,56 @@ function pintaTela(){
  v.innerHTML=h;
 }
 const X=`<button type="button" class="x" data-fecha="1" aria-label="Fechar">${ico('M6 6l12 12M18 6L6 18')}</button>`;
-const E2=telasDeEstagio({X,FILTRA,CL,grande,nEv,evento,classe:classeEv,miolo:mioloEv,inicioDaSemana:()=>segunda(sem),iso,papel,$,esc,toast:t=>toast(t),tag,fh,fd,D:()=>D,clin:()=>clin,adm:()=>adm,pinta:()=>pinta(),fecha:()=>fecha(),limpaDlg:()=>{ed=ver=null},salva:(...a)=>salva(...a),apaga:(...a)=>apaga(...a)});
+const E2=telasDeEstagio({X,FILTRA,CL,grande,nEv,evento,classe:classeEv,miolo:mioloEv,inicioDaSemana:()=>segunda(sem),iso,papel,$,esc,toast:t=>toast(t),tag,fh,fd,D:()=>D,clin:()=>clin,adm:()=>adm,pinta:()=>pinta(),fecha:()=>fecha(),limpaDlg:()=>{ed=ver=null},autoriza:async e=>demo?noDemo('estagiarios',e.id,{...e,status:'Ativo'}):servico().autorizar(e.id),recusa:async id=>demo?noDemo('estagiarios',id):servico().recusar(id)});
 const tudo=()=>{topo();ferr();pinta()};
 function toast(t,fn){clearTimeout(tt);$('toast').innerHTML=`<span>${esc(t)}</span>${fn?'<button>Desfazer</button>':''}`;$('toast').hidden=false;if(fn)$('toast').querySelector('button').onclick=()=>{$('toast').hidden=true;fn()};tt=setTimeout(()=>$('toast').hidden=true,7000)}
 
-// Atendimentos e supervisões passam pelos serviços do banco, que conferem as regras. "versao" é a do cadastro quando a tela o abriu (nula quando é novo).
-const noDemo=(c,id,b)=>{D[c]=[...D[c].filter(y=>y.id!==id),{...b,id}];pinta()};
-async function salva(c,id,x,versao=null){const{id:_,...b}=x;if(demo)return noDemo(c,id,b);if(bloq()||(EVENTO_SERV.includes(c)&&!serv))throw 0;await(EVENTO_SERV.includes(c)?serv[c](id,b,versao):db.doc(c+'/'+id).set(b))}
-async function apaga(c,id){if(demo){D[c]=D[c].filter(y=>y.id!==id);pinta();return}if(bloq())throw 0;await db.doc(c+'/'+id).delete()}
-// Grava vários cadastros de uma coleção em um só pedido.
-async function salvaVarios(c,l){if(!l.length)return;if(demo){for(const x of l)await salva(c,x.id,x);return}if(bloq()||!seg)throw 0;await seg.restaurar(l.map(({id,...dados})=>({colecao:c,id,dados})))}
+// Toda gravação passa pelos serviços do banco, que conferem as regras. "versao" é a do cadastro quando a tela o abriu (nula quando é novo). No exemplo, nada sai da memória.
+const noDemo=(c,id,b)=>{D[c]=[...D[c].filter(y=>y.id!==id),...b?[{...b,id}]:[]];pinta()};
+const servico=()=>{if(bloq()||!serv)throw 0;return serv};
+async function salva(c,id,x,versao=null){const{id:_,...b}=x;return demo?noDemo(c,id,b):servico().salvar(c,id,b,versao)}
 // Excluir um paciente desmarca o que ele ainda tem pela frente. Realizados e faltas ficam, porque contam nas horas e no histórico.
 const aDesmarcar=id=>D.atendimentos.filter(a=>a.paciente===id&&situacao(a)==='Agendado').map(a=>({...a}));
-const EVENTO_SERV=['atendimentos','supervisoes'];
+// Saída do estagiário, em um modal próprio por cima do que estiver aberto. O banco diz o que muda e tem a palavra final; a tela mostra e pede a confirmação.
+let saida=null;
+const nomeEv=i=>esc(fd(i.data)+(i.hora?', '+i.hora:'')+(i.paciente?', '+i.paciente:''));
+const blocoSaida=(l,um,varios,sub,opcao)=>l.length?`<section><h3>${l.length===1?um:varios} (${l.length})</h3>${sub?`<p>${sub}</p>`:''}<ul>${l.map(i=>`<li><span>${nomeEv(i)}</span>${opcao?`<label><input type="checkbox" name="cancelar" value="${esc(i.id)}">Cancelar este</label>`:''}</li>`).join('')}</ul></section>`:'';
+const guarda=d=>{if(!/^20\d\d-\d\d-\d\d$/.test(d))return'';const x=new Date(d+'T00:00');x.setFullYear(x.getFullYear()+5);return'Pela política de uso, os dados ficam guardados por cinco anos, até '+fd(iso(x))+'.'};
+async function abreSaida(id,tipo,versao=serv?.versao('estagiarios',id),erro='',antes={}){
+ const x=D.estagiarios.find(e=>e.id===id);if(!x)return;const eu=saida={id,tipo,versao},enc=tipo==='encerrar',t=enc?'Encerrar estágio':'Excluir estagiário',fim=b=>`<div class="act"><button type="button" class="r" data-volta>Voltar</button>${b}</div>${X.replace('data-fecha="1"','data-volta')}`;
+ const mostra=h=>{$('dlg2').innerHTML=`<form id="fsaida" class="saida"><h2 id="dt2">${t}</h2>${h}</form>`;if(!$('dlg2').open)$('dlg2').showModal();$('dlg2').scrollTop=0};
+ if(!$('dlg2').open)mostra('<p role="status">Conferindo a agenda…</p>'+fim(''));
+ let r={historico:[],itens:[]};if(!demo)try{r=await servico().saida(id)}catch(e){if(saida===eu&&$('dlg2').open)mostra(`<p class="err" role="alert">${esc(e?.m||'Não foi possível conferir a agenda. Verifique a conexão e tente de novo.')}</p>`+fim(''));return}
+ if(saida!==eu||!$('dlg2').open)return;eu.marca=r.marca;
+ const nome=`<b>${esc(x.nome)}</b>`;
+ if(!enc&&r.historico.length)return mostra(`<p>${nome} já tem histórico, por isso o cadastro não pode ser excluído:</p><ul class="hist">${r.historico.map(h=>`<li>${esc(h)}</li>`).join('')}</ul><p>${x.status==='Ativo'?'Se o estágio terminou, encerre-o. O nome e o histórico continuam guardados.':'O estágio já foi encerrado. O nome e o histórico continuam guardados.'}</p>`+fim(x.status==='Ativo'?`<button type="button" class="pri" data-encerra="${esc(id)}">Encerrar estágio</button>`:''));
+ const de=(c,e)=>r.itens.filter(i=>i.colecao===c&&i.efeito===e),hoje=iso(new Date),sit=antes.sit||(x.fim&&x.fim>hoje?'Afastado':'Concluído'),data=antes.data||hoje;
+ mostra((enc?`<p>${nome} deixa de ter acesso ao sistema. O nome e o histórico continuam guardados.</p><fieldset><div class="f w" role="radiogroup" aria-label="Situação">Situação<div class="sits">${[['Concluído','Terminou o estágio'],['Afastado','Saiu antes do previsto']].map(([v,s])=>`<label><input type="radio" name="sit" value="${v}" ${v===sit?'checked':''}><span><b>${v}</b><small>${s}</small></span></label>`).join('')}</div></div><label class="f">Data de término<input type="date" name="data" required max="${hoje}" ${x.inicio?`min="${esc(x.inicio)}"`:''} value="${esc(data)}">${x.fim?`<em>Previsto no cadastro: ${fd(x.fim)}</em>`:''}</label></fieldset>`
+  :`<p>O cadastro de ${nome} será apagado. ${r.itens.length?'Veja o que muda na agenda:':'Nada muda na agenda.'}</p>`)
+  +blocoSaida(de('atendimentos','fica'),'Continua só com o psicólogo','Continuam só com o psicólogo','Em conjunto com o estagiário. Marque os que preferir cancelar.',true)
+  +blocoSaida(de('atendimentos','cancela'),'Será cancelado','Serão cancelados','Sem a participação do psicólogo.')
+  +blocoSaida(de('supervisoes','cancela'),'Supervisão cancelada','Supervisões canceladas')+blocoSaida(de('reunioes','sai'),'Reunião em que o nome sai','Reuniões em que o nome sai')
+  +(enc?`<p class="guarda" id="guarda">${guarda(data)}</p>`:'')+`<p class="err" id="ferro2" role="alert" ${erro?'':'hidden'}>${esc(erro)}</p>`+fim(`<button class="${enc?'pri':'perigo'}">${enc?'Encerrar estágio':'Excluir'}</button>`));
+ if(erro)$('ferro2').scrollIntoView({block:'nearest'});
+}
+$('dlg2').addEventListener('input',e=>{if(e.target.name==='data')$('guarda').textContent=guarda(e.target.value)});
+$('dlg2').addEventListener('close',()=>{saida=null});
+$('dlg2').addEventListener('submit',async e=>{
+ e.preventDefault();const b=e.submitter,s=saida,f=new FormData(e.target),x=s&&D.estagiarios.find(y=>y.id===s.id);if(!x||!b)return;
+ const vai={p_marca:s.marca,p_cancelar:f.getAll('cancelar')},n=k=>k?` ${k===1?'1 atendimento cancelado':k+' atendimentos cancelados'}.`:'';b.disabled=true;
+ try{
+  if(s.tipo==='encerrar'){const r=demo?noDemo('estagiarios',x.id,{...x,status:f.get('sit'),encerrado:f.get('data')}):await servico().encerrar(s.id,s.versao,f.get('sit'),f.get('data'),vai);fecha();toast('Estágio encerrado.'+n(r?.cancelados))}
+  else{const[canc,desfaz]=await exclui('estagiarios',s.id,x,s.versao,vai);fecha();toast('Excluído.'+n(canc),()=>desfeita(desfaz))}
+ }catch(er){if(saida===s)abreSaida(s.id,s.tipo,s.versao,er?.m||FALHA,{sit:f.get('sit'),data:f.get('data')})}
+});
+// Desfaz uma exclusão e avisa o que não coube mais na agenda.
+async function desfeita(desfaz){try{const k=(await desfaz())?.sem_horario;if(k)toast(`Exclusão desfeita. ${k===1?'1 compromisso não voltou, porque o horário foi ocupado':k+' compromissos não voltaram, porque os horários foram ocupados'}.`)}catch(e){toast(e?.m||FALHA)}}
+// Devolve quantos atendimentos foram cancelados e a função que desfaz a exclusão.
+async function exclui(c,id,base,versao,saida){
+ if(!demo){const r=await servico().excluir(c,id,versao,saida);return[r.cancelados,()=>servico().desfazer(c,id)]}
+ const desm=c==='pacientes'?aDesmarcar(id):[],volta=l=>l.forEach(a=>noDemo('atendimentos',a.id,a));volta(desm.map(a=>({...a,situacao:'Cancelado'})));noDemo(c,id);
+ return[desm.length,async()=>{noDemo(c,id,base);volta(desm)}];
+}
 const FALHA='Não foi possível salvar. Verifique a conexão e tente de novo.';
 
 // formulário
@@ -263,7 +302,9 @@ function troca(c){if(c===ed.c)return;abre(c,null,{clinica:$('c_clinica').value,d
 function abre(c,id,vals){
  const s=S[c],x=id?vals||D[c].find(y=>y.id===id):{...Object.fromEntries(s.f.filter(f=>f.k).map(f=>[f.k,f.k==='clinica'?clin:typeof f.d==='function'?f.d():f.d])),...vals};if(!x)return;
  ed={c,id:id||null,versao:id?serv?.versao(c,id):null,base:id?D[c].find(y=>y.id===id)||{}:Object.fromEntries(s.f.filter(f=>f.soEd).map(f=>[f.k,f.d]))};ver=null;
- const gs=[];for(const f of s.f){if(f.soEd&&!id)continue;if(f.g||!gs.length)gs.push([f.g||'',[]]);if(f.k)gs.at(-1)[1].push(f)}
+ const saiu=c==='estagiarios'&&FORA.includes(ed.base.status),gs=[];for(let f of s.f){if(f.soEd&&!id||f.k==='encerrado'&&!saiu)continue;
+  if(c==='estagiarios'&&f.k==='status')f={...f,o:saiu?['Ativo',...FORA]:id&&ed.base.status!=='Ativo'?['Aguardando autorização','Ativo']:['Ativo'],h:saiu?'<span id="volta" role="status"></span>':id?'Para mudar, feche e use “Encerrar estágio”.':''};
+  if(f.g||!gs.length)gs.push([f.g||'',[]]);if(f.k)gs.at(-1)[1].push(f)}
  const ps=[...new Set([RESP,...D.pacientes.map(p=>p.psicologo),...D.atendimentos.map(p=>p.psicologo)].filter(Boolean))];
  $('dlg').innerHTML=`<form id="form" autocomplete="off"><h2 id="dt" style="margin-bottom:18px">${id?'Editar':s.a} ${s.s}</h2>${!id&&view==='semana'&&EVENTO[c]?`<div class="seg ev2" role="group" aria-label="Tipo de evento">${Object.entries(EVENTO).map(([k,n])=>`<button type="button" data-troca="${k}" aria-pressed="${k===c}">${n}</button>`).join('')}</div>`:''}<datalist id="psis">${ps.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>${gs.map(([g,fs])=>`<fieldset>${g?`<legend>${g}</legend>`:''}${fs.map(f=>campo(f,x[f.k],x.clinica)).join('')}</fieldset>`).join('')}<p class="err" id="ferro" role="alert" hidden></p><div class="act">${id?'<button type="button" class="bad" id="exc">Excluir</button>':''}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">Salvar</button></div>${X}</form>`;
  veParticipa();veSituacao();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
@@ -285,7 +326,7 @@ function ficha(c,id){
  if(c==='atendimentos')m=`<label class="f">Situação<select data-sit="${esc(id)}">${opcoesSit(x).map(o=>`<option ${o===situacao(x)?'selected':''}>${o}</option>`).join('')}</select><em>Passa a Realizado sozinho quando o horário termina.</em></label><p id="ferro" role="status" hidden></p>`;
  if(c==='supervisoes'&&x.situacao==='Pedida')m=`<form id="fresp" data-id="${esc(id)}"><label class="f">Recado para o estagiário <span class="op">(opcional)</span><textarea name="resposta" maxlength="500">${esc(x.resposta)}</textarea></label><p class="err" id="ferro" role="alert" hidden></p><div class="bar"><button class="pri" value="Confirmada">Confirmar</button><button class="bad" value="Recusada">Recusar</button></div></form>`;
  if(c==='pacientes')m=(x.transferencias?.length?`<h3>Transferências entre as clínicas</h3><ul class="ver">${x.transferencias.map(t=>`<li>${fd(t.data)}, de ${esc(t.de)} para ${esc(t.para)}</li>`).join('')}</ul>`:'')+(marcados(x).length?lst('Ainda marcados na outra clínica','atendimentos',marcados(x)):'')+lst('Atendimentos','atendimentos',ordem('atendimentos',D.atendimentos.filter(p=>p.paciente===id)));
- $('dlg').innerHTML=`<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2><dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)&&!(c==='atendimentos'&&f.k==='situacao')).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c==='pacientes'&&x.status==='Em tratamento'?`<button data-transf="${esc(id)}">Transferir de clínica</button>`:''}<button class="${m.includes('id="fresp"')?'':'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${X}</div>`;
+ $('dlg').innerHTML=`<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2><dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)&&!(c==='atendimentos'&&f.k==='situacao')).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c==='pacientes'&&x.status==='Em tratamento'?`<button data-transf="${esc(id)}">Transferir de clínica</button>`:''}${c==='estagiarios'&&x.status==='Ativo'?`<button data-encerra="${esc(id)}">Encerrar estágio</button>`:''}<button class="${m.includes('id="fresp"')?'':'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${X}</div>`;
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
 // Ninguém fica em dois atendimentos ao mesmo tempo, em nenhuma das clínicas. Na mesma clínica, começar no minuto em que outro termina vale. Entre clínicas, precisa sobrar TROCA minutos. Cancelado não ocupa horário.
@@ -338,8 +379,8 @@ function formTransf(id){
 }
 async function transfere(id){
  const x=D.pacientes.find(p=>p.id===id),para=$('t_para').value,data=$('t_data').value,b=$('ok');if(!x||x.clinica===para)return;b.disabled=true;b.textContent='Transferindo…';
- try{const novo={...x,clinica:para,transferencias:[...(x.transferencias||[]),{de:x.clinica,para,data}]};await salva('pacientes',id,novo);if(!demo){const i=D.pacientes.findIndex(p=>p.id===id);if(i>=0)D.pacientes[i]=novo}ficha('pacientes',id);toast('Paciente transferido para '+para+'.')}
- catch(_){$('ferro').textContent=FALHA;$('ferro').hidden=false;b.disabled=false;b.textContent='Transferir'}
+ try{const novo={...x,clinica:para,transferencias:[...(x.transferencias||[]),{de:x.clinica,para,data}]};if(demo)noDemo('pacientes',id,novo);else await servico().transferir(id,para,data);ficha('pacientes',id);toast('Paciente transferido para '+para+'.')}
+ catch(e){$('ferro').textContent=e?.m||FALHA;$('ferro').hidden=false;b.disabled=false;b.textContent='Transferir'}
 }
 // Resposta ao pedido de supervisão. Confirmar confere os conflitos, porque a agenda pode ter mudado depois do pedido.
 async function respondeSup(f,b){
@@ -347,9 +388,9 @@ async function respondeSup(f,b){
  const novo={...x,situacao:b.value,resposta:f.resposta.value.trim()},cf=conflito(x.id,novo,'supervisoes'),bs=[...f.querySelectorAll('button')];
  const diz=m=>{$('ferro').textContent=m;$('ferro').hidden=false};if(cf)return diz(cf.m);
  bs.forEach(y=>y.disabled=true);
- try{if(demo)noDemo('supervisoes',x.id,novo);else if(serv)await serv.responder(x.id,novo.situacao,novo.resposta);else throw 0;fecha();toast(b.value==='Confirmada'?'Supervisão confirmada.':'Pedido recusado.')}catch(e){diz(e?.m||FALHA);bs.forEach(y=>y.disabled=false)}
+ try{if(demo)noDemo('supervisoes',x.id,novo);else await servico().responder(x.id,novo.situacao,novo.resposta);fecha();toast(b.value==='Confirmada'?'Supervisão confirmada.':'Pedido recusado.')}catch(e){diz(e?.m||FALHA);bs.forEach(y=>y.disabled=false)}
 }
-const fecha=()=>{ed=ver=null;$('dlg').close()};
+const fecha=()=>{ed=ver=null;$('dlg2').close();$('dlg').close()};
 $('dlg').addEventListener('close',()=>{ed=ver=null});
 $('dlg').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='ftransf')return transfere(e.target.dataset.id);if(e.target.id==='fresp')return respondeSup(e.target,e.submitter);if(!ed)return;const b=$('ok'),{c,id,base,versao}=ed;b.disabled=true;b.textContent='Salvando…';
  let sobe=null;try{const novo={...base,...le()},a=$('c_arquivo')?.files[0],velho=base.arquivo?.id,tempo=ed.c==='estagiarios'?confereTempo(novo)||emailRepetido(id,novo):confereInicio(c,id,novo);if(tempo)throw tempo;if(a){if(!/^(application\/pdf|video\/(mp4|webm))$/.test(a.type))throw{m:'Escolha um arquivo em PDF, MP4 ou WebM.'};if(a.size>32*1048576)throw{m:'O arquivo passa de 32 MB. Use um link para ele.'};b.textContent='Enviando arquivo…';try{sobe=await ass.upload(a)}catch(_){throw{m:'Não foi possível enviar o arquivo. Tente de novo ou use um link.'}}novo.arquivo={id:sobe.id,nome:a.name,tipo:a.type}}else if($('c_tira')?.checked)delete novo.arquivo;
@@ -357,6 +398,7 @@ $('dlg').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==
  catch(x){if(sobe)ass.delete(sobe.id).catch(()=>{});if($('ferro')){$('ferro').textContent=x?.m||FALHA;$('ferro').hidden=false;b.disabled=false;b.textContent='Salvar'}}});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='c_clinica'){const v=le();for(const f of S[ed.c].f)if(f.t==='ref'||f.t==='multi'){const h=$('c_'+f.k),n=document.createElement('div');const keep=[].concat(v[f.k]||[]).filter(i=>{const x=D[f.r].find(x=>x.id===i);return x&&(!x.clinica||x.clinica===v.clinica)});n.innerHTML=campo(f,f.t==='ref'?keep[0]||'':keep,v.clinica);(f.t==='ref'?h.closest('label'):h).replaceWith(n.firstElementChild)}}
  if(e.target.id==='c_paciente'&&ed.c==='atendimentos'){const p=D.pacientes.find(x=>x.id===e.target.value);if(p){if(!$('c_clinica').value){$('c_clinica').value=p.clinica;$('c_clinica').dispatchEvent(new Event('change',{bubbles:true}))}$('c_psicologo').value=p.psicologo||RESP}}
+ if(e.target.id==='c_status'&&$('volta')){const v=e.target.value==='Ativo';$('volta').textContent=v?'O término real é apagado. Os compromissos cancelados não voltam sozinhos: marque de novo.':'';$('c_encerrado').closest('.f').hidden=v}
  if(ed){veParticipa();if(e.target.id!=='c_situacao')veSituacao()}});
 // Clicar em qualquer ponto da linha de uma tabela aciona o botão dela. Links e botões da linha seguem com a própria ação.
 document.addEventListener('click',async e=>{let b=e.target.closest('button,a,summary,label,select,tr.abre,[data-novodia]');if(b?.matches('tr.abre'))b=getSelection().toString()?null:b.querySelector('.link');if(!b||b.matches('a,summary,label,select'))return;const d=b.dataset;if(await E2.clique(b))return;
@@ -373,6 +415,8 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
  else if(d.ver)ficha(d.ver,d.id);
  else if(d.edit)abre(d.edit,d.id);
  else if(d.transf)formTransf(d.transf);
+ else if(d.encerra)abreSaida(d.encerra,'encerrar',ed?.id===d.encerra?ed.versao:saida?.versao);
+ else if('volta' in d)$('dlg2').close();
  else if(d.fecha)fecha();
  else if(d.sem){if(diaV){diaV='';history.replaceState(null,'','#'+view)}sem=d.sem==='0'?0:sem+ +d.sem;pinta()}
  else if(d.demo){demo=true;D=exemplo();tudo()}
@@ -383,12 +427,12 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
  else if(b.id==='restaura')restauraCopia(b);
  else if(d.recupera)recupera(+d.recupera,b);
  else if(b.id==='sair'){demo=false;D=real;rota()}
- else if(d.sug){b.disabled=true;try{for(const[titulo,autor,abordagem]of SUG)await salva('estudos','i'+crypto.randomUUID(),{titulo,autor,abordagem,assunto:sugA(abordagem),formato:'Livro',para:'Todos',prazo:'',link:'',obs:''});toast('Sugestões adicionadas.')}catch(_){toast(FALHA)}}
+ else if(d.sug){b.disabled=true;try{for(const[titulo,autor,abordagem]of SUG)await salva('estudos','i'+crypto.randomUUID(),{titulo,autor,abordagem,assunto:sugA(abordagem),formato:'Livro',para:'Todos',prazo:'',link:'',obs:''});toast('Sugestões adicionadas.')}catch(e){toast(e?.m||FALHA)}}
  else if(b.id==='exc'){
-  const{c,id,base}=ed,desm=c==='pacientes'?aDesmarcar(id):[],n=desm.length;
+  const{c,id,base,versao}=ed,n=c==='pacientes'?aDesmarcar(id).length:0;if(c==='estagiarios')return abreSaida(id,'excluir',versao);
   if(!d.ok){d.ok=1;b.textContent='Confirmar exclusão';if(n){$('ferro').textContent=n===1?'O atendimento que ainda não aconteceu será cancelado.':`Os ${n} atendimentos que ainda não aconteceram serão cancelados.`;$('ferro').hidden=false}return}
-  try{await salvaVarios('atendimentos',desm.map(a=>({...a,situacao:'Cancelado'})));try{await apaga(c,id)}catch(x){await salvaVarios('atendimentos',desm).catch(()=>{});throw x}fecha();const q=!demo&&base.arquivo?.id;if(q)ass?.delete(q).catch(()=>{});
-   toast(n?`Excluído. ${n===1?'1 atendimento cancelado':n+' atendimentos cancelados'}.`:'Excluído.',q?null:async()=>{try{await salva(c,id,base);await salvaVarios('atendimentos',desm)}catch(e){toast(e?.m||FALHA)}})}catch(_){toast(FALHA)}}
+  try{const[canc,desfaz]=await exclui(c,id,base,versao);fecha();const q=!demo&&base.arquivo?.id;if(q)ass?.delete(q).catch(()=>{});
+   toast(canc?`Excluído. ${canc===1?'1 atendimento cancelado':canc+' atendimentos cancelados'}.`:'Excluído.',q?null:()=>desfeita(desfaz))}catch(e){toast(e?.m||FALHA)}}
  else if(b.id==='csv'){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'},fs=S[view].f.filter(f=>f.k);const t='\ufeff'+[fs.map(f=>q(f.l)),...linhas().map(x=>fs.map(f=>q(val(view,f.k,x))))].map(r=>r.join(';')).join('\r\n');try{await dl.save({filename:view+'.csv',data:t})}catch(_){}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value;pinta()}});
@@ -398,7 +442,7 @@ async function mudaSit(t){
  const x=D.atendimentos.find(a=>a.id===t.dataset.sit);if(!x)return;const novo={...x,situacao:t.value};
  const diz=(m,erro)=>{const p=$('ferro');if(!p)return;p.textContent=m;p.className=erro?'err':'';p.hidden=false};
  const cf=x.situacao==='Cancelado'&&conflito(x.id,novo);if(cf){t.value=x.situacao;return diz(cf.m,1)}
- t.disabled=true;try{if(demo)noDemo('atendimentos',x.id,novo);else if(serv)await serv.situacao(x.id,novo.situacao);else throw 0;diz('Situação atualizada.')}catch(e){t.value=x.situacao;diz(e?.m||FALHA,1)}
+ t.disabled=true;try{if(demo)noDemo('atendimentos',x.id,novo);else await servico().situacao(x.id,novo.situacao);diz('Situação atualizada.')}catch(e){t.value=x.situacao;diz(e?.m||FALHA,1)}
  t.disabled=false;
 }
 // "#semana/2026-12-25" abre um dia da agenda; assim o botão voltar do navegador retorna à semana.
@@ -430,9 +474,7 @@ function historico(){
 }
 async function recupera(id,b){
  const h=hist.find(x=>x.id===id);if(!h)return;b.disabled=true;
- const{arquivo,...x}=h.antes;
- const cf=['atendimentos','supervisoes'].includes(h.colecao)&&conflito(h.registro,x,h.colecao);if(cf){b.disabled=false;return toast(cf.m)}
- try{await salva(h.colecao,h.registro,x,serv?.versao(h.colecao,h.registro));toast(arquivo?'Cadastro recuperado, sem o arquivo anexado.':'Cadastro recuperado.');leHist()}catch(e){b.disabled=false;toast(e?.m||FALHA)}
+ try{const r=await servico().recuperar(id);toast(r.sem_arquivo?'Cadastro recuperado, sem o arquivo anexado.':'Cadastro recuperado.');leHist()}catch(e){b.disabled=false;toast(e?.m||FALHA)}
 }
 async function baixaCopia(b){
  if(!seg||!dl)return toast('Os dados ainda não abriram. Tente de novo em instantes.');b.disabled=true;
@@ -452,7 +494,7 @@ async function leCopia(t){
 }
 async function restauraCopia(b){
  if(!copia?.length)return;b.disabled=true;b.textContent='Restaurando…';
- try{await seg.restaurar(copia);copia=null;fecha();toast('Cópia restaurada.');leHist()}catch(e){b.disabled=false;b.textContent='Tentar de novo';toast(e?.m||'A restauração não terminou. Parte dos cadastros pode ter voltado; tente de novo.')}
+ try{const{choques:n}=await servico().restaurar(copia);copia=null;fecha();toast('Cópia restaurada.'+(n?` Confira a agenda: ${n===1?'1 evento está':n+' eventos estão'} em choque de horário.`:''));leHist()}catch(e){b.disabled=false;b.textContent='Tentar de novo';toast(e?.m||'Não foi possível confirmar a restauração. Confira os cadastros e tente de novo.')}
 }
 
 function exemplo(){
@@ -475,7 +517,7 @@ function inicia(st){
  const nao='Não foi possível falar com o banco de dados. Verifique a internet e abra o site de novo.';
  conexao.use('downloads').then(d=>{dl=d;if(d&&$('csv'))$('csv').hidden=false}).catch(()=>{});
  conexao.use('seguranca').then(s=>{seg=s;if(view==='historico')leHist()}).catch(()=>{});
- conexao.use('agenda').then(s=>{serv=s}).catch(()=>{});
+ conexao.use('servicos').then(s=>{serv=s}).catch(()=>{});
  conexao.use('assets').then(a=>{ass=a}).catch(()=>{});
  const t=setTimeout(()=>{if(pronto.size<alvo().length){erro='Os dados estão demorando para responder. Verifique a internet; a página continua tentando.';pinta()}},12000);
  Promise.all([conexao.use('db'),conexao.use('user').then(async u=>{if(u&&await u.canEdit()===false){adm=false;rota()}}).catch(()=>{})]).then(([x])=>{db=x;if(!x){clearTimeout(t);erro=nao;pinta();return}

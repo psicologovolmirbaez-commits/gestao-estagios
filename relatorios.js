@@ -290,8 +290,8 @@ window.telasDeEstagio = h => {
     else if ('entrada' in d) { if (confirma(d.entrada ? 'Confirmar: ligar' : 'Confirmar: desligar')) tenta(() => sis.entrada(!!d.entrada), d.entrada ? 'Entrada ligada.' : 'Entrada desligada.', 'convites'); }
     else if (d.refaz) { const c = conv.find(x => x.id === d.refaz); if (confirma('Confirmar: o link anterior deixa de valer')) tenta(async () => mostraLink(await (c.email ? sis.convidar({ id: c.id }) : sis.refazer(c.id)), !!c.email), '', 'convites'); }
     else if (d.cancela) { if (confirma('Confirmar cancelamento')) tenta(() => sis.cancelar(d.cancela), 'Convite cancelado.', 'convites'); }
-    else if (d.autoriza) { const e = h.D().estagiarios.find(x => x.id === d.autoriza); tenta(() => h.salva('estagiarios', e.id, { ...e, status: 'Ativo' }), 'Estagiário autorizado.'); }
-    else if (d.recusa) { if (confirma('Confirmar recusa e excluir a ficha')) tenta(() => h.apaga('estagiarios', d.recusa), 'Cadastro recusado.'); }
+    else if (d.autoriza) { const e = h.D().estagiarios.find(x => x.id === d.autoriza); tenta(() => h.autoriza(e), 'Estagiário autorizado.'); }
+    else if (d.recusa) { if (confirma('Confirmar recusa e excluir a ficha')) tenta(() => h.recusa(d.recusa), 'Cadastro recusado.'); }
     else if (d.copia) { $('clink').select(); try { await navigator.clipboard.writeText($('clink').value); toast('Link copiado.'); } catch (_) { toast('Selecione o link e copie com Ctrl+C.'); } }
     else return false;
     return true;

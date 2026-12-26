@@ -1,5 +1,9 @@
 -- Imita o que o Supabase já traz (papéis, login e armazenamento), para rodar os SQL do projeto em um Postgres 16 vazio.
-create role anon; create role authenticated; create role service_role; create role supabase_auth_admin; create role authenticator;
+do $$ declare r text; begin
+  foreach r in array array['anon','authenticated','service_role','supabase_auth_admin','authenticator'] loop
+    if not exists (select 1 from pg_roles where rolname = r) then execute 'create role ' || r; end if;
+  end loop;
+end $$;
 create schema auth; create schema storage;
 grant usage on schema auth, public to anon, authenticated;
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;

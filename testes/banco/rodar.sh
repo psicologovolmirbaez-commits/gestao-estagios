@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
-# Testes do banco, com dados inventados. Cria do zero um banco local chamado "teste_estagios" e apaga no fim.
+# Testes do banco, com dados inventados. Cria do zero bancos locais que começam com "teste_estagios" e apaga no fim.
 # Uso: testes/banco/rodar.sh   (Postgres 16; a conexão vem das variáveis PGHOST, PGUSER e PGPASSWORD)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 B=teste_estagios
 sql() { psql -X -q -v ON_ERROR_STOP=1 "$@"; }
 limpar() {
-  sql -d postgres -c "drop database if exists $B" 2>/dev/null
-  for r in anon authenticated service_role supabase_auth_admin authenticator; do sql -d postgres -c "drop role if exists $r" 2>/dev/null; done
+  for b in "$B" "${B}_agenda" "${B}_cadastros"; do sql -d postgres -c "drop database if exists $b" 2>/dev/null; done
+  for r in anon authenticated service_role supabase_auth_admin authenticator; do sql -d postgres -c "drop role if exists $r" 2>/dev/null || true; done
 }
 limpar; trap limpar EXIT
 sql -d postgres -c "create database $B"
 for f in testes/banco/base.sql supabase/estrutura.sql supabase/[0-9][0-9]_*.sql; do sql -d "$B" -f "$f" >/dev/null || { echo "Falhou ao aplicar $f"; exit 1; }; done
-sql -d "$B" -f testes/banco/agenda.sql
-B="$B" bash testes/banco/simultaneo.sh
+# Cada arquivo de teste roda em uma cópia nova do banco.
+for t in agenda cadastros; do
+  echo "=== $t"
+  sql -d postgres -c "create database ${B}_$t template $B"
+  sql -d "${B}_$t" -f "testes/banco/$t.sql"
+done
+B="${B}_agenda" bash testes/banco/simultaneo.sh
