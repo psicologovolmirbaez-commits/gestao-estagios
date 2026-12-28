@@ -7,7 +7,7 @@
 <title>Gestão de Estágios</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <meta name="referrer" content="no-referrer">
-<script src="inicio.js?v=53"></script>
+<script src="inicio.js?v=54"></script>
 <style>
 :root{color-scheme:light;--bg:light-dark(#fff,#151936);--ink:light-dark(#1c2148,#eef0ff);--mut:light-dark(#5b6085,#aab0d6);--line:light-dark(#d6d8e8,#3a4070);--hair:light-dark(#e6e7f0,#2c3260);--campo:light-dark(#a9adc9,#535a8c);--soft:light-dark(#f4f3fa,#1f2447);--hoje:light-dark(#f8f8fd,#1a1f42);--sel:light-dark(#e6e8f7,#2b3268);--selt:light-dark(#2b3a9e,#d3dbff);--btn:light-dark(#2b3a9e,#a9b8ff);--btni:light-dark(#fff,#131736);--cac:light-dark(#1a4fa8,#a6cbff);--cacb:light-dark(#dbe9ff,#213c72);--cacp:light-dark(#2f6fd6,#7fb0ff);--can:light-dark(#a8321f,#ffb9a8);--canb:light-dark(#ffe1d9,#5c2a2c);--canp:light-dark(#dc4a30,#ff9680);--bad:light-dark(#b3261e,#ff9d94);--ok:light-dark(#0f5c3a,#8fd8bd);--okb:light-dark(#e1f3ec,#1d4440);--av:light-dark(#6b4a00,#ffe08a);--avb:light-dark(#fff0c2,#4d4220);
 --ceu1:light-dark(#ffc9b5,#1a1f4d);--ceu2:light-dark(#ffe9d6,#3a3a7c);--sol:light-dark(#fff6e2,#f4efd2);--m1:light-dark(#c9b4dc,#2f3170);--m2:light-dark(#aaa2d6,#262a61);--mata:light-dark(#2f7d64,#1d4a4a);--mata2:light-dark(#1f5f4f,#143738);--rio:light-dark(#3f74d8,#23408f);--rio2:light-dark(#6b9bee,#345bb8);--esp:light-dark(#fff,#cfdcff);--rocha:light-dark(#5a5490,#1c1f4c);--canoa:light-dark(#e2492f,#e8654d);--tit:light-dark(#1c2148,#fff);--pad:max(2.2vw,16px)}
@@ -98,7 +98,8 @@ td .tr{display:inline-block;width:110px;height:6px;margin-right:12px;vertical-al
 .day>b i{font-style:normal;font-size:20px;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;flex:none}.day.hoje>b i{background:var(--btn);color:var(--btni)}
 .day.livre{cursor:pointer}.day.livre:hover{background:var(--soft)}
 .day .mais{position:absolute;top:10px;right:6px;width:36px;min-height:36px;padding:0;border:0;background:none;color:var(--mut);font-size:23px;font-weight:400;line-height:1}.day .mais:hover{background:var(--sel);color:var(--selt)}
-.day small{font-size:14px;color:var(--mut);margin-top:auto;padding:6px 4px 0}.day .none{padding:0 4px}.day .qt{font-size:14px;color:var(--mut);padding:0 4px;margin-top:-4px}
+.est{font-size:14px;line-height:1.45;color:var(--mut);cursor:default}.est>div{display:flex;gap:7px}.est .pt{margin-top:6px;width:8px;height:8px}.est button{border:0;background:none;padding:0;min-height:0;font-weight:500;color:inherit;border-radius:4px;text-align:left}.est button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}.day .est{flex:none;margin-top:auto;padding:6px 4px 0;max-height:40%;overflow-y:auto;scrollbar-width:thin}
+.dia .est{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14.5px}.day .none{padding:0 4px}.day .qt{font-size:14px;color:var(--mut);padding:0 4px;margin-top:-4px}
 .evs{display:flex;flex-direction:column;gap:6px}
 .ev{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;min-height:0;text-align:left;border:1px solid transparent;border-radius:8px;padding:7px 9px 8px;font-weight:400;font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}
 .ev b,.eq{grid-column:1/-1}.ev b{font-weight:600}.eh,.es{font-weight:600;font-size:14px}.es{display:flex;align-items:center}.ok{display:flex}.ok svg{width:16px;height:16px;stroke-width:2.2}
@@ -108,10 +109,11 @@ button.ev:hover:not(:disabled){border-color:currentColor}
 .ev.off,.ev.off :is(.eh,.es){color:var(--mut)!important}.ev.off b{text-decoration:line-through;font-weight:500}
 .lin{display:grid;gap:4px}.ev.li{display:block;min-height:30px;padding:4px 8px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .maisn{min-height:36px;padding:4px 8px;font-size:14px}.day details{font-size:14px;color:var(--mut);cursor:default}.day summary{padding:6px 4px}
-.dia{display:grid;gap:8px}.dia>p{margin:0;color:var(--mut)}.dia>small{color:var(--mut);font-size:14.5px}
+.dia{display:grid;gap:8px}.dia>p{margin:0;color:var(--mut)}
 .dlin{display:grid;grid-template-columns:52px repeat(var(--n),minmax(0,1fr));gap:9px;border-top:1px solid var(--hair);padding-top:8px}.dlin.cab{border:0;padding:6px 0;position:sticky;top:0;background:var(--bg);z-index:1}
 .dlin time{font-weight:600;font-size:15px;padding-top:8px;overflow-wrap:anywhere}.dlin>div,.canc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:7px;align-content:start}
 .vago{display:block;width:100%;text-align:left;border:1px dashed var(--line);border-radius:8px;background:none;min-height:34px;padding:4px 12px;color:var(--mut);font-size:14px;font-weight:500}.vago span{float:right;color:var(--ink);font-weight:600}.dia details{margin-top:6px}.dia summary{padding:8px 0}
+@media(max-width:900px){.dia .est{gap:0 12px;align-items:baseline;margin-bottom:8px}.est button{min-height:25px;min-width:24px}.est .pt{margin-top:8px}}
 .fx{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));margin:0 -8px 14px;padding-bottom:10px;border-bottom:1px solid var(--hair)}
 .fx button{display:grid;justify-items:center;gap:2px;border:0;background:none;padding:2px 0;font-size:14px;font-weight:500;color:var(--mut)}.fx b{font-size:19px;font-weight:600;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;color:var(--ink)}.fx .hoje{color:var(--selt);font-weight:600}.fx .hoje b{color:var(--selt);box-shadow:inset 0 0 0 1.5px var(--selt)}.fx [aria-pressed=true] b{background:var(--btn);color:var(--btni);box-shadow:none}
 .pts{display:flex;gap:3px;height:7px}.pts span{display:flex}.pts .pt{width:6px;height:6px}
@@ -278,17 +280,17 @@ fieldset,#form fieldset{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 1
 <dialog id="dlg2" aria-labelledby="dt2"></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="vendor/supabase-2.120.0.js"></script>
-<script src="politica.js?v=53"></script>
-<script src="cidades.js?v=53"></script>
-<script src="ficha.js?v=53"></script>
-<script src="manual.js?v=53"></script>
-<script src="cadastro.js?v=53"></script>
-<script src="rascunho.js?v=53"></script>
-<script src="sessao.js?v=53"></script>
-<script src="servicos.js?v=53"></script>
-<script src="conexao.js?v=53"></script>
-<script src="listas.js?v=53"></script>
-<script src="historico.js?v=53"></script>
-<script src="agenda.js?v=53"></script>
-<script src="relatorios.js?v=53"></script>
-<script src="app.js?v=53"></script></body></html>
+<script src="politica.js?v=54"></script>
+<script src="cidades.js?v=54"></script>
+<script src="ficha.js?v=54"></script>
+<script src="manual.js?v=54"></script>
+<script src="cadastro.js?v=54"></script>
+<script src="rascunho.js?v=54"></script>
+<script src="sessao.js?v=54"></script>
+<script src="servicos.js?v=54"></script>
+<script src="conexao.js?v=54"></script>
+<script src="listas.js?v=54"></script>
+<script src="historico.js?v=54"></script>
+<script src="agenda.js?v=54"></script>
+<script src="relatorios.js?v=54"></script>
+<script src="app.js?v=54"></script></body></html>

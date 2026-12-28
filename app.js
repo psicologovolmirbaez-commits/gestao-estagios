@@ -167,7 +167,7 @@ function grade(ini,evs,rodape=()=>'',novo=false){
  const hj=iso(new Date),ds=diasDe(ini).filter(([,d],i)=>i<6||evs.some(e=>e.data===d)||d===diaV);
  if(!grande.matches){const s=diaSel();return `<div class="fx" role="group" aria-label="Dia" style="--n:${ds.length}">${ds.map(([n,d])=>{const l=evs.filter(e=>e.data===d&&!fora(e));return `<button data-abredia="${d}" data-troco="1" aria-pressed="${d===s}" aria-label="${n}, ${fd(d).slice(0,5)}${d===hj?', hoje':''}, ${nEv(l)||'nada marcado'}" class="${d===hj?'hoje':''}"><span>${n.slice(0,3)}</span><b>${+d.slice(8)}</b><span class="pts">${CL.filter(c=>l.some(e=>e.clinica===c)).map(c=>`<span class="${c}"><i class="pt"></i></span>`).join('')}</span></button>`}).join('')}</div>${visaoDia(s,evs,rodape,novo,true)}`}
  if(diaV)return visaoDia(diaV,evs,rodape,novo);
- return `<div class="week ${ds.length>6?'sete':''}">${ds.map(([n,d])=>`<div class="day ${d===hj?'hoje':''} ${novo?'livre':''}" ${novo?`data-novodia="${d}"`:''}><b><button data-abredia="${d}" title="Ver o dia"><i>${+d.slice(8)}</i> ${n}</button></b>${novo?`<button class="mais" data-novodia="${d}" aria-label="Novo evento, ${n}, ${fd(d).slice(0,5)}" title="Novo evento">+</button>`:''}${(q=>q>CABE?`<span class="qt">${q} no dia</span>`:'')(evs.filter(e=>e.data===d&&!fora(e)).length)}<div class="evs" data-rola="${d}">${colunaDia(d,evs)}</div>${rodape(n)}</div>`).join('')}</div>`;
+ return `<div class="week ${ds.length>6?'sete':''}">${ds.map(([n,d])=>`<div class="day ${d===hj?'hoje':''} ${novo?'livre':''}" ${novo?`data-novodia="${d}"`:''}><b><button data-abredia="${d}" title="Ver o dia"><i>${+d.slice(8)}</i> ${n}</button></b>${novo?`<button class="mais" data-novodia="${d}" aria-label="Novo evento, ${n}, ${fd(d).slice(0,5)}" title="Novo evento">+</button>`:''}${(q=>q>CABE?`<span class="qt">${q} no dia</span>`:'')(evs.filter(e=>e.data===d&&!fora(e)).length)}<div class="evs" data-rola="${d}">${colunaDia(d,evs)}</div>${rodape(n,d)}</div>`).join('')}</div>`;
 }
 // Um dia inteiro em sequência, com uma coluna por clínica ou, com "lista" (celular), tudo em uma só. Mostra todos os eventos e os intervalos livres.
 function visaoDia(d,evs,rodape,novo,lista){
@@ -181,7 +181,7 @@ function visaoDia(d,evs,rodape,novo,lista){
   // Reunião não tem duração: depois dela, não dá para dizer quando o horário fica livre.
   if(t)fim=g.some(e=>!e.duracao)?null:Math.max(fim??0,...g.map(e=>m+ +e.duracao));
  }
- return `<section class="dia ${lista?'lista':v.length>LINHAS?'cheio':''}" data-rola="dia" data-dia="${d}" style="--n:${cs.length||1}">${l.length?`<p>${lista?(d===iso(new Date)?'Hoje':n)+': ':''}${(t=>lista?t.toLowerCase():t)(nEv(v)||'Nada marcado')}${canc.length?`, além de ${canc.length} ${canc.length===1?'cancelado':'cancelados'}`:''}</p>`:''}${rodape(n)}${v.length?`${lista?'':`<div class="dlin cab"><span></span>${cs.map(c=>`<b>${tag(c)}</b>`).join('')}</div>`}${h}`:'<p class="none">Nada marcado neste dia.</p>'}${canc.length?`<details><summary>${canc.length===1?'1 cancelado':canc.length+' cancelados'}</summary><div class="canc">${canc.map(card).join('')}</div></details>`:''}</section>`;
+ return `<section class="dia ${lista?'lista':v.length>LINHAS?'cheio':''}" data-rola="dia" data-dia="${d}" style="--n:${cs.length||1}">${l.length?`<p>${lista?(d===iso(new Date)?'Hoje':n)+': ':''}${(t=>lista?t.toLowerCase():t)(nEv(v)||'Nada marcado')}${canc.length?`, além de ${canc.length} ${canc.length===1?'cancelado':'cancelados'}`:''}</p>`:''}${rodape(n,d)}${v.length?`${lista?'':`<div class="dlin cab"><span></span>${cs.map(c=>`<b>${tag(c)}</b>`).join('')}</div>`}${h}`:'<p class="none">Nada marcado neste dia.</p>'}${canc.length?`<details><summary>${canc.length===1?'1 cancelado':canc.length+' cancelados'}</summary><div class="canc">${canc.map(card).join('')}</div></details>`:''}</section>`;
 }
 const seta=(at,l,d)=>`<button class="q" ${at} aria-label="${l}" title="${l}">${ico(d)}</button>`,ANT='M15 5l-7 7 7 7',PROX='M9 5l7 7-7 7';
 const barraSemana=(ini,resumo='')=>{
@@ -196,10 +196,21 @@ function listaPedidos(){
  const l=pedidos().sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
  return l.length?`<h2>Esperando sua resposta</h2><div class="lis">${l.map(s=>`<article><div><h3>${esc(nm('estagiarios',s.estagiario))}</h3>${tag(s.clinica)}</div><p>${dt(s.data).toLocaleDateString('pt-BR',{weekday:'long'}).replace(/^./,c=>c.toUpperCase())}, ${fd(s.data)}, às ${esc(s.hora)} · ${esc(s.forma)}</p>${s.obs?`<p>${esc(s.obs)}</p>`:''}${passaFim(s)?`<p class="guarda av">${passaFim(s)}</p>`:''}<div class="bar"><button class="pri" data-ver="supervisoes" data-id="${esc(s.id)}">Responder</button></div></article>`).join('')}</div><h2>Lista de supervisões</h2>`:'';
 }
+// Primeiro nome. Com outro estagiário ativo de mesmo primeiro nome, em qualquer clínica, entra o sobrenome e, se ainda assim repetir, o nome inteiro.
+function nomeCurto(e){
+ const l=D.estagiarios.filter(o=>o.status==='Ativo'&&o.pessoa!==e.pessoa),p=x=>x.nome.trim().split(/\s+/),um=x=>p(x)[0],dois=x=>[...new Set([um(x),p(x).at(-1)])].join(' '),igual=f=>l.some(o=>f(o)===f(e));
+ return !igual(um)?um(e):!igual(dois)?dois(e):e.nome;
+}
+// Quem tem estágio no dia, pelos dias e pelo período da ficha. É previsão: não diz quem atende nem confirma presença.
+function previstos(l){
+ if(!l.length)return'';
+ const nomes=c=>l.filter(e=>e.clinica===c).map((e,i,t)=>`<button data-ver="estagiarios" data-id="${esc(e.id)}" title="Abrir a ficha de ${esc(e.nome)}">${esc(nomeCurto(e))}${i<t.length-1?',':''}</button>`).join(' ');
+ return `<div class="est" role="group" aria-label="Estagiários previstos"><span title="Previstos pelos dias e pelo período do estágio. Não confirma presença.">Estagiários${clin?':':''}</span> ${clin?`<span>${nomes(clin)}</span>`:CL.filter(c=>l.some(e=>e.clinica===c)).map(c=>`<div class="${c}" title="${c}"><i class="pt"></i><span><span class="vh">${c}: </span>${nomes(c)}</span></div>`).join('')}</div>`;
+}
 function semana(){
  const ini=segunda(sem),ds=diasDe(ini).map(d=>d[1]),ats=da('atendimentos').filter(a=>ds.includes(a.data)),at=da('estagiarios').filter(e=>e.status==='Ativo');
  const evs=[...ats.map(a=>({...a,abre:'atendimentos',titulo:nm('pacientes',a.paciente),curto:a.estagiario?nm('estagiarios',a.estagiario).split(' ')[0]:'',quem:a.estagiario?nm('estagiarios',a.estagiario):a.psicologo,papel:a.estagiario?nmPapel(a.estagiario):''})),...da('reunioes').map(r=>({...r,abre:'reunioes',titulo:'Reunião '+r.tipo.toLowerCase(),quem:r.clinica})),...da('supervisoes').filter(valeSup).map(s=>({...s,situacao:'',sup:s.situacao,abre:'supervisoes',titulo:'Supervisão',curto:nm('estagiarios',s.estagiario).split(' ')[0],quem:nm('estagiarios',s.estagiario)+(s.forma==='On-line'?', on-line':'')}))];
- const rodape=n=>{const pl=at.filter(e=>(e.dias||[]).includes(n)).map(e=>e.nome.split(' ')[0]);return pl.length?`<small>Atendem: ${esc(pl.join(', '))}</small>`:''};
+ const rodape=(n,d)=>previstos(at.filter(e=>(e.dias||[]).includes(n)&&(!e.inicio||d>=e.inicio)&&(!e.fim||d<=e.fim)));
  const n=ats.length,f=ats.filter(a=>a.situacao==='Realizado').length;
  return barraSemana(ini,`${n} ${n===1?'atendimento':'atendimentos'}, ${f} ${f===1?'realizado':'realizados'}`)+avisoSup()+(COLS.every(c=>!D[c].length)?inicio():grade(ini,evs,rodape,true));
 }
@@ -526,7 +537,7 @@ $('dlg').addEventListener('change',e=>{if(e.target.id==='c_clinica'){const v=le(
  if(e.target.id==='c_paciente'&&ed.c==='atendimentos'){const p=D.pacientes.find(x=>x.id===e.target.value);if(p){if(!$('c_clinica').value){$('c_clinica').value=p.clinica;$('c_clinica').dispatchEvent(new Event('change',{bubbles:true}))}$('c_psicologo').value=p.psicologo||RESP}}
  if(ed){veParticipa();veTermino();if(e.target.id!=='c_situacao')veSituacao()}});
 // Clicar em qualquer ponto da linha de uma tabela aciona o botão dela. Links e botões da linha seguem com a própria ação.
-document.addEventListener('click',async e=>{let b=e.target.closest('button,a,summary,label,select,tr.abre,[data-novodia]');if(b?.matches('tr.abre'))b=getSelection().toString()?null:b.querySelector('.link');if(!b||b.matches('a,summary,label,select'))return;const d=b.dataset;if(await E2.clique(b))return;
+document.addEventListener('click',async e=>{let b=e.target.closest('button,a,summary,label,select,tr.abre,.est,[data-novodia]');if(b?.matches('tr.abre'))b=getSelection().toString()?null:b.querySelector('.link');if(!b||b.matches('a,summary,label,select,.est'))return;const d=b.dataset;if(await E2.clique(b))return;
  if(b.dataset.tema){const r=document.documentElement;if(b.dataset.tema==='escuro')r.dataset.tema='escuro';else delete r.dataset.tema;try{localStorage.tema=r.dataset.tema||''}catch(_){}pintaTema();$('tema').querySelector('[aria-pressed=true]').focus()}
  else if(b.id==='recolhe'){const r=document.documentElement,de=$('lado').offsetWidth;if(r.dataset.menu)delete r.dataset.menu;else r.dataset.menu='min';moveMenu(de);try{localStorage.menu=r.dataset.menu||''}catch(_){}pintaRecolhe()}
  else if(b.id==='abremenu')menuCel(true);
