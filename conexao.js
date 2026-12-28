@@ -108,6 +108,7 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     horasExcluir: id => rpc('horas_excluir', { p_id: id }),
     meusDados: () => rpc('meus_dados', {}),
     meusDadosSalvar: p_dados => rpc('meus_dados_salvar', { p_dados }),
+    meuTempoSalvar: p_dados => rpc('meu_tempo_salvar', { p_dados }),
     entradaLigada: () => rpc('entrada_ligada', {}),
     entrada: p_ligada => rpc('entrada_mudar', { p_ligada }),
   };

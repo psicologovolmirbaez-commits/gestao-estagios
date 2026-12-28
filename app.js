@@ -21,11 +21,13 @@ const S={
 estagiarios:{n:'Estagiários',s:'estagiário',a:'Novo',nome:x=>x.nome,flt:'tipo',f:[
  ...CAMPOS_FICHA.flatMap(f=>f.k==='clinica'?[f,{k:'status',l:'Situação',t:'sel',o:['Ativo','Aguardando autorização','Aguardando o aluno',...FORA],d:'Ativo',req:1}]:f.k==='fim'?[f,{k:'encerrado',l:'Término real',t:'date',soEd:1}]:[f]),
  {g:'Anotações'},{k:'obs',l:'Observações',t:'area',w:1}],
+ // Só o banco grava estes. Aparecem no histórico, não no formulário.
+ so:[{k:'conferido',l:'Datas e horas conferidas em',t:'date'},{k:'mudou',l:'Datas e horas informadas em',t:'date'},{k:'novoInicio',l:'Início, a conferir',t:'date'},{k:'novoFim',l:'Término previsto, a conferir',t:'date'},{k:'novoMeta',l:'Carga horária total, a conferir',t:'number'},{k:'novoSemanal',l:'Carga horária semanal, a conferir',t:'number'},{k:'novoDias',l:'Dias do estágio, a conferir',t:'dias'}],
  c:['nome','clinica','tipo','dias',['Horas cumpridas',x=>fh(horas(x.id))+(x.meta?' de '+fh(+x.meta):''),x=>+x.meta?`<div class="tr"><i style="width:${Math.min(100,horas(x.id)/x.meta*100)}%"></i></div>`:''],'status']},
 faculdades:{n:'Faculdades',s:'faculdade',a:'Nova',nome:x=>x.nome,f:[{k:'nome',l:'Nome da instituição de ensino',t:'text',req:1,w:1,h:'O estagiário escolhe nesta lista ao fazer o cadastro.'},{k:'portal',l:'Link do portal',t:'url',w:1,h:'Endereço que começa com https://'},{k:'estudo',l:'Aceita estudo e relatórios como horas de estágio',t:'marca',d:true,w:1,h:'Sem a marcação, essas horas aparecem separadas e ficam fora do total do estagiário.'},
  {g:'Coordenação do curso'},{k:'coord',l:'Nome do coordenador',t:'text',w:1,h:'Só o administrador vê estes contatos. Prefira os institucionais.'},{k:'coordEmail',l:'E-mail',t:'email'},{k:'coordTel',l:'Telefone',t:'tel'},{k:'coordObs',l:'Outros contatos ou recados',t:'area',w:1}],
  c:['nome','portal','coord',['Estagiários',x=>D.estagiarios.filter(e=>e.faculdade===x.id).length]]},
-horas:{n:'Horas',s:'registro de horas',a:'Novo',nome:x=>nm('estagiarios',x.estagiario)+', '+fd(x.data),flt:'atividade',f:[{k:'estagiario',l:'Estagiário',t:'ref',r:'estagiarios',req:1},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'horas',l:'Quantidade de horas',t:'number',req:1,step:'0.25'},{k:'atividade',l:'Atividade',t:'sel',o:ATIVIDADES,req:1},{k:'obs',l:'Observações',t:'area',w:1}],
+horas:{n:'Horas',s:'registro de horas',a:'Novo',nome:x=>nm('estagiarios',x.estagiario)+', '+fd(x.data),flt:'atividade',f:[{k:'estagiario',l:'Estagiário',t:'ref',r:'estagiarios',req:1},{k:'data',l:'Data',t:'date',req:1,d:()=>iso(new Date)},{k:'horas',l:'Quantidade de horas',t:'number',req:1,step:'0.25'},{k:'atividade',l:'Atividade',t:'sel',o:ATIVIDADES,req:1},{k:'obs',l:'Observações',t:'area',w:1}],so:[{k:'conferido',l:'Conferido em',t:'date'}],
  c:['data','estagiario','atividade','horas','obs']},
 pacientes:{n:'Pacientes',s:'paciente',a:'Novo',nome:x=>x.nome,flt:'status',f:[{k:'nome',l:'Nome do paciente',t:'text',req:1,w:1},clinica,psi,{k:'inicio',l:'Início do tratamento',t:'date',req:1},{k:'status',l:'Situação',t:'sel',o:['Em tratamento','Alta','Desistência',EXTERNA],d:'Em tratamento',req:1,soEd:1},{k:'obs',l:'Observações',t:'area',w:1,h:'Use para recados de organização. A evolução clínica fica no prontuário.'}],
  c:['nome','clinica','psicologo','inicio','status']},
@@ -61,7 +63,7 @@ const contaEstudo=i=>D.faculdades.find(f=>f.id===D.estagiarios.find(e=>e.id===i)
 const horas=i=>D.horas.filter(h=>h.estagiario===i&&(h.atividade!==ESTUDO||contaEstudo(i))).reduce((s,h)=>s+(+h.horas||0),0)+D.atendimentos.filter(a=>a.estagiario===i&&a.situacao==='Realizado').reduce((s,a)=>s+(+a.duracao||0)/60,0);
 const clinDe=(c,x)=>c==='horas'?D.estagiarios.find(e=>e.id===x.estagiario)?.clinica:x.clinica;
 const da=c=>D[c].filter(x=>!clin||['estudos','faculdades'].includes(c)||clinDe(c,x)===clin);
-const val=(c,k,x)=>{const f=S[c].f.find(f=>f.k===k),v=x[k];if(!f)return'';if(f.t==='ref')return f.papel?v?nmPapel(v):'Só o psicólogo':nm(f.r,v);if(f.t==='marca')return c==='atendimentos'&&!x.estagiario?'':v??f.d?'Sim':'Não';if(f.t==='date')return fd(v);if(f.t==='dias')return(v||[]).map(d=>f.o?d:d.slice(0,3)).join(', ');if(f.t==='multi')return(v||[]).map(i=>nm(f.r,i)).join(', ');if(f.t==='file')return v?.nome||'';if(k==='horas')return fh(+v||0);if(k==='duracao')return v?fh(v/60):'';if(['meta','semanal'].includes(k))return v?fh(+v):'';return v??''};
+const val=(c,k,x)=>{const f=[...S[c].f,...S[c].so||[]].find(f=>f.k===k),v=x[k];if(!f)return'';if(f.t==='ref')return f.papel?v?nmPapel(v):'Só o psicólogo':nm(f.r,v);if(f.t==='marca')return c==='atendimentos'&&!x.estagiario?'':v??f.d?'Sim':'Não';if(f.t==='date')return fd(v);if(f.t==='dias')return(v||[]).map(d=>f.o?d:d.slice(0,3)).join(', ');if(f.t==='multi')return(v||[]).map(i=>nm(f.r,i)).join(', ');if(f.t==='file')return v?.nome||'';if(k==='horas')return fh(+v||0);if(k==='duracao')return v?fh(v/60):'';if(['meta','semanal','novoMeta','novoSemanal'].includes(k))return v?fh(+v):'';return v??''};
 const cel=(c,col,x)=>Array.isArray(col)?col[1](x):val(c,col,x);
 const cab=(c,col)=>Array.isArray(col)?col[0]:({nome:'Nome',titulo:'Título',psicologo:'Psicólogo',estagiario:'Estagiário',tipo:'Tipo',para:'Estágio',dias:'Dias',portal:'Portal',coord:'Coordenador',horas:'Horas'})[col]||S[c].f.find(f=>f.k===col).l;
 // Clínica aparece com um ponto da cor dela; situação, como etiqueta.
@@ -233,7 +235,7 @@ function pintaTela(){
  if(EXT[view]){v.innerHTML=demo?'<p>Esta área só funciona com os dados reais. Saia do exemplo para usar.</p>':E2.telas[view]();return}
  const r=linhas(),s=S[view];let h='';
  if(view==='estudos'&&!D.estudos.length)h=`<section class="vazio"><h2>Monte a biblioteca do estágio</h2><p>Adicione livros e temas, ou comece com ${SUG.length} obras conhecidas de TCC, sistêmica, entrevista motivacional e prevenção de recaída. Você pode editar ou excluir cada uma.</p><div><button class="pri" data-sug="1">Adicionar as ${SUG.length} sugestões</button></div></section>`;
- else h+=(view==='supervisoes'?listaPedidos():'')+(r.length?tabela(view,r):`<p>${da(view).length?'Nenhum resultado para esta busca.':view==='estagiarios'?'Nenhum estagiário ainda. A ficha aparece aqui quando ele conclui o cadastro pelo convite.':'Nada cadastrado aqui ainda. Use o botão “'+s.a+' '+s.s+'”.'}</p>`);
+ else h+=(view==='supervisoes'?listaPedidos():view==='estagiarios'?avisoTempos():'')+(r.length?tabela(view,r):`<p>${da(view).length?'Nenhum resultado para esta busca.':view==='estagiarios'?'Nenhum estagiário ainda. A ficha aparece aqui quando ele conclui o cadastro pelo convite.':'Nada cadastrado aqui ainda. Use o botão “'+s.a+' '+s.s+'”.'}</p>`);
  v.innerHTML=h;
 }
 const X=`<button type="button" class="x" data-fecha="1" aria-label="Fechar">${ico('M6 6l12 12M18 6L6 18')}</button>`;
@@ -252,6 +254,7 @@ let saida=null;
 const nomeEv=i=>esc(fd(i.data)+(i.hora?', '+i.hora:'')+(i.paciente?', '+i.paciente:''));
 const blocoSaida=(l,um,varios,sub,opcao)=>l.length?`<section><h3>${l.length===1?um:varios} (${l.length})</h3>${sub?`<p>${sub}</p>`:''}<ul>${l.map(i=>`<li><span>${nomeEv(i)}</span>${opcao?`<label><input type="checkbox" name="cancelar" value="${esc(i.id)}">Cancelar este</label>`:''}</li>`).join('')}</ul></section>`:'';
 const guarda=d=>{if(!/^20\d\d-\d\d-\d\d$/.test(d))return'';const x=new Date(d+'T00:00');x.setFullYear(x.getFullYear()+5);return'Pela política de uso, os dados ficam guardados por cinco anos, até '+fd(iso(x))+'.'};
+const semConferir=x=>{const n=D.horas.filter(h=>h.estagiario===x.id&&!h.conferido).length,l=[porConferir(x)&&'datas e horas da ficha',n&&(n===1?'1 registro de horas':n+' registros de horas')].filter(Boolean);return l.length?`<p class="guarda av"><b>Ainda sem conferência:</b> ${l.join(' e ')}. Se puder, volte e confira antes de encerrar.</p>`:''};
 async function abreSaida(id,tipo,versao=serv?.versao('estagiarios',id),erro='',antes={}){
  const x=D.estagiarios.find(e=>e.id===id);if(!x)return;const eu=saida={id,tipo,versao},enc=tipo==='encerrar',t=enc?'Encerrar estágio':'Excluir estagiário',fim=b=>`<div class="act"><button type="button" class="r" data-volta>Voltar</button>${b}</div>${X.replace('data-fecha="1"','data-volta')}`;
  const mostra=h=>{$('dlg2').innerHTML=`<form id="fsaida" class="saida"><h2 id="dt2">${t}</h2>${h}</form>`;if(!$('dlg2').open)$('dlg2').showModal();$('dlg2').scrollTop=0};
@@ -261,7 +264,7 @@ async function abreSaida(id,tipo,versao=serv?.versao('estagiarios',id),erro='',a
  const nome=`<b>${esc(x.nome)}</b>`;
  if(!enc&&r.historico.length)return mostra(`<p>${nome} já tem histórico, por isso o cadastro não pode ser excluído:</p><ul class="hist">${r.historico.map(h=>`<li>${esc(h)}</li>`).join('')}</ul><p>${x.status==='Ativo'?'Se o estágio terminou, encerre-o. O nome e o histórico continuam guardados.':'O estágio já foi encerrado. O nome e o histórico continuam guardados.'}</p>`+fim(x.status==='Ativo'?`<button type="button" class="pri" data-encerra="${esc(id)}">Encerrar estágio</button>`:''));
  const de=(c,e)=>r.itens.filter(i=>i.colecao===c&&i.efeito===e),hoje=iso(new Date),sit=antes.sit||(x.fim&&x.fim>hoje?'Afastado':'Concluído'),data=antes.data||hoje;
- mostra((enc?`<p>${nome} deixa de ter acesso ao sistema. O nome e o histórico continuam guardados.</p><fieldset><div class="f w" role="radiogroup" aria-label="Situação">Situação<div class="sits">${[['Concluído','Terminou o estágio'],['Afastado','Saiu antes do previsto']].map(([v,s])=>`<label><input type="radio" name="sit" value="${v}" ${v===sit?'checked':''}><span><b>${v}</b><small>${s}</small></span></label>`).join('')}</div></div><label class="f">Data de término<input type="date" name="data" required max="${hoje}" ${x.inicio?`min="${esc(x.inicio)}"`:''} value="${esc(data)}">${x.fim?`<em>Previsto no cadastro: ${fd(x.fim)}</em>`:''}</label></fieldset>`
+ mostra((enc?`<p>${nome} deixa de ter acesso ao sistema. O nome e o histórico continuam guardados.</p><fieldset><div class="f w" role="radiogroup" aria-label="Situação">Situação<div class="sits">${[['Concluído','Terminou o estágio'],['Afastado','Saiu antes do previsto']].map(([v,s])=>`<label><input type="radio" name="sit" value="${v}" ${v===sit?'checked':''}><span><b>${v}</b><small>${s}</small></span></label>`).join('')}</div></div><label class="f">Data de término<input type="date" name="data" required max="${hoje}" ${x.inicio?`min="${esc(x.inicio)}"`:''} value="${esc(data)}">${x.fim?`<em>Previsto no cadastro: ${fd(x.fim)}</em>`:''}</label></fieldset>${semConferir(x)}`
   :`<p>O cadastro de ${nome} será apagado. ${r.itens.length?'Veja o que muda na agenda:':'Nada muda na agenda.'}</p>`)
   +blocoSaida(de('atendimentos','fica'),'Continua só com o psicólogo','Continuam só com o psicólogo','Em conjunto com o estagiário. Marque os que preferir cancelar.',true)
   +blocoSaida(de('atendimentos','cancela'),'Será cancelado','Serão cancelados','Sem a participação do psicólogo.')
@@ -318,11 +321,57 @@ const veParticipa=()=>{const p=$('c_participa');if(p)p.closest('.f').hidden=!$('
 // Oferece "Agendado" ou "Realizado" conforme o horário digitado, além das exceções.
 const veSituacao=()=>{const s=$('c_situacao');if(!s||ed.c!=='atendimentos')return;const l=opcoesSit({data:$('c_data').value,hora:$('c_hora').value,duracao:$('c_duracao').value}),v=EXCECAO.includes(s.value)?s.value:l[0];s.innerHTML=l.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')};
 function le(){const o={};for(const f of S[ed.c].f){if(!f.k)continue;if(f.t==='file')continue;const e=$('c_'+f.k);if(!e)continue;o[f.k]=f.t==='dias'||f.t==='multi'?[...e.querySelectorAll(':checked')].map(i=>i.value):f.t==='marca'?e.checked:f.t==='number'?(e.value===''?'':+e.value):e.value.trim()}return o}
+// Datas e horas do estágio: o aluno informa e o psicólogo confere. Os campos "novo..." são a mudança que espera; até lá, vale o que já estava conferido.
+const TEMPO=['inicio','fim','meta','semanal','dias'],novoDe=k=>'novo'+k[0].toUpperCase()+k.slice(1);
+const porConferir=x=>x.status==='Ativo'&&(!x.conferido||!!x.novoInicio);
+const informado=x=>Object.fromEntries(TEMPO.map(k=>[k,(x.novoInicio?x[novoDe(k)]:x[k])??'']));
+function avisoTempos(){
+ const l=ordem('estagiarios',da('estagiarios').filter(porConferir));if(!l.length)return'';
+ const b=(x,t,c)=>`<button ${c} data-ver="estagiarios" data-id="${esc(x.id)}">${t}</button>`;
+ return l.length===1?`<div class="cfg"><b>${esc(l[0].nome)} ${l[0].novoInicio?'mudou':'informou'} datas e horas do estágio</b>${b(l[0],'Conferir','')}</div>`:`<div class="cfg"><div><b>Datas e horas para conferir em ${l.length} fichas</b><p>${l.map(x=>b(x,esc(x.nome),'class="link"')).join(' ')}</p></div></div>`;
+}
+function fichaTempo(x){
+ if(x.status!=='Ativo')return'';const id=esc(x.id);
+ if(!porConferir(x))return'';
+ const n=informado(x),muda=!!x.novoInicio,v=(k,o)=>esc(val('estagiarios',k,o)||'Não informado'),cheio=n.inicio&&n.fim&&n.meta&&n.semanal,av=avisoTempo(n);
+ return `<section class="cf"><h3>Datas e horas para conferir</h3><p class="none">${muda?`O aluno mudou em ${fd(x.mudou)}. A última conferência foi em ${fd(x.conferido)}.`:x.mudou?`O aluno informou em ${fd(x.mudou)}.`:'Ainda não foram conferidas.'}</p><table class="cmp">${muda?'<thead><tr><th></th><th>Conferido</th><th>Informado agora</th></tr></thead>':''}<tbody>${TEMPO.map(k=>{const r=S.estagiarios.f.find(f=>f.k===k).l,igual=v(k,x)===v(k,n);return `<tr><td>${r}</td>${muda?`<td>${v(k,x)}</td>`:''}<td>${muda&&igual?'Sem mudança':`<b>${v(k,n)}</b>`}</td></tr>`}).join('')}</tbody></table>${av?`<p class="guarda av"><b>Confira a carga horária.</b> ${esc(av)}</p>`:''}<p class="err" id="ftmsg" role="alert" hidden></p><div class="bar">${cheio?`<button class="pri" data-confere="${id}">Marcar como conferido</button>`:''}<button data-corrige="${id}">${cheio?'Corrigir':'Preencher'}</button></div></section>`;
+}
+// "Corrigir" abre só estes campos, com o que o aluno informou. Salvar já deixa conferido.
+function formCorrige(id){
+ const x=D.estagiarios.find(e=>e.id===id);if(!x)return;const n=informado(x),f=k=>campo({...S.estagiarios.f.find(f=>f.k===k),req:k!=='dias',h:''},n[k]).replaceAll('c_'+k,'t_'+k);
+ $('dlg2').innerHTML=`<form id="fcorrige" class="saida" data-id="${esc(id)}" data-versao="${esc(ver?.versao||'')}"><h2 id="dt2">Corrigir datas e horas</h2><p>Ao salvar, a ficha de <b>${esc(x.nome)}</b> fica conferida com estes números.</p><fieldset>${TEMPO.map(f).join('')}</fieldset><p class="err" id="ferro2" role="alert" hidden></p><div class="act"><button type="button" class="r" data-volta>Voltar</button><button class="pri">Salvar e conferir</button></div>${X.replace('data-fecha="1"','data-volta')}</form>`;
+ $('dlg2').showModal();$('dlg2').scrollTop=0;
+}
+async function confere(id,dados,versao){
+ const x=D.estagiarios.find(e=>e.id===id);
+ if(demo)noDemo('estagiarios',id,{...x,...dados||informado(x),conferido:iso(new Date),novoInicio:'',novoFim:'',novoMeta:'',novoSemanal:'',novoDias:[]});else await servico().conferir(id,dados,versao);
+ $('dlg2').close();ficha('estagiarios',id);toast('Datas e horas conferidas.');
+}
+$('dlg2').addEventListener('submit',async e=>{
+ if(e.target.id!=='fcorrige')return;e.preventDefault();const g=k=>$('t_'+k),b=e.submitter,diz=m=>{$('ferro2').textContent=m;$('ferro2').hidden=false;$('ferro2').scrollIntoView({block:'nearest'})};
+ const o={inicio:g('inicio').value,fim:g('fim').value,meta:+g('meta').value,semanal:+g('semanal').value,dias:[...g('dias').querySelectorAll(':checked')].map(i=>i.value)},t=confereTempo(o);
+ if(t)return diz(t.m);b.disabled=true;try{await confere(e.target.dataset.id,o,e.target.dataset.versao)}catch(er){if($('ferro2')){diz(er?.m||FALHA);b.disabled=false}}
+});
+// Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
+const versoesH=l=>Object.fromEntries(l.map(h=>[h.id,serv?.versao('horas',h.id)]));
+let hvers={};
+async function confereHoras(id,ids,sim){
+ const p=Object.fromEntries(ids.map(i=>[i,hvers[i]]));
+ if(demo)ids.forEach(i=>noDemo('horas',i,{...D.horas.find(h=>h.id===i),conferido:sim?iso(new Date):''}));else await servico().conferirHoras(id,p,sim);
+ const y=$('dlg').scrollTop;ficha('estagiarios',id);$('dlg').scrollTop=y;toast(sim?(ids.length===1?'1 registro conferido.':ids.length+' registros conferidos.'):'Registro liberado para o aluno corrigir.');
+}
 // Horas do estagiário para conferência: total, soma por atividade e cada registro feito por ele.
+function registrosDe(id,r){
+ hvers=versoesH(r);const soma=l=>fh(l.reduce((s,h)=>s+(+h.horas||0),0)),sim=r.filter(h=>h.conferido),nao=r.filter(h=>!h.conferido),n=l=>l.length===1?'1 registro':l.length+' registros';
+ const li=h=>`<li><div class="lib"><span>${fd(h.data)}, <b>${fh(+h.horas)}</b>, ${esc(h.atividade)}</span>${h.conferido?`<small>Conferido em ${fd(h.conferido)}</small><button class="link" data-libera="${esc(h.id)}" data-est="${esc(id)}">Liberar para correção</button>`:''}</div>${h.obs?`<p>${esc(h.obs)}</p>`:''}</li>`,ul=l=>`<ul class="ver">${l.map(li).join('')}</ul>`;
+ return `<p>${!sim.length?'Nenhum registro do estagiário foi conferido ainda.':nao.length?`Dos registros do estagiário, ${soma(sim)} já conferidas e ${soma(nao)} para conferir.`:'Todos os registros do estagiário foram conferidos.'}</p>`
+  +(nao.length?`<section class="cf"><h4>Para conferir</h4>${nao.length>10?`<details><summary>${n(nao)}</summary>${ul(nao)}</details>`:ul(nao)}<p class="none">Depois da conferência, o aluno não altera nem exclui estes registros.</p><p class="err" id="fhmsg" role="alert" hidden></p><div class="bar"><button class="pri" data-confereh="${esc(id)}">Conferir ${n(nao)}</button></div></section>`:'')
+  +(sim.length?`<details><summary>${sim.length===1?'1 registro conferido':sim.length+' registros conferidos'}</summary>${ul(sim)}</details>`:'');
+}
 function fichaHoras(id,x){
  const r=ordem('horas',D.horas.filter(h=>h.estagiario===id)),t=horas(id),m=+x.meta||0,conta=contaEstudo(id),fora=conta?0:r.filter(h=>h.atividade===ESTUDO).reduce((s,h)=>s+(+h.horas||0),0),at=t+fora-r.reduce((s,h)=>s+(+h.horas||0),0);
  const por=[...new Set([...ATIVIDADES,...r.map(h=>h.atividade)])].filter(a=>conta||a!==ESTUDO).map(a=>[a,r.filter(h=>h.atividade===a).reduce((s,h)=>s+(+h.horas||0),0)]);if(at>.001)por.unshift(['Atendimentos da agenda',at]);
- return `<h3>Horas</h3><div class="hr" style="grid-template-columns:minmax(0,1fr) auto">${m?`<div class="tr"><i style="width:${Math.min(100,t/m*100)}%"></i></div>`:'<div class="none">Sem total exigido na ficha</div>'}<span><b>${fh(t)}</b>${m?' de '+fh(m):''}</span></div>${t?`<p>${por.filter(p=>p[1]).map(([a,n])=>`${a}: ${fh(n)}`).join(' · ')}</p>`:''}${fora?`<p>Fora do total: ${fh(fora)} de estudo e relatórios, que a faculdade não aceita.</p>`:''}${r.length?`<details><summary>${r.length===1?'1 registro':r.length+' registros'} do estagiário</summary><ul class="ver">${r.map(h=>`<li>${fd(h.data)}, <b>${fh(+h.horas)}</b>, ${esc(h.atividade)}${h.obs?`<p>${esc(h.obs)}</p>`:''}</li>`).join('')}</ul></details>`:'<p class="none">O estagiário ainda não registrou horas.</p>'}`;
+ return `<h3>Horas</h3><div class="hr" style="grid-template-columns:minmax(0,1fr) auto">${m?`<div class="tr"><i style="width:${Math.min(100,t/m*100)}%"></i></div>`:'<div class="none">Sem total exigido na ficha</div>'}<span><b>${fh(t)}</b>${m?' de '+fh(m):''}</span></div>${t?`<p>${por.filter(p=>p[1]).map(([a,n])=>`${a}: ${fh(n)}`).join(' · ')}</p>`:''}${fora?`<p>Fora do total: ${fh(fora)} de estudo e relatórios, que a faculdade não aceita.</p>`:''}${r.length?registrosDe(id,r):'<p class="none">O estagiário ainda não registrou horas.</p>'}`;
 }
 // Os outros estágios da mesma pessoa, do mais novo para o mais antigo.
 function fichaEstagios(x){
@@ -333,7 +382,7 @@ function fichaEstagios(x){
 const podeNovo=x=>FORA.includes(x.status)&&estagiosDe(x).every(e=>FORA.includes(e.status));
 function formNovoEstagio(id){
  const x=D.estagiarios.find(e=>e.id===id);if(!x)return;const sel=(k,l,o)=>`<label class="f">${l}<select name="${k}" required><option value="">Escolher</option>${o.map(v=>`<option>${v}</option>`).join('')}</select></label>`,f=CAMPOS_FICHA.find(f=>f.k==='tipo'),fim=x.encerrado||x.fim;
- $('dlg2').innerHTML=`<form id="fnovo" class="saida" data-id="${esc(id)}"><h2 id="dt2">Novo estágio</h2><p>Abra o estágio e avise <b>${esc(x.nome)}</b> para entrar no sistema com a conta ${x.email?`<b>${esc(x.email)}</b>`:'Google da ficha'}. O aluno confere os dados pessoais e completa o restante.</p><fieldset>${sel('tipo','Tipo de estágio',f.o)}${sel('clinica','Clínica',CL)}</fieldset><p class="guarda">Até o aluno concluir, a ficha aparece como “Aguardando o aluno”. O estágio anterior${fim?`, encerrado em ${fd(fim)},`:''} não muda.</p><p class="err" id="ferro2" role="alert" hidden></p><div class="act"><button type="button" class="r" data-volta>Voltar</button><button class="pri">Abrir estágio</button></div>${X.replace('data-fecha="1"','data-volta')}</form>`;
+ $('dlg2').innerHTML=`<form id="fnovo" class="saida" data-id="${esc(id)}"><h2 id="dt2">Novo estágio</h2><p><b>${esc(x.nome)}</b> recebe um convite por e-mail${x.email?` em <b>${esc(x.email)}</b>`:''}. Ao entrar, confere os dados pessoais e completa o restante.</p><fieldset>${sel('tipo','Tipo de estágio',f.o)}${sel('clinica','Clínica',CL)}</fieldset><p class="guarda">Até o aluno concluir, a ficha aparece como “Aguardando o aluno”. O estágio anterior${fim?`, encerrado em ${fd(fim)},`:''} não muda.</p><p class="err" id="ferro2" role="alert" hidden></p><div class="act"><button type="button" class="r" data-volta>Voltar</button><button class="pri">Abrir estágio</button></div>${X.replace('data-fecha="1"','data-volta')}</form>`;
  if(!$('dlg2').open)$('dlg2').showModal();$('dlg2').scrollTop=0;
 }
 $('dlg2').addEventListener('submit',async e=>{
@@ -341,17 +390,18 @@ $('dlg2').addEventListener('submit',async e=>{
  const x=D.estagiarios.find(y=>y.id===e.target.dataset.id),f=new FormData(e.target),b=e.submitter,id='i'+crypto.randomUUID();if(!x||!b)return;b.disabled=true;
  try{
   if(demo)noDemo('estagiarios',id,{...x,encerrado:'',inicio:'',fim:'',meta:'',semanal:'',dias:[],obs:'',tipo:f.get('tipo'),clinica:f.get('clinica'),status:'Aguardando o aluno',pessoa:pessoa(x)});else await servico().novoEstagio(x.id,id,f.get('tipo'),f.get('clinica'));
-  fecha();toast(`Estágio aberto. Avise ${x.nome.split(' ')[0]} para entrar e conferir os dados.`);
+  const nome=x.nome.split(' ')[0];b.textContent='Enviando o convite…';const foi=!demo&&await conexao.use('sistema').then(s=>s.convidar({email:x.email})).then(r=>r.enviado,()=>false);
+  fecha();toast(foi?`Estágio aberto. ${nome} recebeu o convite por e-mail.`:`Estágio aberto, mas o convite não saiu. Avise ${nome} para entrar com a conta ${x.email}.`);
  }catch(er){if($('ferro2')){$('ferro2').textContent=er?.m||FALHA;$('ferro2').hidden=false;b.disabled=false}}
 });
 function ficha(c,id){
- const x=D[c].find(y=>y.id===id);if(!x)return;ver={c,id};ed=null;const s=S[c];let m='';
+ const x=D[c].find(y=>y.id===id);if(!x)return;ver={c,id,versao:serv?.versao(c,id)};ed=null;const s=S[c];let m='';
  const lst=(t,cc,r)=>`<h3>${t}</h3>${r.length?r.slice(0,30).map(y=>`<div><button class="link" data-ver="${cc}" data-id="${esc(y.id)}">${esc(S[cc].nome(y))}</button>${cc==='atendimentos'?' '+tag(y.situacao):''}</div>`).join(''):'<p class="none">Nada registrado ainda.</p>'}`;
  if(c==='estagiarios')m=fichaEstagios(x)+fichaHoras(id,x)+lst('Pacientes','pacientes',ordem('pacientes',D.pacientes.filter(p=>D.atendimentos.some(a=>a.paciente===p.id&&a.estagiario===id))))+lst('Atendimentos','atendimentos',ordem('atendimentos',D.atendimentos.filter(p=>p.estagiario===id)));
  if(c==='atendimentos')m=`<label class="f">Situação<select data-sit="${esc(id)}">${opcoesSit(x).map(o=>`<option ${o===situacao(x)?'selected':''}>${o}</option>`).join('')}</select><em>Passa a Realizado sozinho quando o horário termina.</em></label><p id="ferro" role="status" hidden></p>`;
  if(c==='supervisoes'&&x.situacao==='Pedida')m=`<form id="fresp" data-id="${esc(id)}"><label class="f">Recado para o estagiário <span class="op">(opcional)</span><textarea name="resposta" maxlength="500">${esc(x.resposta)}</textarea></label><p class="err" id="ferro" role="alert" hidden></p><div class="bar"><button class="pri" value="Confirmada">Confirmar</button><button class="bad" value="Recusada">Recusar</button></div></form>`;
  if(c==='pacientes')m=(x.transferencias?.length?`<h3>Transferências entre as clínicas</h3><ul class="ver">${x.transferencias.map(t=>`<li>${fd(t.data)}, de ${esc(t.de)} para ${esc(t.para)}</li>`).join('')}</ul>`:'')+(marcados(x).length?lst('Ainda marcados na outra clínica','atendimentos',marcados(x)):'')+lst('Atendimentos','atendimentos',ordem('atendimentos',D.atendimentos.filter(p=>p.paciente===id)));
- $('dlg').innerHTML=`<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2><dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)&&!(c==='atendimentos'&&f.k==='situacao')).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c==='pacientes'&&x.status==='Em tratamento'?`<button data-transf="${esc(id)}">Transferir de clínica</button>`:''}${c==='estagiarios'&&x.status==='Ativo'?`<button data-encerra="${esc(id)}">Encerrar estágio</button>`:''}${c==='estagiarios'&&podeNovo(x)?`<button data-novoest="${esc(id)}">Novo estágio</button>`:''}<button class="${m.includes('id="fresp"')?'':'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${X}</div>`;
+ $('dlg').innerHTML=`<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2>${c==='estagiarios'?fichaTempo(x):''}<dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)&&!(c==='atendimentos'&&f.k==='situacao')).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c==='pacientes'&&x.status==='Em tratamento'?`<button data-transf="${esc(id)}">Transferir de clínica</button>`:''}${c==='estagiarios'&&x.status==='Ativo'?`<button data-encerra="${esc(id)}">Encerrar estágio</button>`:''}${c==='estagiarios'&&podeNovo(x)?`<button data-novoest="${esc(id)}">Novo estágio</button>`:''}<button class="${m.includes('id="fresp"')?'':'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${X}</div>`;
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
 // Ninguém fica em dois atendimentos ao mesmo tempo, em nenhuma das clínicas. Na mesma clínica, começar no minuto em que outro termina vale. Entre clínicas, precisa sobrar TROCA minutos. Cancelado não ocupa horário.
@@ -446,6 +496,8 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
  else if(d.transf)formTransf(d.transf);
  else if(d.encerra)abreSaida(d.encerra,'encerrar',ed?.id===d.encerra?ed.versao:saida?.versao);
  else if(d.novoest)formNovoEstagio(d.novoest);
+ else if(d.corrige)formCorrige(d.corrige);
+ else if(d.confere||d.confereh||d.libera){b.disabled=true;const p=()=>$(d.confere?'ftmsg':'fhmsg');try{await(d.confere?confere(d.confere,null,ver?.versao):d.libera?confereHoras(d.est,[d.libera],false):confereHoras(d.confereh,D.horas.filter(h=>h.estagiario===d.confereh&&hvers[h.id]!==undefined&&!h.conferido).map(h=>h.id),true))}catch(e){b.disabled=false;const m=e?.m||FALHA;if(p()){p().textContent=m;p().hidden=false}else toast(m)}}
  else if('volta' in d)$('dlg2').close();
  else if(d.fecha)fecha();
  else if(d.sem){if(diaV){diaV='';history.replaceState(null,'','#'+view)}sem=d.sem==='0'?0:sem+ +d.sem;pinta()}
@@ -494,7 +546,7 @@ function hMuda(h){
  if(h.acao==='alterou'&&h.colecao==='relatorios'&&h.antes)return`<br><small>${esc(h.antes.situacao)} passou para ${esc(h.depois.situacao)}</small>`;
  if(h.acao==='alterou'&&h.colecao==='convites')return`<br><small>${h.depois.concluido_em?'Cadastro concluído':h.depois.cancelado_em?'Cancelado':''}</small>`;
  if(h.acao!=='alterou'||!S[h.colecao])return'';
- const l=S[h.colecao].f.filter(f=>f.k&&!igual(h.antes?.[f.k],h.depois?.[f.k]));
+ const l=[...S[h.colecao].f,...S[h.colecao].so||[]].filter(f=>f.k&&!igual(h.antes?.[f.k],h.depois?.[f.k]));
  return l.length?`<details><summary>${l.length===1?'1 campo alterado':l.length+' campos alterados'}</summary><dl>${l.map(f=>`<div><dt>${f.l}</dt><dd>${esc(val(h.colecao,f.k,h.antes||{})||'vazio')} <span class="none">passou para</span> ${esc(val(h.colecao,f.k,h.depois||{})||'vazio')}</dd></div>`).join('')}</dl></details>`:'';
 }
 function historico(){

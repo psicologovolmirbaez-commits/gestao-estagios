@@ -6,6 +6,7 @@ create function t.fi(o jsonb default '{}') returns jsonb language sql as $$ sele
 create function t.concluir(o jsonb default '{}') returns void language sql as $$ select novo_estagio_concluir(t.fi(o), 1, true, true, '2026-12-25') $$;
 create function t.gente(e text) returns bigint language sql security definer as $$ select count(*) from public.registros where colecao = 'estagiarios' and dados->>'email' = e $$;
 create function t.aceites(e text) returns text language sql security definer as $$ select string_agg(estagiario, ',' order by id) from public.aceites where email = e $$;
+create function t.convites(e text) returns text language sql security definer as $$ select string_agg(coalesce(estagiario, 'aberto'), ',') from public.convites where email = e and cancelado_em is null $$;
 grant execute on all functions in schema t to authenticated, anon;
 insert into registros (colecao, id, dados) values ('faculdades','f0','{"nome":"F0"}'), ('faculdades','f1','{"nome":"F1"}'),
   ('horas','h1','{"estagiario":"e3","data":"2026-05-01","horas":80,"atividade":"Observação da rotina"}'),
@@ -34,6 +35,7 @@ select t.recusa('convite para quem tem estágio aberto', $$select convite_criar(
 select estagiario_novo_estagio('e3','e3b','Estágio específico','Cachoeirinha') \g /dev/null
 select t.ok('ficha nova com os dados da pessoa e sem os do estágio', t.dado('estagiarios','e3b') @> '{"nome":"Três","faculdade":"f0","semestre":"5º","tipo":"Estágio específico","clinica":"Cachoeirinha","status":"Aguardando o aluno","pessoa":"e3","obs":"","inicio":"","encerrado":""}');
 select t.ok('a anterior não muda', t.dado('estagiarios','e3') @> '{"status":"Concluído","tipo":"Estágio básico","encerrado":"2026-07-10","obs":"anotação do Volmir"}');
+select t.ok('o convite vai para o e-mail da ficha', convite_criar('e3@x.com')->>'email' = 'e3@x.com');
 select t.recusa('dois abertos', $$select estagiario_novo_estagio('e3','e3c','Estágio básico','Canoas')$$, 'outro estágio em aberto');
 select t.recusa('reabrir o antigo', $$select estagiario_salvar('e3', t.dado('estagiarios','e3') || '{"status":"Ativo"}', t.versao('estagiarios','e3'))$$, 'outro estágio em aberto');
 select t.recusa('marcar atendimento antes de o aluno concluir', $$select atendimento_salvar('n1', t.at('{"clinica":"Cachoeirinha","paciente":"p4","estagiario":"e3b"}'), null)$$, 'ativos');
@@ -58,6 +60,7 @@ select t.ok('o resto é o que ele preencheu', t.dado('estagiarios','e3b') @> '{"
 select t.ok('nome e contato mudam também na ficha antiga', t.dado('estagiarios','e3') @> '{"nome":"Três da Silva","telefone":"(51) 98888-0001"}');
 select t.ok('faculdade e semestre da antiga ficam', t.dado('estagiarios','e3') @> '{"faculdade":"f0","semestre":"5º","status":"Concluído"}');
 select t.ok('entra direto', meu_papel() = 'estagiario');
+select t.ok('o convite fica como usado', t.convites('e3@x.com') = 'e3b');
 select t.ok('cada estágio tem o seu aceite', t.aceites('e3@x.com') = 'e3,e3b');
 select t.recusa('não conclui duas vezes', $$select t.concluir()$$, 'sem acesso');
 select t.ok('horas do zero, com a meta nova', minhas_horas()->>'meta' = '120' and minhas_horas()->'registros' = '[]' and (minhas_horas()->>'atendimentos')::numeric = 0);
@@ -78,6 +81,78 @@ select t.como('adm@x.com') \g /dev/null
 select t.recusa('administrador não usa "Meus dados"', $$select meus_dados()$$, 'sem acesso');
 select t.ok('o histórico diz quem mudou', (select quem from historico where registro = 'e3b' and depois->>'telefone' = '(51) 97777-0001' order by id limit 1) = 'e3@x.com');
 
+\echo --- Datas e horas: o aluno informa, o Volmir confere
+select t.ok('começa sem conferência', t.dado('estagiarios','e3b')->>'conferido' = '' and t.dado('estagiarios','e3b')->>'mudou' <> '');
+select t.recusa('o Volmir não usa a tela do aluno', $$select meu_tempo_salvar(t.fi())$$, 'sem acesso');
+select t.como('e3@x.com') \g /dev/null
+select t.recusa('o aluno não confere a si mesmo', $$select estagiario_conferir('e3b', null, t.versao('estagiarios','e3b'))$$, 'administrador');
+select t.recusa('nem as próprias horas', $$select horas_conferir('e3b', '{"h1":"2020-01-01"}', true)$$, 'administrador');
+select meu_tempo_salvar(t.fi('{"meta":130,"tipo":"Estágio básico","status":"Concluído","conferido":"2026-01-01"}')) \g /dev/null
+select t.ok('antes da conferência, a mudança já vale', t.dado('estagiarios','e3b') @> '{"meta":130,"novoInicio":"","conferido":"","tipo":"Estágio específico","status":"Ativo"}');
+select t.recusa('data que não existe', $$select meu_tempo_salvar(t.fi('{"fim":"2027-02-30"}'))$$, 'datas');
+select t.recusa('término antes do início', $$select meu_tempo_salvar(t.fi('{"fim":"2026-02-01"}'))$$, 'término');
+select t.recusa('semanal acima da total', $$select meu_tempo_salvar(t.fi('{"meta":5}'))$$, 'maior que a total');
+select t.recusa('sem carga horária', $$select meu_tempo_salvar(t.fi('{"meta":""}'))$$, 'horas');
+select t.recusa('dia fora da lista', $$select meu_tempo_salvar(t.fi('{"dias":["Domingo"]}'))$$, 'dias');
+select t.versao('estagiarios','e3b') as antiga \gset
+select meu_tempo_salvar(t.fi()) \g /dev/null
+select t.como('adm@x.com') \g /dev/null
+select t.recusa('o Volmir não confere o que não viu', format('select estagiario_conferir(''e3b'', null, %L)', :'antiga'), 'mudou depois');
+select estagiario_conferir('e3b', null, t.versao('estagiarios','e3b')) \g /dev/null
+select t.ok('conferido', t.dado('estagiarios','e3b') @> '{"meta":120}' and t.dado('estagiarios','e3b')->>'conferido' <> '');
+select t.como('e3@x.com') \g /dev/null
+select t.ok('o aluno recebe o pedido de volta', meu_tempo_salvar(t.fi('{"meta":80,"fim":"2027-07-30","dias":["Quinta"]}')) @> '{"meta":120,"novoMeta":80,"novoFim":"2027-07-30"}');
+select t.ok('depois da conferência, valem os números conferidos', t.dado('estagiarios','e3b') @> '{"meta":120,"fim":"2027-06-30","dias":["Terça"],"novoDias":["Quinta"]}' and minhas_horas()->>'meta' = '120');
+select t.ok('o acesso não muda', meu_papel() = 'estagiario');
+select meu_tempo_salvar(t.fi()) \g /dev/null
+select t.ok('voltar ao conferido desfaz o pedido', t.dado('estagiarios','e3b') @> '{"meta":120,"novoInicio":"","novoMeta":"","novoDias":[]}');
+select meu_tempo_salvar(t.fi('{"meta":80}')) \g /dev/null
+select t.como('adm@x.com') \g /dev/null
+select estagiario_salvar('e3b', t.dado('estagiarios','e3b') || '{"obs":"nota","novoMeta":1,"conferido":"2020-01-01"}', t.versao('estagiarios','e3b')) \g /dev/null
+select t.ok('editar outro campo não mexe na conferência', t.dado('estagiarios','e3b') @> '{"meta":120,"novoMeta":80,"obs":"nota"}' and t.dado('estagiarios','e3b')->>'conferido' > '2020-01-01');
+select estagiario_conferir('e3b', null, t.versao('estagiarios','e3b')) \g /dev/null
+select t.ok('aceitar passa a valer', t.dado('estagiarios','e3b') @> '{"meta":80,"novoInicio":"","novoMeta":""}');
+select t.como('e3@x.com') \g /dev/null
+select meu_tempo_salvar(t.fi('{"meta":800}')) \g /dev/null
+select t.como('adm@x.com') \g /dev/null
+select t.recusa('correção com erro', $$select estagiario_conferir('e3b', t.fi('{"semanal":50}'), t.versao('estagiarios','e3b'))$$, '40 horas');
+select estagiario_conferir('e3b', t.fi('{"meta":120,"tipo":"Estágio básico","email":"x@x.com"}'), t.versao('estagiarios','e3b')) \g /dev/null
+select t.ok('corrigir já deixa conferido e só muda datas e horas', t.dado('estagiarios','e3b') @> '{"meta":120,"novoMeta":"","tipo":"Estágio específico","email":"e3@x.com"}');
+select t.como('e3@x.com') \g /dev/null
+select meu_tempo_salvar(t.fi('{"meta":90}')) \g /dev/null
+select t.como('adm@x.com') \g /dev/null
+select estagiario_salvar('e3b', t.dado('estagiarios','e3b') || '{"meta":100}', t.versao('estagiarios','e3b')) \g /dev/null
+select t.ok('mudar as horas em "Editar" também confere', t.dado('estagiarios','e3b') @> '{"meta":100,"novoMeta":"","novoInicio":""}');
+select t.recusa('estágio encerrado não se confere', $$select estagiario_conferir('e3', null, t.versao('estagiarios','e3'))$$, 'em andamento');
+select t.recusa('ficha sem datas precisa da correção', $$select estagiario_conferir('e2', null, t.versao('estagiarios','e2'))$$, 'datas');
+
+\echo --- Registros de horas
+select t.como('e3@x.com') \g /dev/null
+select horas_salvar(null, '2026-12-01', 120, 'Observação da rotina', '') \g /dev/null
+select horas_salvar(null, '2026-12-02', 60, 'Observação da rotina', '') \g /dev/null
+select r->>'id' as ha from jsonb_array_elements(minhas_horas()->'registros') r where r->>'data' = '2026-12-01' \gset
+select r->>'id' as hb from jsonb_array_elements(minhas_horas()->'registros') r where r->>'data' = '2026-12-02' \gset
+select t.versao('horas', :'hb') as vb \gset
+select horas_salvar(:'hb', '2026-12-02', 90, 'Observação da rotina', '') \g /dev/null
+select t.como('adm@x.com') \g /dev/null
+select t.recusa('registro que mudou: nada é conferido', format('select horas_conferir(''e3b'', jsonb_build_object(%L, t.versao(''horas'', %L), %L, %L), true)', :'ha', :'ha', :'hb', :'vb'), 'mudaram');
+select t.ok('nem o outro', coalesce(t.dado('horas', :'ha')->>'conferido', '') = '');
+select t.recusa('registro de outra pessoa', format('select horas_conferir(''e1'', jsonb_build_object(%L, t.versao(''horas'', %L)), true)', :'ha', :'ha'), 'mudaram');
+select t.recusa('sem registros', $$select horas_conferir('e3b', '{}', true)$$, 'Escolha');
+select t.ok('confere os dois', horas_conferir('e3b', jsonb_build_object(:'ha', t.versao('horas', :'ha'), :'hb', t.versao('horas', :'hb')), true) = 2);
+select t.como('e3@x.com') \g /dev/null
+select t.recusa('conferido não muda', format('select horas_salvar(%L, ''2026-12-01'', 600, ''Observação da rotina'', '''')', :'ha'), 'já foi conferido');
+select t.recusa('nem é excluído', format('select horas_excluir(%L)', :'ha'), 'já foi conferido');
+select t.ok('o aluno vê o que foi conferido', (select count(*) from jsonb_array_elements(minhas_horas()->'registros') r where r->>'conferido' <> '') = 2);
+select horas_salvar(null, '2026-12-03', 60, 'Observação da rotina', '') \g /dev/null
+select t.ok('registro novo continua livre', jsonb_array_length(minhas_horas()->'registros') = 3);
+select t.como('adm@x.com') \g /dev/null
+select horas_conferir('e3b', jsonb_build_object(:'hb', t.versao('horas', :'hb')), false) \g /dev/null
+select t.como('e3@x.com') \g /dev/null
+select horas_excluir(:'hb') \g /dev/null
+select t.ok('liberado, o aluno corrige ou exclui', t.dado('horas', :'hb') is null);
+select t.como('adm@x.com') \g /dev/null
+
 \echo --- O Volmir continua no controle
 select t.ok('a tela não troca a pessoa', estagiario_salvar('e3b', t.dado('estagiarios','e3b') || '{"pessoa":"e1","email":"novo@x.com"}', t.versao('estagiarios','e3b'))->'dados'->>'pessoa' = 'e3');
 select t.ok('trocar o e-mail troca em todas', t.gente('novo@x.com') = 2);
@@ -93,6 +168,9 @@ select t.como('adm@x.com') \g /dev/null
 select estagiario_encerrar('e3b', t.versao('estagiarios','e3b'), 'Concluído', (now() at time zone 'America/Sao_Paulo')::date::text) from (select t.fora($$update registros set dados = dados || '{"inicio":"2026-08-03"}' where id = 'e3b'$$)) x \g /dev/null
 select estagiario_novo_estagio('e3b','e3c','Estágio básico','Canoas') \g /dev/null
 select t.ok('terceiro estágio, com a mesma pessoa', t.dado('estagiarios','e3c')->>'pessoa' = 'e3');
+select convite_criar('novo@x.com') \g /dev/null
+select estagiario_salvar('e3c', t.dado('estagiarios','e3c') || '{"email":"novissimo@x.com"}', t.versao('estagiarios','e3c')) \g /dev/null
+select t.ok('trocar o e-mail cancela o convite do endereço antigo', t.convites('novo@x.com') is null);
 select cadastro_excluir('estagiarios','e3c', t.versao('estagiarios','e3c')) \g /dev/null
 select t.ok('aberto por engano pode ser excluído', t.dado('estagiarios','e3c') is null);
 select exclusao_desfazer('estagiarios','e3c') \g /dev/null

@@ -52,6 +52,12 @@ window.confereTempo = ({ inicio, fim, meta, semanal }) => {
   if (+meta && +semanal > +meta) return { k: 'semanal', m: 'A carga horária semanal não pode ser maior que a total.' };
   return null;
 };
+// Avisa quando a carga horária não combina com o período. Não impede de salvar: há férias e estágios fora do comum.
+window.avisoTempo = ({ inicio, fim, meta, semanal }) => {
+  if (!inicio || !fim || !+meta || !+semanal || fim <= inicio) return '';
+  const tem = Math.ceil((Date.parse(fim) - Date.parse(inicio)) / 6048e5), leva = Math.ceil(meta / semanal), n = x => x.toLocaleString('pt-BR'), s = x => n(x) + (x === 1 ? ' semana' : ' semanas'), hr = x => n(+x) + (+x === 1 ? ' hora' : ' horas');
+  return leva > tem || leva * 2 < tem ? `Com ${hr(semanal)} por semana, ${hr(meta)} levam ${s(leva)}. O período tem ${n(tem)}.` : '';
+};
 // Atividades do registro de horas. Mudou aqui, mude também em supabase/11_revisao.sql.
 window.ESTUDO = 'Estudo e relatórios';
 window.ATIVIDADES = ['Grupo de atendimento', 'Observação da rotina', 'Supervisão e reuniões', ESTUDO];

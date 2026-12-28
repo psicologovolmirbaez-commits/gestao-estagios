@@ -172,6 +172,33 @@ window.telasDeEntrada = (() => {
     }
   }
 
+  // ---------- Datas e horas: resumo que a pessoa confirma antes de salvar ----------
+  const TEMPO = ['inicio', 'fim', 'meta', 'semanal', 'dias'], ROT = { inicio: 'Início', fim: 'Término previsto', meta: 'Carga horária total', semanal: 'Carga horária semanal', dias: 'Dias' };
+  const horasTxt = v => v === '' || v == null ? '' : (+v).toLocaleString('pt-BR') + (+v === 1 ? ' hora' : ' horas');
+  const dataTxt = (v, longa) => v ? new Date(v + 'T12:00').toLocaleDateString('pt-BR', longa ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : {}).replace('-feira', '') : '';
+  const tempoTxt = (k, t, longa) => (k === 'dias' ? (t.dias || []).join(', ') : k === 'meta' || k === 'semanal' ? horasTxt(t[k]) : dataTxt(t[k], longa)) || 'Não informado';
+  const mudaram = (a, b) => TEMPO.filter(k => tempoTxt(k, a) !== tempoTxt(k, b));
+  function leTempo(form) {
+    const f = new FormData(form), n = k => f.get(k) === '' ? '' : +f.get(k);
+    return { inicio: f.get('inicio'), fim: f.get('fim'), meta: n('meta'), semanal: n('semanal'), dias: f.getAll('dias') };
+  }
+  function confereDatas(e) {
+    const tempo = confereTempo({ inicio: e.inicio.value, fim: e.fim.value, meta: e.meta.value, semanal: e.semanal.value });
+    e.semanal.setCustomValidity(tempo?.k === 'semanal' ? tempo.m : '');
+    e.inicio.avisa(''); e.fim.avisa(tempo?.k === 'fim' ? tempo.m : '');
+  }
+  // Com "antes", mostra só o que mudou, lado a lado. Devolve se a pessoa confirmou.
+  function confirmaTempo(t, antes, nota) {
+    return new Promise(fim => {
+      const d = document.createElement('dialog'), aviso = avisoTempo(t);
+      const linhas = antes ? mudaram(antes, t).map(k => `<tr><td>${ROT[k]}</td><td>${esc(tempoTxt(k, antes))}</td><td><b>${esc(tempoTxt(k, t))}</b></td></tr>`) : TEMPO.map(k => `<tr><td>${ROT[k]}</td><td><b>${esc(tempoTxt(k, t, true))}</b></td></tr>`);
+      d.setAttribute('aria-labelledby', 'dtempo');
+      d.innerHTML = `<form method="dialog" class="saida"><h2 id="dtempo">${antes ? 'Confirmar a mudança' : 'Confira datas e horas'}</h2><p>Compare com o termo de compromisso ou com o que a faculdade pede.</p><table class="cmp">${antes ? '<thead><tr><th></th><th>Antes</th><th>Depois</th></tr></thead>' : ''}<tbody>${linhas.join('')}</tbody></table>${aviso ? `<p class="guarda av"><b>Confira a carga horária.</b> ${esc(aviso)}</p>` : ''}${nota ? `<p class="guarda">${esc(nota)}</p>` : ''}<div class="act"><button class="r" value="">Corrigir</button><button class="pri" value="sim">${antes ? 'Confirmar mudança' : 'Está certo'}</button></div></form>`;
+      d.addEventListener('close', () => { d.remove(); fim(d.returnValue === 'sim'); });
+      document.body.append(d); d.showModal(); d.querySelector('h2').tabIndex = -1; d.querySelector('h2').focus();
+    });
+  }
+
   // Com "c.ficha", é o novo estágio de quem já fez outro: vem preenchido, e tipo e clínica são do administrador.
   const TRAVADOS = ['tipo', 'clinica'];
   function cadastro(caixa, c, email, enviar, sair) {
@@ -222,9 +249,7 @@ window.telasDeEntrada = (() => {
     const adulto = [limite.getFullYear(), limite.getMonth() + 1, limite.getDate()].map(x => String(x).padStart(2, '0')).join('-');
     function confere(n) {
       secs[n].querySelectorAll('[data-um]').forEach(g => g.querySelector('input').setCustomValidity(g.querySelector(':checked') ? '' : 'Escolha pelo menos uma opção.'));
-      const tempo = confereTempo({ inicio: e.inicio.value, fim: e.fim.value, meta: e.meta.value, semanal: e.semanal.value });
-      e.semanal.setCustomValidity(tempo?.k === 'semanal' ? tempo.m : '');
-      e.inicio.avisa(''); e.fim.avisa(tempo?.k === 'fim' ? tempo.m : '');
+      confereDatas(e);
       e.nascimento.avisa(e.nascimento.value > adulto ? 'É preciso ter 18 anos ou mais.' : '');
       confereContato();
       e.supDia2.setCustomValidity(e.supDia2.value && e.supDia2.value === e.supDia.value ? 'Escolha um dia diferente do primeiro.' : !e.supDia2.value && e.supHora2.value ? 'Escolha o dia deste horário.' : '');
@@ -236,10 +261,14 @@ window.telasDeEntrada = (() => {
       // "Nenhum até agora" não combina com outro documento marcado.
       if (ev.target.name === 'docs' && ev.target.checked) e.docs.forEach(x => { if (x !== ev.target && (x.value.startsWith('Nenhum') || ev.target.value.startsWith('Nenhum'))) x.checked = false; });
     });
+    // O resumo aparece ao sair da etapa das datas, e de novo só se algo mudar.
+    let visto = '';
+    const tempoVisto = async () => { const t = leTempo(form), c = JSON.stringify(t); if (c !== visto && await confirmaTempo(t)) visto = c; return c === visto; };
     form.onsubmit = async ev => {
       ev.preventDefault(); er.hidden = true;
-      if (atual < secs.length - 1) { const x = confere(atual); return x ? x.reportValidity() : vai(atual + 1); }
+      if (atual < secs.length - 1) { const x = confere(atual); return x ? x.reportValidity() : secs[atual].contains(e.meta) && !await tempoVisto() ? null : vai(atual + 1); }
       for (let n = 0; n < secs.length; n++) { const x = confere(n); if (x) { if (n !== atual) vai(n); return x.reportValidity(); } }
+      if (!await tempoVisto()) return;
       const d = {}, fd = new FormData(form);
       for (const f of CAMPOS_FICHA) {
         if (!f.k || f.adm || e[f.k].disabled) continue;
@@ -250,11 +279,11 @@ window.telasDeEntrada = (() => {
       catch (x) { er.textContent = x?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'; er.hidden = false; ok.disabled = false; ok.textContent = fim; }
     };
   }
-  // ---------- "Meus dados": o estagiário muda só o contato ----------
+  // ---------- "Meus dados": o estagiário muda o contato e informa datas e horas, que o administrador confere ----------
   const CONTATO = ['telefone', 'cep', 'cidade', 'bairro', 'endereco', 'numero', 'complemento'], URGENCIA = ['urgNome', 'urgPar', 'urgTel'];
-  function meusDados(caixa, d, itens, enviar) {
+  function meusDados(caixa, d, itens, enviar, enviarTempo) {
     const campos = l => l.map(k => campo({ ...CAMPOS_FICHA.find(f => f.k === k), ...(k === 'bairro' && { w: 0 }) })).join('');
-    caixa.innerHTML = `<div class="md"><form novalidate autocomplete="on"><fieldset><legend>Contato</legend>${campos(CONTATO)}</fieldset><fieldset><legend>Contato de emergência</legend>${campos(URGENCIA)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar alterações</button></div></form><section class="ficha"><h2>Dados do estágio</h2><p>Se algo aqui estiver errado, fale com Volmir Baez.</p><dl>${itens.filter(x => x[1]).map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section></div>`;
+    caixa.innerHTML = `<div class="md"><form novalidate autocomplete="on"><fieldset><legend>Contato</legend>${campos(CONTATO)}</fieldset><fieldset><legend>Contato de emergência</legend>${campos(URGENCIA)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar contato</button></div></form><form novalidate id="ftempo"><fieldset><legend>Datas e horas do estágio</legend><p class="w sit" role="status"></p>${campos(TEMPO)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar datas e horas</button></div></form><section class="ficha"><h2>Dados do estágio</h2><p>Se algo aqui estiver errado, fale com Volmir Baez.</p><dl>${itens.filter(x => x[1]).map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section></div>`;
     const form = caixa.querySelector('form'), er = form.querySelector('.err'), ok = form.querySelector('.pri'), confere = ligaContato(form);
     preenche(form, d);
     form.onsubmit = async ev => {
@@ -264,7 +293,28 @@ window.telasDeEntrada = (() => {
       ok.disabled = true; ok.textContent = 'Salvando…';
       try { await enviar(Object.fromEntries([...CONTATO, ...URGENCIA].map(k => [k, form.elements[k].value.trim()]))); }
       catch (y) { er.textContent = y?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'; er.hidden = false; }
-      ok.disabled = false; ok.textContent = 'Salvar alterações';
+      ok.disabled = false; ok.textContent = 'Salvar contato';
+    };
+    // ----- Datas e horas. O formulário mostra o que o aluno informou por último; "vale" é o que está em uso. -----
+    const ft = caixa.querySelector('#ftempo'), et = ft.querySelector('.err'), ot = ft.querySelector('.pri'), br = v => v ? dataTxt(v) : '';
+    const vale = () => Object.fromEntries(TEMPO.map(k => [k, d[k] ?? (k === 'dias' ? [] : '')]));
+    const informado = () => d.novoInicio ? { inicio: d.novoInicio, fim: d.novoFim, meta: d.novoMeta, semanal: d.novoSemanal, dias: d.novoDias || [] } : vale();
+    const emUso = () => mudaram(vale(), informado()).map(k => `${ROT[k].toLowerCase()}: ${tempoTxt(k, vale()).replace('Não', 'não')}`).join('; ');
+    const situacao = () => { ft.querySelector('.sit').innerHTML = d.novoInicio ? `<span class="tag t-av">Aguardando conferência</span> Você mudou em ${br(d.mudou)}. Até Volmir Baez conferir, vale o que já estava conferido (${esc(emUso())}).` : d.conferido ? `<span class="tag t-ok">Conferido</span> Volmir Baez conferiu em ${br(d.conferido)}.` : '<span class="tag t-av">A conferir</span> Volmir Baez ainda não conferiu. O que você informou já vale.'; };
+    datas(ft); preenche(ft, informado());
+    ft.querySelectorAll('[name=dias]').forEach(x => { x.checked = informado().dias.includes(x.value); });
+    situacao();
+    ft.onsubmit = async ev => {
+      ev.preventDefault(); et.hidden = true; confereDatas(ft.elements);
+      const x = invalido(ft), t = leTempo(ft);
+      if (x) return x.reportValidity();
+      if (!mudaram(informado(), t).length) { et.textContent = 'Nada mudou em datas e horas.'; et.hidden = false; return; }
+      const volta = d.conferido && !mudaram(vale(), t).length;
+      if (!await confirmaTempo(t, informado(), !d.conferido ? 'Volmir Baez confere depois. Seu acesso não muda.' : volta ? 'Você volta aos números já conferidos, e o pedido de mudança é retirado.' : 'Volmir Baez recebe a mudança para conferir. Até lá, seu acesso não muda e continuam valendo os números já conferidos.')) return;
+      ot.disabled = true; ot.textContent = 'Salvando…';
+      try { Object.assign(d, await enviarTempo(t)); situacao(); }
+      catch (y) { et.textContent = y?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'; et.hidden = false; }
+      ot.disabled = false; ot.textContent = 'Salvar datas e horas';
     };
   }
   return {
