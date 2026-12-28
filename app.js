@@ -45,12 +45,12 @@ const COLS=Object.keys(S),TELAS=COLS.filter(c=>c!=='horas'),SUG=[['Terapia Cogni
 const sugA=a=>a==='TCC'?ASS[1]:a==='Sistêmica'?ASS[2]:ASS[0];
 const EXT={manual:['Manual do estagiário',MANUAL.local],relatorios:['Relatórios recebidos','Avaliação dos relatórios enviados pelos estagiários'],convites:['Convites','Entrada dos estagiários e política de uso'],historico:['Histórico','Quem mudou cada cadastro e cópia de segurança dos dados'],meus:['Meus relatórios','Envio, situação, notas e comentários'],horas:['Minhas horas','Registro das atividades do estágio'],dados:['Meus dados','Mantenha o seu contato atualizado'],agenda:['Minha agenda','Seus atendimentos, reuniões e supervisões']};
 const vazio=()=>Object.fromEntries(COLS.map(c=>[c,[]]));
-let adm=true,prev=false,ass=null,assu='',real=vazio(),D=real,demo=false,db=null,dl=null,pronto=new Set,erro='',clin='',view='semana',sem=0,diaV='',busca='',filtro='',per='',ed=null,ver=null,tt;
+let adm=true,prev=false,ass=null,assu='',real=vazio(),D=real,demo=false,db=null,dl=null,pronto=new Set,erro='',clin='',view='semana',sem=0,diaV='',busca='',filtro='',fase='hoje',ed=null,ver=null,tt;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dt=s=>{const[a,m,d]=String(s).split('-').map(Number);return new Date(a,m-1,d)};
 const fd=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.split('-').reverse().join('/'):'';
 const fh=n=>{const m=Math.round(n*60),a=m/60|0,b=m%60;return[a||!b?a.toLocaleString('pt-BR')+' h':'',b?b+' min':''].filter(Boolean).join(' ')};
-const nm=(c,i)=>i?(D[c].find(x=>x.id===i)?S[c].nome(D[c].find(x=>x.id===i)):'Cadastro excluído'):'';
+const nm=(c,i)=>i?(D[c].find(x=>x.id===i)?S[c].nome(D[c].find(x=>x.id===i)):HIST.nomeDe(i)?HIST.nomeDe(i)+' (excluído)':'Cadastro excluído'):'';
 // No básico o estagiário acompanha o atendimento; no específico, atende.
 const papel=e=>/básico/i.test(e?.tipo||'')?'acompanha':'atende';
 const nmPapel=i=>{const e=D.estagiarios.find(x=>x.id===i);return nm('estagiarios',i)+(e?' ('+papel(e)+')':'')};
@@ -106,7 +106,7 @@ function ferr(){
  if(port()){$('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar livro, vídeo ou tema" aria-label="Buscar material" value="${esc(busca)}">${FILTRA}<select id="filtro" aria-label="Abordagem"><option value="">Todas as abordagens</option>${ABORD.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select></div>`;return}
  if(view==='semana'||EXT[view]){$('ferr').innerHTML=!demo&&E2.ferr[view]?.()||'';return}
  const s=S[view],f=s.f.find(f=>f.k&&f.k===s.flt);
- $('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar em ${s.n}" value="${esc(busca)}">${FILTRA}${f?`<select id="filtro" aria-label="${f.l}"><option value="">${f.l}: todos</option>${f.o.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select>`:''}${s.f.some(f=>f.k==='data')?`<select id="per" aria-label="Período">${[['','Todas as datas'],['s','Esta semana'],['m','Este mês']].map(([v,l])=>`<option value="${v}" ${v===per?'selected':''}>${l}</option>`).join('')}</select>`:''}${view==='supervisoes'&&!demo?'<button data-suph="1">Horários de supervisão</button>':''}${view==='estudos'?'<button id="pv">Ver como estagiário</button>':''}<button id="csv" ${dl?'':'hidden'}>Baixar planilha</button></div>`;
+ $('ferr').innerHTML=`<div class="filt"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar em ${s.n}" value="${esc(busca)}">${FILTRA}${f?`<select id="filtro" aria-label="${f.l}"><option value="">${f.l}: todos</option>${f.o.map(o=>`<option ${o===filtro?'selected':''}>${o}</option>`).join('')}</select>`:''}${view==='supervisoes'&&!demo?'<button data-suph="1">Horários de supervisão</button>':''}${view==='estudos'?'<button id="pv">Ver como estagiário</button>':''}<button id="csv" ${dl?'':'hidden'}>Baixar planilha</button></div>`;
 }
 // Botão principal da tela: no topo, no computador, e acima da barra, no celular.
 function acao(){
@@ -119,9 +119,14 @@ function resumo(){
  const n=s=>da('estagiarios').filter(e=>e.status===s).length,t=da('pacientes').filter(p=>p.status==='Em tratamento').length,a=n('Ativo'),g=n('Aguardando autorização');
  $('sub').textContent=view==='semana'?`${a} ${a===1?'estagiário ativo':'estagiários ativos'} e ${t} ${t===1?'paciente':'pacientes'} em tratamento`:`${a} ${a===1?'ativo':'ativos'}${g?` e ${g} aguardando autorização`:''}`;
 }
+// Telas com data abrem no que ainda vem pela frente, do mais próximo ao mais distante. As outras fases ficam com o mais recente no topo.
+const DATADAS=['atendimentos','supervisoes','reunioes'],FASES={hoje:['A partir de hoje',x=>x.data>=iso(new Date)],antes:['Passados',x=>x.data<iso(new Date)],mes:['Este mês',x=>(x.data||'').startsWith(iso(new Date).slice(0,7))],'':['Todos',()=>true]};
+const nomeFase=k=>view==='atendimentos'?FASES[k][0]:FASES[k][0].replace('Passados','Passadas').replace('Todos','Todas');
+const chipsFase=l=>`<div class="chips" role="group" aria-label="Período">${Object.keys(FASES).map(k=>`<button data-fase="${k}" aria-pressed="${k===fase}">${nomeFase(k)} <small>${l.filter(FASES[k][1]).length.toLocaleString('pt-BR')}</small></button>`).join('')}</div>`;
+const daFase=l=>{if(!DATADAS.includes(view))return l;const r=l.filter(FASES[fase][1]);return fase==='hoje'?r.reverse():r};
 function linhas(){
- const s=S[view],q=busca.trim().toLowerCase(),nq=/^[\d\s()+.-]{3,}$/.test(q)?q.replace(/\D/g,''):'',m=iso(new Date).slice(0,7),a=iso(segunda(0)),z=iso(segunda(1));
- return ordem(view,da(view)).filter(x=>(!filtro||x[s.flt]===filtro)&&(per!=='m'||(x.data||'').startsWith(m))&&(per!=='s'||(x.data>=a&&x.data<z))&&(!q||s.f.some(f=>f.k&&(String(val(view,f.k,x)).toLowerCase().includes(q)||f.n&&nq&&(x[f.k]||'').includes(nq)))));
+ const s=S[view],q=busca.trim().toLowerCase(),nq=/^[\d\s()+.-]{3,}$/.test(q)?q.replace(/\D/g,''):'';
+ return ordem(view,da(view)).filter(x=>(!filtro||x[s.flt]===filtro)&&(!q||s.f.some(f=>f.k&&(String(val(view,f.k,x)).toLowerCase().includes(q)||f.n&&nq&&(x[f.k]||'').includes(nq)))));
 }
 function tabela(c,r){
  return `<table class="stack cad-${c}"><thead><tr>${S[c].c.map(k=>`<th>${cab(c,k)}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr class="abre">${S[c].c.map((k,i)=>{const v=cel(c,k,x);const tit=c==='atendimentos'?k==='paciente':c==='supervisoes'?k==='estagiario':i===0,sit=['status','situacao'].includes(k);let h=tit?`<button class="link" data-ver="${c}" data-id="${esc(x.id)}">${esc(v)}</button>${c==='estagiarios'&&ordemDe(x)?`<small class="oe">${ordemDe(x)}</small>`:''}`:k==='clinica'||sit?tag(v):k==='portal'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">Abrir portal</a>`:Array.isArray(k)&&k[2]?`${k[2](x)}<span>${esc(v)}</span>`:`<span>${esc(v)}</span>`;return v===''&&i?'<td class="nd"></td>':`<td data-l="${cab(c,k)}" class="${tit?'tit':sit?'sit':Array.isArray(k)?'':'k-'+k}"><div>${h}</div></td>`}).join('')}</tr>`).join('')}</tbody></table>`;
@@ -182,7 +187,7 @@ const pedidos=()=>da('supervisoes').filter(s=>s.situacao==='Pedida'&&s.data>=iso
 const avisoSup=()=>{const n=pedidos().length;return n?`<div class="cfg"><b>${n===1?'1 pedido de supervisão espera':n+' pedidos de supervisão esperam'} sua resposta</b><button data-ir="supervisoes">Ver ${n===1?'pedido':'pedidos'}</button></div>`:''};
 function listaPedidos(){
  const l=pedidos().sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
- return l.length?`<h2>Esperando sua resposta</h2><div class="lis">${l.map(s=>`<article><div><h3>${esc(nm('estagiarios',s.estagiario))}</h3>${tag(s.clinica)}</div><p>${dt(s.data).toLocaleDateString('pt-BR',{weekday:'long'}).replace(/^./,c=>c.toUpperCase())}, ${fd(s.data)}, às ${esc(s.hora)} · ${esc(s.forma)}</p>${s.obs?`<p>${esc(s.obs)}</p>`:''}<div class="bar"><button class="pri" data-ver="supervisoes" data-id="${esc(s.id)}">Responder</button></div></article>`).join('')}</div><h2>Todas</h2>`:'';
+ return l.length?`<h2>Esperando sua resposta</h2><div class="lis">${l.map(s=>`<article><div><h3>${esc(nm('estagiarios',s.estagiario))}</h3>${tag(s.clinica)}</div><p>${dt(s.data).toLocaleDateString('pt-BR',{weekday:'long'}).replace(/^./,c=>c.toUpperCase())}, ${fd(s.data)}, às ${esc(s.hora)} · ${esc(s.forma)}</p>${s.obs?`<p>${esc(s.obs)}</p>`:''}<div class="bar"><button class="pri" data-ver="supervisoes" data-id="${esc(s.id)}">Responder</button></div></article>`).join('')}</div><h2>Lista de supervisões</h2>`:'';
 }
 function semana(){
  const ini=segunda(sem),ds=diasDe(ini).map(d=>d[1]),ats=da('atendimentos').filter(a=>ds.includes(a.data)),at=da('estagiarios').filter(e=>e.status==='Ativo');
@@ -229,17 +234,17 @@ function pintaTela(){
  resumo();
  if(port()){v.innerHTML=portal();return}
  if(view==='semana'){v.innerHTML=semana();return}
- if(view==='historico'){v.innerHTML=historico();return}
+ if(view==='historico'){if(demo)v.innerHTML='<p>O histórico e a cópia de segurança só funcionam com os dados reais. Saia do exemplo para usar.</p>';else HIST.pinta();return}
  if(view==='manual'){v.innerHTML=`<article class="doc">${telasDeEntrada.politicaHtml(MANUAL.texto)}</article>`;return}
  if(view==='dados'&&$('md')?.firstChild)return; // o formulário já está na tela: refazer apagaria o que foi digitado
  if(EXT[view]){v.innerHTML=demo?'<p>Esta área só funciona com os dados reais. Saia do exemplo para usar.</p>':E2.telas[view]();return}
- const r=linhas(),s=S[view];let h='';
+ const l=linhas(),r=daFase(l),s=S[view],datada=DATADAS.includes(view)&&da(view).length;let h='';
  if(view==='estudos'&&!D.estudos.length)h=`<section class="vazio"><h2>Monte a biblioteca do estágio</h2><p>Adicione livros e temas, ou comece com ${SUG.length} obras conhecidas de TCC, sistêmica, entrevista motivacional e prevenção de recaída. Você pode editar ou excluir cada uma.</p><div><button class="pri" data-sug="1">Adicionar as ${SUG.length} sugestões</button></div></section>`;
- else h+=(view==='supervisoes'?listaPedidos():view==='estagiarios'?avisoTempos():'')+(r.length?tabela(view,r):`<p>${da(view).length?'Nenhum resultado para esta busca.':view==='estagiarios'?'Nenhum estagiário ainda. A ficha aparece aqui quando ele conclui o cadastro pelo convite.':'Nada cadastrado aqui ainda. Use o botão “'+s.a+' '+s.s+'”.'}</p>`);
+ else h+=(view==='supervisoes'?listaPedidos():view==='estagiarios'?avisoTempos():'')+(datada?chipsFase(l):'')+(r.length?(f=>tabela(view,f.itens)+f.rodape)(listas.fatia(JSON.stringify([view,clin,busca.trim(),filtro,fase]),r)):`<p>${datada&&l.length?'Nada nesta parte da lista. Veja os outros botões acima.':da(view).length?'Nenhum resultado para esta busca.':view==='estagiarios'?'Nenhum estagiário ainda. A ficha aparece aqui quando ele conclui o cadastro pelo convite.':'Nada cadastrado aqui ainda. Use o botão “'+s.a+' '+s.s+'”.'}</p>`);
  v.innerHTML=h;
 }
 const X=`<button type="button" class="x" data-fecha="1" aria-label="Fechar">${ico('M6 6l12 12M18 6L6 18')}</button>`;
-const E2=telasDeEstagio({X,FILTRA,CL,grande,nEv,evento,classe:classeEv,miolo:mioloEv,inicioDaSemana:()=>segunda(sem),iso,papel,$,esc,toast:t=>toast(t),tag,fh,fd,D:()=>D,clin:()=>clin,adm:()=>adm,pinta:()=>pinta(),fecha:()=>fecha(),limpaDlg:()=>{ed=ver=null},autoriza:async e=>demo?noDemo('estagiarios',e.id,{...e,status:'Ativo'}):servico().autorizar(e.id),recusa:async id=>demo?noDemo('estagiarios',id):servico().recusar(id)});
+const E2=telasDeEstagio({fatia:(k,l)=>listas.fatia(JSON.stringify([view,clin,k]),l),X,FILTRA,CL,grande,nEv,evento,classe:classeEv,miolo:mioloEv,inicioDaSemana:()=>segunda(sem),iso,papel,$,esc,toast:t=>toast(t),tag,fh,fd,D:()=>D,clin:()=>clin,adm:()=>adm,pinta:()=>pinta(),fecha:()=>fecha(),limpaDlg:()=>{ed=ver=null},autoriza:async e=>demo?noDemo('estagiarios',e.id,{...e,status:'Ativo'}):servico().autorizar(e.id),recusa:async id=>demo?noDemo('estagiarios',id):servico().recusar(id)});
 const tudo=()=>{topo();ferr();pinta()};
 function toast(t,fn){clearTimeout(tt);$('toast').innerHTML=`<span>${esc(t)}</span>${fn?'<button>Desfazer</button>':''}`;$('toast').hidden=false;if(fn)$('toast').querySelector('button').onclick=()=>{$('toast').hidden=true;fn()};tt=setTimeout(()=>$('toast').hidden=true,7000)}
 
@@ -504,7 +509,8 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
  else if(d.sem){if(diaV){diaV='';history.replaceState(null,'','#'+view)}sem=d.sem==='0'?0:sem+ +d.sem;pinta()}
  else if(d.demo){demo=true;D=exemplo();tudo()}
  else if(b.id==='pv'||b.id==='vp'){prev=b.id==='pv';busca=filtro=assu='';tudo()}
- else if(b.id==='mais')leHist(hist.at(-1)?.id);
+ else if(d.pag){if(view==='historico'&&HIST.lendo())return;listas.anda(+d.pag);if(view==='historico')HIST.le();else pinta();scrollTo(0,0)}
+ else if('fase' in d){fase=d.fase;pinta();$('v').querySelector('.chips [aria-pressed=true]')?.focus({preventScroll:true})}
  else if(b.id==='copiar')baixaCopia(b);
  else if(b.id==='escolhe')$('arqcopia').click();
  else if(b.id==='restaura')restauraCopia(b);
@@ -516,10 +522,10 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
   if(!d.ok){d.ok=1;b.textContent='Confirmar exclusão';if(n){$('ferro').textContent=n===1?'O atendimento que ainda não aconteceu será cancelado.':`Os ${n} atendimentos que ainda não aconteceram serão cancelados.`;$('ferro').hidden=false}return}
   try{const[canc,desfaz]=await exclui(c,id,base,versao);fecha();const q=!demo&&base.arquivo?.id;if(q)ass?.delete(q).catch(()=>{});
    toast(canc?`Excluído. ${canc===1?'1 atendimento cancelado':canc+' atendimentos cancelados'}.`:'Excluído.',q?null:()=>desfeita(desfaz))}catch(e){toast(e?.m||FALHA)}}
- else if(b.id==='csv'){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'},fs=S[view].f.filter(f=>f.k);const t='\ufeff'+[fs.map(f=>q(f.l)),...linhas().map(x=>fs.map(f=>q(val(view,f.k,x))))].map(r=>r.join(';')).join('\r\n');try{await dl.save({filename:view+'.csv',data:t})}catch(_){}}
+ else if(b.id==='csv'){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'},fs=S[view].f.filter(f=>f.k);const t='\ufeff'+[fs.map(f=>q(f.l)),...daFase(linhas()).map(x=>fs.map(f=>q(val(view,f.k,x))))].map(r=>r.join(';')).join('\r\n');try{await dl.save({filename:view+'.csv',data:t});if(DATADAS.includes(view)&&fase)toast(`A planilha traz só “${nomeFase(fase)}”. Para baixar tudo, escolha “${nomeFase('')}”.`)}catch(_){}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value;pinta()}});
-document.addEventListener('change',async e=>{const t=e.target;if(t.id==='arqcopia')return leCopia(t);if(t.id==='filtro'){filtro=t.value;pinta()}else if(t.id==='per'){per=t.value;pinta()}else if(t.dataset.sit)mudaSit(t)});
+document.addEventListener('change',async e=>{const t=e.target;if(t.id==='arqcopia')return leCopia(t);if(t.id==='filtro'){filtro=t.value;pinta()}else if(t.dataset.sit)mudaSit(t)});
 // Situação trocada na ficha do atendimento: grava na hora e avisa ali mesmo.
 async function mudaSit(t){
  const x=D.atendimentos.find(a=>a.id===t.dataset.sit);if(!x)return;const novo={...x,situacao:t.value};
@@ -530,34 +536,16 @@ async function mudaSit(t){
 }
 // "#semana/2026-12-25" abre um dia da agenda; assim o botão voltar do navegador retorna à semana.
 const semanaDe=d=>{const x=new Date(d+'T00:00');x.setDate(x.getDate()-(x.getDay()+6)%7);return Math.round((x-segunda(0))/6048e5)};
-function rota(){prev=false;menuCel(false);const[h,dv='']=location.hash.slice(1).split('/'),era=diaV;diaV=/^20\d\d-\d\d-\d\d$/.test(dv)&&!isNaN(new Date(dv+'T00:00'))&&iso(new Date(dv+'T00:00'))===dv?dv:'';const n=adm?(TELAS.includes(h)||['relatorios','convites','historico'].includes(h)?h:'semana'):['meus','horas','estudos','dados','manual'].includes(h)?h:'agenda';if(n!=='semana')diaV='';if(n==='agenda')E2.rotaAgenda(h==='agenda'?location.hash.slice(1).split('/').slice(1):[]);if(diaV)sem=semanaDe(diaV);if(n!==view){view=n;busca=filtro=per=''}if(n==='historico')leHist();else if(EXT[n]&&n!=='manual'&&!demo)E2.abrir(n);tudo();if(diaV&&diaV!==era)$('v').querySelector(grande.matches?'h2':'.fx [aria-pressed=true]')?.focus({preventScroll:true})}
+function rota(){prev=false;menuCel(false);const[h,dv='']=location.hash.slice(1).split('/'),era=diaV;diaV=/^20\d\d-\d\d-\d\d$/.test(dv)&&!isNaN(new Date(dv+'T00:00'))&&iso(new Date(dv+'T00:00'))===dv?dv:'';const n=adm?(TELAS.includes(h)||['relatorios','convites','historico'].includes(h)?h:'semana'):['meus','horas','estudos','dados','manual'].includes(h)?h:'agenda';if(n!=='semana')diaV='';if(n==='agenda')E2.rotaAgenda(h==='agenda'?location.hash.slice(1).split('/').slice(1):[]);if(diaV)sem=semanaDe(diaV);if(n!==view){view=n;busca=filtro='';fase='hoje';HIST.limpa()}if(n==='historico')HIST.le(true);else if(EXT[n]&&n!=='manual'&&!demo)E2.abrir(n);tudo();if(diaV&&diaV!==era)$('v').querySelector(grande.matches?'h2':'.fx [aria-pressed=true]')?.focus({preventScroll:true})}
 addEventListener('hashchange',rota);
 
 // histórico e cópia de segurança
-let serv=null,seg=null,hist=[],hErro='',hFim=false,hVez=0,copia=null;
-async function leHist(antes){
- if(!seg||demo)return;const vez=++hVez;if(!antes){hist=[];hFim=false}hErro='';
- try{const l=await seg.historico(antes);if(vez!==hVez)return;hist=[...hist,...l];hFim=l.length<50}catch(_){if(vez!==hVez)return;hErro='Não foi possível abrir o histórico. Verifique a internet e tente de novo.'}
- if(view==='historico'&&!port())pinta();
-}
-const hOnde={grupos:'Grupos (retirado)',relatorios:'Relatórios',convites:'Convites',politicas:'Política de uso',entrada:'Convites'};
-const hNome=h=>{const x=h.depois||h.antes||{};if(h.colecao==='relatorios')return x.titulo;if(h.colecao==='convites')return x.email||'Convite por link';if(h.colecao==='politicas')return'Versão '+x.versao;if(h.colecao==='entrada')return'Entrada dos estagiários '+(x.ligada?'ligada':'desligada');const s=S[h.colecao];if(!s)return x.nome||h.registro;try{return s.nome(x)||h.registro}catch(_){return h.registro}};
-const igual=(a,b)=>JSON.stringify(a??'')===JSON.stringify(b??'');
-function hMuda(h){
- if(h.acao==='alterou'&&h.colecao==='relatorios'&&h.antes)return`<br><small>${esc(h.antes.situacao)} passou para ${esc(h.depois.situacao)}</small>`;
- if(h.acao==='alterou'&&h.colecao==='convites')return`<br><small>${h.depois.concluido_em?'Cadastro concluído':h.depois.cancelado_em?'Cancelado':''}</small>`;
- if(h.acao!=='alterou'||!S[h.colecao])return'';
- const l=[...S[h.colecao].f,...S[h.colecao].so||[]].filter(f=>f.k&&!igual(h.antes?.[f.k],h.depois?.[f.k]));
- return l.length?`<details><summary>${l.length===1?'1 campo alterado':l.length+' campos alterados'}</summary><dl>${l.map(f=>`<div><dt>${f.l}</dt><dd>${esc(val(h.colecao,f.k,h.antes||{})||'vazio')} <span class="none">passou para</span> ${esc(val(h.colecao,f.k,h.depois||{})||'vazio')}</dd></div>`).join('')}</dl></details>`:'';
-}
-function historico(){
- if(demo)return'<p>O histórico e a cópia de segurança só funcionam com os dados reais. Saia do exemplo para usar.</p>';
- const A={incluiu:'Incluiu',alterou:'Alterou',excluiu:'Excluiu'};
- return `<section><h2>Cópia de segurança</h2><p>Baixe um arquivo com os cadastros, relatórios e notas, convites, aceites, política de uso e histórico. Ele contém dados pessoais: guarde em local seguro. Os arquivos em PDF, Word e vídeo não entram na cópia. A restauração traz de volta só os cadastros; o restante serve para consulta.</p><div class="bar"><button class="pri" id="copiar">Baixar cópia de segurança</button><button id="escolhe">Restaurar de uma cópia</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section><h2>Alterações</h2>${hErro?`<p class="err" role="alert">${hErro}</p>`:!hist.length?`<p>${hFim?'Nenhuma alteração registrada ainda.':'Carregando o histórico…'}</p>`:`<table class="stack"><thead><tr><th>Quando</th><th>Quem</th><th>O que fez</th><th>Cadastro</th></tr></thead><tbody>${hist.map(h=>`<tr><td data-l="Quando"><div>${esc(new Date(h.quando).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}</div></td><td data-l="Quem"><div>${esc(h.quem)}</div></td><td data-l="O que fez"><div>${A[h.acao]||''}</div></td><td data-l="Cadastro"><div><span><b>${esc(hNome(h))}</b><br><small>${esc(S[h.colecao]?.n||hOnde[h.colecao]||'Configuração')}</small>${hMuda(h)}${h.acao==='excluiu'&&S[h.colecao]&&!D[h.colecao].some(x=>x.id===h.registro)?`<br><button data-recupera="${+h.id}">Recuperar</button>`:''}</span></div></td></tr>`).join('')}</tbody></table>${hFim?'':'<p><button id="mais">Ver alterações mais antigas</button></p>'}`}`;
-}
+let serv=null,seg=null,copia=null;
+const COPIA=`<section class="copia"><div><h2>Cópia de segurança</h2><p>Contém dados pessoais: guarde em local seguro. Arquivos em PDF, Word e vídeo não entram, e a restauração traz só os cadastros.</p></div><div class="bar"><button id="copiar">Baixar cópia</button><button id="escolhe">Restaurar</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section>`;
+const HIST=telaDoHistorico({$,esc,S,val,nm,iso,D:()=>D,copia:()=>COPIA,aberto:()=>view==='historico'&&!demo&&!port()&&!erro&&pronto.size>=alvo().length});
 async function recupera(id,b){
- const h=hist.find(x=>x.id===id);if(!h)return;b.disabled=true;
- try{const r=await servico().recuperar(id);toast(r.sem_arquivo?'Cadastro recuperado, sem o arquivo anexado.':'Cadastro recuperado.');leHist()}catch(e){b.disabled=false;toast(e?.m||FALHA)}
+ if(!HIST.item(id))return;b.disabled=true;
+ try{const r=await servico().recuperar(id);toast(r.sem_arquivo?'Cadastro recuperado, sem o arquivo anexado.':'Cadastro recuperado.');HIST.le(true)}catch(e){b.disabled=false;toast(e?.m||FALHA)}
 }
 async function baixaCopia(b){
  if(!seg||!dl)return toast('Os dados ainda não abriram. Tente de novo em instantes.');b.disabled=true;
@@ -577,7 +565,7 @@ async function leCopia(t){
 }
 async function restauraCopia(b){
  if(!copia?.length)return;b.disabled=true;b.textContent='Restaurando…';
- try{const{choques:n}=await servico().restaurar(copia);copia=null;fecha();toast('Cópia restaurada.'+(n?` Confira a agenda: ${n===1?'1 evento está':n+' eventos estão'} em choque de horário.`:''));leHist()}catch(e){b.disabled=false;b.textContent='Tentar de novo';toast(e?.m||'Não foi possível confirmar a restauração. Confira os cadastros e tente de novo.')}
+ try{const{choques:n}=await servico().restaurar(copia);copia=null;fecha();toast('Cópia restaurada.'+(n?` Confira a agenda: ${n===1?'1 evento está':n+' eventos estão'} em choque de horário.`:''));HIST.le(true)}catch(e){b.disabled=false;b.textContent='Tentar de novo';toast(e?.m||'Não foi possível confirmar a restauração. Confira os cadastros e tente de novo.')}
 }
 
 function exemplo(){
@@ -599,7 +587,7 @@ function inicia(st){
  rota();if(st?.ed)abre(st.ed.c,st.ed.id,st.ed.v);
  const nao='Não foi possível falar com o banco de dados. Verifique a internet e abra o site de novo.';
  conexao.use('downloads').then(d=>{dl=d;if(d&&$('csv'))$('csv').hidden=false}).catch(()=>{});
- conexao.use('seguranca').then(s=>{seg=s;if(view==='historico')leHist()}).catch(()=>{});
+ conexao.use('seguranca').then(s=>{seg=s;HIST.liga(s);if(view==='historico')HIST.le()}).catch(()=>{});
  conexao.use('servicos').then(s=>{serv=s}).catch(()=>{});
  conexao.use('assets').then(a=>{ass=a}).catch(()=>{});
  const t=setTimeout(()=>{if(pronto.size<alvo().length){erro='Os dados estão demorando para responder. Verifique a internet; a página continua tentando.';pinta()}},12000);

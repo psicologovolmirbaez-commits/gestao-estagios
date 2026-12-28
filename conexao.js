@@ -191,13 +191,7 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
   } });
   // Histórico de alterações e cópia de segurança (só o administrador passa pelas regras do banco).
   const seguranca = {
-    historico: async antesDe => {
-      let q = sb.from('historico').select('id,quando,quem,acao,colecao,registro,antes,depois').order('id', { ascending: false }).limit(50);
-      if (antesDe) q = q.lt('id', antesDe);
-      const { data, error } = await q;
-      if (error) throw error;
-      return data;
-    },
+    historico: p => rpc('historico_buscar', p),
     copia: async () => {
       const todos = [];
       for (let de = 0; ; de += 1000) {
