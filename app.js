@@ -467,7 +467,7 @@ function ficha(c,id){
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
 // Ninguém fica em dois atendimentos ao mesmo tempo, em nenhuma das clínicas. Na mesma clínica, começar no minuto em que outro termina vale. Entre clínicas, precisa sobrar TROCA minutos. Cancelado não ocupa horário.
-const TROCA=20;
+const TROCA=60; // O mesmo de privado.troca() em supabase/34_intervalo_clinicas.sql.
 // Com estagiário, o psicólogo só fica livre quando a marcação "participa" é retirada.
 const pessoas=a=>[...a.estagiario?[[a.estagiario,nm('estagiarios',a.estagiario)]]:[],...!a.estagiario||a.participa?[['psi:'+a.psicologo.trim().toLowerCase(),a.psicologo]]:[]];
 const faixa=a=>{const i=new Date(a.data+'T'+a.hora).getTime();return[i,i+(+a.duracao||0)*6e4]};

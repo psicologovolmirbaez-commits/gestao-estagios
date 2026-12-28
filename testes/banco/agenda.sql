@@ -48,8 +48,8 @@ select t.ok('atendimento passado entra como Realizado', atendimento_salvar('a0',
 select t.recusa('mesmo paciente no mesmo horário', $$select atendimento_salvar('a2', t.at('{"estagiario":"e2","participa":false,"hora":"10:30"}'), null)$$, 'Conflito de horário: P1 já tem atendimento com Um e Volmir Baez em 10/01/2040, das 10:00 às 10:50, em Canoas');
 select t.recusa('mesmo estagiário no mesmo horário', $$select atendimento_salvar('a2', t.at('{"paciente":"p2","participa":false,"hora":"09:30"}'), null)$$, 'Um já está no atendimento de P1');
 select t.recusa('mesmo psicólogo no mesmo horário', $$select atendimento_salvar('a2', t.at('{"paciente":"p2","estagiario":"","hora":"10:49"}'), null)$$, 'Volmir Baez já está');
-select t.recusa('menos de 20 minutos entre as clínicas', $$select atendimento_salvar('a2', t.at('{"clinica":"Cachoeirinha","paciente":"p4","estagiario":"","hora":"11:09"}'), null)$$, 'Intervalo curto entre as clínicas');
-select t.ok('20 minutos entre as clínicas bastam', atendimento_salvar('a3', t.at('{"clinica":"Cachoeirinha","paciente":"p4","estagiario":"","hora":"11:10"}'), null) is not null);
+select t.recusa('menos de 1 hora entre as clínicas', $$select atendimento_salvar('a2', t.at('{"clinica":"Cachoeirinha","paciente":"p4","estagiario":"","hora":"11:49"}'), null)$$, 'deixe pelo menos 60 minutos');
+select t.ok('1 hora entre as clínicas bastam', atendimento_salvar('a3', t.at('{"clinica":"Cachoeirinha","paciente":"p4","estagiario":"","hora":"11:50"}'), null) is not null);
 select t.ok('outro estagiário sem o psicólogo cabe no mesmo horário', atendimento_salvar('a4', t.at('{"paciente":"p2","estagiario":"e2","participa":false}'), null) is not null);
 select t.ok('começar no fim do outro vale', atendimento_salvar('a5', t.at('{"hora":"10:50","estagiario":"e1","participa":false}'), null) is not null);
 select t.ok('cancelado não ocupa', atendimento_salvar('a6', t.at('{"situacao":"Cancelado"}'), null) is not null);
@@ -96,3 +96,12 @@ select t.recusa('confirmar não desfaz o cancelamento', $$select supervisao_resp
 select t.recusa('nem salvar pelo formulário antigo', format($$select supervisao_salvar('s2', t.su('{"hora":"15:00"}'), %L)$$, :'v'), 'mudou depois');
 select t.ok('continua cancelada', t.dado('supervisoes','s2')->>'situacao' = 'Cancelada');
 select t.ok('o histórico registra quem gravou', (select quem from historico where colecao = 'supervisoes' and registro = 's4' order by id desc limit 1) = 'adm@x.com');
+
+\echo --- Horários livres para o estagiário, com o psicólogo na outra clínica das 12:00 às 12:50
+reset role; select t.como('adm@x.com') \g /dev/null
+set role authenticated;
+select atendimento_salvar('l1', t.at('{"clinica":"Cachoeirinha","paciente":"p4","estagiario":"","data":"2040-05-08","hora":"12:00"}'), null) \g /dev/null
+reset role;
+create temp table livre as select o.online, to_char(l.ini, 'HH24:MI') as hora from (values (false), (true)) o(online), privado.livres('e1', '2040-05-08', '2040-05-08', o.online) l;
+select t.ok('presencial: só com 1 hora antes e depois', (select array_agg(hora order by hora) from livre where not online and hora between '09:30' and '14:30') = '{09:30,10:00,14:00,14:30}');
+select t.ok('on-line: não exige deslocamento', exists (select 1 from livre where online and hora = '13:00') and not exists (select 1 from livre where online and hora = '12:30'));
