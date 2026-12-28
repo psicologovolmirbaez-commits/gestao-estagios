@@ -11,6 +11,9 @@ window.criarServicos = ({ rpc, dados }) => {
   return {
     versao: dados.versao,
     salvar: (c, id, p_dados, p_versao) => grava(c, id, SALVAR[c], { p_dados, p_versao }),
+    // Nome e contato valem para todas as fichas da pessoa, por isso a lista é buscada de novo quando há mais de uma.
+    salvarEstagiario: async (id, p_dados, p_versao, varias) => { await grava('estagiarios', id, 'estagiario_salvar', { p_dados, p_versao }); if (varias) await dados.recarregar(['estagiarios']).catch(() => {}); },
+    novoEstagio: (p_de, id, p_tipo, p_clinica) => grava('estagiarios', id, 'estagiario_novo_estagio', { p_de, p_tipo, p_clinica }),
     // "saida" vem da confirmação de que o estagiário sai: { p_marca, p_cancelar }.
     encerrar: async (id, p_versao, p_situacao, p_data, saida) => {
       const r = await chama('estagiarios', 'estagiario_encerrar', { p_id: id, p_versao, p_situacao, p_data, ...saida });

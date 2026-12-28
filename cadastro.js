@@ -146,8 +146,36 @@ window.telasDeEntrada = (() => {
     return `<label class="f${w}">${rotulo(f)}<input ${at} type="${f.t}" ${num} ${f.ac ? `autocomplete="${f.ac}"` : ''}>${dica}</label>`;
   }
 
+  // Telefones, CEP e cidade: ajuda ao digitar e devolve a função que confere os quatro campos.
+  function ligaContato(form) {
+    const e = form.elements, tels = [e.telefone, e.urgTel];
+    combo(e.cidade, CIDADES_RS); buscaCep(e);
+    tels.forEach(x => x.addEventListener('change', () => { x.value = telefone(x.value) || x.value; }));
+    return () => {
+      e.cep.setCustomValidity(e.cep.value && !/^\d{5}-?\d{3}$/.test(e.cep.value) ? 'O CEP tem 8 números, no formato 00000-000.' : '');
+      e.cidade.value = naLista(CIDADES_RS, e.cidade.value) || e.cidade.value.trim();
+      e.cidade.setCustomValidity(e.cidade.value && !/\p{L}{2}/u.test(e.cidade.value) ? 'Escreva o nome da cidade.' : '');
+      tels.forEach(x => { const t = telefone(x.value); if (t) x.value = t; x.setCustomValidity(x.value && !t ? 'Informe o DDD e os 9 dígitos, como (51) 99999-9999.' : ''); });
+    };
+  }
+  const invalido = area => [...area.querySelectorAll('input,select,textarea')].find(x => {
+    if (x.required && x.type !== 'checkbox' && x.type !== 'number') x.value = x.value.trimStart();
+    return !x.checkValidity();
+  });
+  // Preenche com o que já existe. A data avisa o próprio grupo, que mostra dia, mês e ano.
+  function preenche(form, ficha) {
+    for (const [k, v] of Object.entries(ficha)) {
+      const x = form.elements[k];
+      if (!x || v === '' || v === null || Array.isArray(v)) continue;
+      x.value = v;
+      if (x.type === 'date') x.dispatchEvent(new Event('input'));
+    }
+  }
+
+  // Com "c.ficha", é o novo estágio de quem já fez outro: vem preenchido, e tipo e clínica são do administrador.
+  const TRAVADOS = ['tipo', 'clinica'];
   function cadastro(caixa, c, email, enviar, sair) {
-    const passos = [];
+    const passos = [], fim = c.ficha ? 'Confirmar e entrar' : 'Concluir cadastro';
     for (const f of CAMPOS_FICHA) {
       if (f.adm) continue;
       if (f.passo) passos.push({ n: f.passo, h: '' });
@@ -158,7 +186,7 @@ window.telasDeEntrada = (() => {
     passos.forEach(p => { p.h += '</fieldset>'; });
     passos.at(-1).h += `<fieldset><legend>Leitura e confirmação</legend><p class="w">Leia os dois textos antes de confirmar. O que você preencheu fica guardado enquanto lê.</p><div class="w ler"><button type="button" data-ler="politica">Ler a política de uso</button><button type="button" data-ler="manual">Ler o manual do estagiário</button></div></fieldset><div class="ace">${aceitePolitica}${caixaDe('manual', MANUAL.declaracao)}</div>`;
     caixa.classList.add('cad');
-    caixa.innerHTML = `<div class="telaform"><h1>Cadastro de estagiário</h1><p>O convite só é usado quando você concluir.</p><form novalidate autocomplete="on"><p class="etapa" tabindex="-1"></p><div class="barra" aria-hidden="true">${passos.map(() => '<i></i>').join('')}</div>${passos.map(p => `<section>${p.h}</section>`).join('')}<p class="err" role="alert" hidden></p><div class="act"><button type="button" class="volta">Voltar</button><button class="pri"></button></div><small>Conta: ${esc(email)} <button type="button" class="link sairc">Sair</button></small></form></div>
+    caixa.innerHTML = `<div class="telaform">${c.ficha ? '<h1>Seu novo estágio</h1><p>Os dados vieram do estágio anterior. Confira e altere o que mudou.</p>' : '<h1>Cadastro de estagiário</h1><p>O convite só é usado quando você concluir.</p>'}<form novalidate autocomplete="on"><p class="etapa" tabindex="-1"></p><div class="barra" aria-hidden="true">${passos.map(() => '<i></i>').join('')}</div>${passos.map(p => `<section>${p.h}</section>`).join('')}<p class="err" role="alert" hidden></p><div class="act"><button type="button" class="volta">Voltar</button><button class="pri"></button></div><small>Conta: ${esc(email)} <button type="button" class="link sairc">Sair</button></small></form></div>
       ${[['politica', 'Política de uso', '', c.politica.texto], ['manual', MANUAL.titulo, MANUAL.local, MANUAL.texto]].map(([k, t, sub, x]) => `<div class="pagpol" data-doc="${k}" hidden><h1 tabindex="-1">${esc(t)}</h1><article>${sub ? `<p><b>${esc(sub)}</b></p>` : ''}${politicaHtml(x)}<div class="act"><button type="button" class="pri">Voltar ao cadastro</button></div></article></div>`).join('')}`;
     const q = x => caixa.querySelector(x), form = q('form'), secs = [...form.querySelectorAll('section')], er = q('.err'), ok = form.querySelector('.pri'), docs = [...caixa.querySelectorAll('.pagpol')], tela = q('.telaform');
     let atual = 0, y = 0, lido = '';
@@ -170,7 +198,7 @@ window.telasDeEntrada = (() => {
       secs.forEach((x, n) => { x.hidden = n !== atual; });
       q('.etapa').innerHTML = `Etapa ${atual + 1} de ${secs.length}: <b>${passos[atual].n}</b>`;
       form.querySelectorAll('.barra i').forEach((x, n) => { x.className = n <= atual ? 'on' : ''; });
-      q('.volta').hidden = !atual; ok.textContent = atual === secs.length - 1 ? 'Concluir cadastro' : 'Continuar'; er.hidden = true;
+      q('.volta').hidden = !atual; ok.textContent = atual === secs.length - 1 ? fim : 'Continuar'; er.hidden = true;
       if (!foco) return;
       const volta = !lendo && lido; lido = lendo ? e.doc : '';
       scrollTo(0, volta ? y : 0);
@@ -185,27 +213,23 @@ window.telasDeEntrada = (() => {
     q('.sairc').onclick = sair;
 
     const e = form.elements;
-    combo(e.cidade, CIDADES_RS); buscaCep(e); datas(form);
+    const confereContato = ligaContato(form); datas(form);
+    if (c.ficha) {
+      preenche(form, c.ficha);
+      for (const k of TRAVADOS) { e[k].disabled = true; e[k].insertAdjacentHTML('afterend', '<em>Definido por Volmir Baez</em>'); }
+    }
     const limite = new Date(); limite.setFullYear(limite.getFullYear() - 18);
     const adulto = [limite.getFullYear(), limite.getMonth() + 1, limite.getDate()].map(x => String(x).padStart(2, '0')).join('-');
-    const tels = [e.telefone, e.urgTel];
-    tels.forEach(x => x.addEventListener('change', () => { x.value = telefone(x.value) || x.value; }));
     function confere(n) {
       secs[n].querySelectorAll('[data-um]').forEach(g => g.querySelector('input').setCustomValidity(g.querySelector(':checked') ? '' : 'Escolha pelo menos uma opção.'));
       const tempo = confereTempo({ inicio: e.inicio.value, fim: e.fim.value, meta: e.meta.value, semanal: e.semanal.value });
       e.semanal.setCustomValidity(tempo?.k === 'semanal' ? tempo.m : '');
       e.inicio.avisa(''); e.fim.avisa(tempo?.k === 'fim' ? tempo.m : '');
       e.nascimento.avisa(e.nascimento.value > adulto ? 'É preciso ter 18 anos ou mais.' : '');
-      e.cep.setCustomValidity(e.cep.value && !/^\d{5}-?\d{3}$/.test(e.cep.value) ? 'O CEP tem 8 números, no formato 00000-000.' : '');
-      e.cidade.value = naLista(CIDADES_RS, e.cidade.value) || e.cidade.value.trim();
-      e.cidade.setCustomValidity(e.cidade.value && !/\p{L}{2}/u.test(e.cidade.value) ? 'Escreva o nome da cidade.' : '');
-      tels.forEach(x => { const t = telefone(x.value); if (t) x.value = t; x.setCustomValidity(x.value && !t ? 'Informe o DDD e os 9 dígitos, como (51) 99999-9999.' : ''); });
+      confereContato();
       e.supDia2.setCustomValidity(e.supDia2.value && e.supDia2.value === e.supDia.value ? 'Escolha um dia diferente do primeiro.' : !e.supDia2.value && e.supHora2.value ? 'Escolha o dia deste horário.' : '');
       e.supHora2.setCustomValidity(e.supDia2.value && !e.supHora2.value ? 'Informe o horário do segundo dia.' : '');
-      return [...secs[n].querySelectorAll('input,select,textarea')].find(x => {
-        if (x.required && x.type !== 'checkbox' && x.type !== 'number') x.value = x.value.trimStart();
-        return !x.checkValidity();
-      });
+      return invalido(secs[n]);
     }
     form.addEventListener('input', ev => {
       form.querySelectorAll('[data-um] input').forEach(x => x.setCustomValidity(''));
@@ -218,16 +242,33 @@ window.telasDeEntrada = (() => {
       for (let n = 0; n < secs.length; n++) { const x = confere(n); if (x) { if (n !== atual) vai(n); return x.reportValidity(); } }
       const d = {}, fd = new FormData(form);
       for (const f of CAMPOS_FICHA) {
-        if (!f.k || f.adm) continue;
+        if (!f.k || f.adm || e[f.k].disabled) continue;
         d[f.k] = f.t === 'dias' ? fd.getAll(f.k) : f.t === 'number' && fd.get(f.k) !== '' ? +fd.get(f.k) : fd.get(f.k).trim();
       }
       ok.disabled = true; ok.textContent = 'Enviando…';
       try { await enviar({ ...d, aceita: e.aceita.checked, manual: e.manual.checked }); }
-      catch (x) { er.textContent = x?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'; er.hidden = false; ok.disabled = false; ok.textContent = 'Concluir cadastro'; }
+      catch (x) { er.textContent = x?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'; er.hidden = false; ok.disabled = false; ok.textContent = fim; }
+    };
+  }
+  // ---------- "Meus dados": o estagiário muda só o contato ----------
+  const CONTATO = ['telefone', 'cep', 'cidade', 'bairro', 'endereco', 'numero', 'complemento'], URGENCIA = ['urgNome', 'urgPar', 'urgTel'];
+  function meusDados(caixa, d, itens, enviar) {
+    const campos = l => l.map(k => campo({ ...CAMPOS_FICHA.find(f => f.k === k), ...(k === 'bairro' && { w: 0 }) })).join('');
+    caixa.innerHTML = `<div class="md"><form novalidate autocomplete="on"><fieldset><legend>Contato</legend>${campos(CONTATO)}</fieldset><fieldset><legend>Contato de emergência</legend>${campos(URGENCIA)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar alterações</button></div></form><section class="ficha"><h2>Dados do estágio</h2><p>Se algo aqui estiver errado, fale com Volmir Baez.</p><dl>${itens.filter(x => x[1]).map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section></div>`;
+    const form = caixa.querySelector('form'), er = form.querySelector('.err'), ok = form.querySelector('.pri'), confere = ligaContato(form);
+    preenche(form, d);
+    form.onsubmit = async ev => {
+      ev.preventDefault(); er.hidden = true; confere();
+      const x = invalido(form);
+      if (x) return x.reportValidity();
+      ok.disabled = true; ok.textContent = 'Salvando…';
+      try { await enviar(Object.fromEntries([...CONTATO, ...URGENCIA].map(k => [k, form.elements[k].value.trim()]))); }
+      catch (y) { er.textContent = y?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'; er.hidden = false; }
+      ok.disabled = false; ok.textContent = 'Salvar alterações';
     };
   }
   return {
-    politicaHtml, cadastro,
+    politicaHtml, cadastro, meusDados,
     aceite: (caixa, p, email, enviar, sair) => montar(caixa, 'Política de uso', 'Leia e aceite a versão atual para continuar.', quadro(p) + `<div class="ace">${aceitePolitica}</div>`, 'Aceitar e continuar', enviar, sair, email),
   };
 })();

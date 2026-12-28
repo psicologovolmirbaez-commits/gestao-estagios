@@ -11,7 +11,7 @@ window.telasDeEstagio = h => {
   const nota = n => n === null || n === undefined ? '' : (+n).toLocaleString('pt-BR');
   const op = (l, v, vazio) => (vazio ? `<option value="">${vazio}</option>` : '') + l.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(b)}</option>`; }).join('');
   const falha = x => x?.m || 'Não foi possível concluir. Verifique a internet e tente de novo.';
-  let estagio = '', sis = null, rel = null, hor = null, sema = null, conv = null, pol, ligada = false, erro = '', sit = '', tipo = '', ativos = '', busca = '', vez = 0;
+  let estagio = '', sis = null, rel = null, hor = null, dados = null, sema = null, conv = null, pol, ligada = false, erro = '', sit = '', tipo = '', ativos = '', busca = '', vez = 0;
 
   const abreDlg = html => { h.limpaDlg(); $('dlg').innerHTML = html.replace(/<\/(form|div)>$/, h.X + '$&'); if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0; };
   const acoes = (ok, extra = '') => `<p class="err" id="ferro" role="alert" hidden></p><div class="act">${extra}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">${ok}</button></div>`;
@@ -34,6 +34,7 @@ window.telasDeEstagio = h => {
     try {
       if (view === 'convites') { const r = await Promise.all([sis.convites(), sis.politica(), sis.entradaLigada()]); if (n !== vez) return; [conv, pol, ligada] = r; }
       else if (view === 'horas') { const r = await sis.horas(); if (n !== vez) return; hor = r; for (const x of hor.registros) x.atividade = atividade(x.atividade); }
+      else if (view === 'dados') { dados = null; const r = await sis.meusDados(); if (n !== vez) return; dados = r; }
       else if (view === 'agenda') { const r = await ag.abrir(sis, () => n === vez, () => h.pinta()); if (n !== vez) return; sema = r; estagio = r.tipo; }
       else if (view === 'meus') { const r = await Promise.all([sis.relatorios(), estagio || sis.semana(h.iso(h.inicioDaSemana())).then(s => s.tipo)]); if (n !== vez) return; [rel, estagio] = r; }
       else { const r = await sis.relatorios(); if (n !== vez) return; rel = r; }
@@ -105,6 +106,15 @@ window.telasDeEstagio = h => {
       if (colegas) await sis.relatorios().then(l => sis.colegas(l[0].id, colegas)).catch(() => { aviso = 'Relatório enviado, mas os colegas não foram salvos. Abra o relatório e use “Informar colegas”.'; });
       toast(aviso); abrir('meus');
     }, 'Enviando…');
+  }
+
+  // ---------- Estagiário: meus dados. O formulário fica em cadastro.js ----------
+  function telaDados() {
+    const p = espera(dados); if (p) return p;
+    const d = dados;
+    // O formulário só pode ser montado depois que a página recebe a caixa dele.
+    queueMicrotask(() => { const cx = $('md'); if (cx && !cx.firstChild) telasDeEntrada.meusDados(cx, d, [['Nome', d.nome], ['E-mail de acesso', d.email], ['Data de nascimento', h.fd(d.nascimento)], ['Instituição de ensino', d.faculdade], ['Semestre', d.semestre], ['Modalidade do curso', d.modalidade], ['Tipo de estágio', d.tipo], ['Clínica', d.clinica], ['Período', d.inicio && d.fim ? `${h.fd(d.inicio)} a ${h.fd(d.fim)}` : ''], ['Carga horária', [d.meta && h.fh(+d.meta), d.semanal && h.fh(+d.semanal) + ' por semana'].filter(Boolean).join(', ')], ['Dias', (d.dias || []).join(', ')]], async f => { await sis.meusDadosSalvar(f); Object.assign(d, f); toast('Dados salvos.'); }); });
+    return '<div id="md"></div>';
   }
 
   // ---------- Estagiário: agenda, só para consulta. As visões ficam em agenda.js ----------
@@ -297,5 +307,5 @@ window.telasDeEstagio = h => {
     return true;
   }
   document.addEventListener('input', e => { const v = e.target.value; if (e.target.id === 'rbusca') busca = v; else if (e.target.id === 'rativos') ativos = v; else if (e.target.id === 'rtipo') tipo = v; else return; h.pinta(); });
-  return { abrir, clique, rotaAgenda: ag.rota, telas: { agenda, meus, horas, relatorios: recebidos, convites }, ferr: { relatorios: ferrRecebidos }, acao: { agenda: acaoAgenda, meus: () => '<button class="pri" data-rel="novo">Enviar relatório</button>' } };
+  return { abrir, clique, rotaAgenda: ag.rota, telas: { agenda, meus, horas, dados: telaDados, relatorios: recebidos, convites }, ferr: { relatorios: ferrRecebidos }, acao: { agenda: acaoAgenda, meus: () => '<button class="pri" data-rel="novo">Enviar relatório</button>' } };
 };

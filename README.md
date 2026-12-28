@@ -17,7 +17,7 @@ O site usa HTML, CSS e JavaScript puros, sem etapa de compilação.
 | `app.js` | Telas do administrador, agenda e portal de estudos |
 | `relatorios.js` | Relatórios, convites e "Minhas horas" |
 | `agenda.js` | "Minha agenda", do estagiário: dia, semana e mês |
-| `cadastro.js` e `ficha.js` | Cadastro por convite e campos da ficha |
+| `cadastro.js` e `ficha.js` | Cadastro por convite, novo estágio, "Meus dados" e campos da ficha |
 | `politica.js` e `manual.js` | Modelo da política de uso e manual do estagiário |
 | `cidades.js` | Sugestões do campo Cidade |
 | `marca/` | Identidade visual |

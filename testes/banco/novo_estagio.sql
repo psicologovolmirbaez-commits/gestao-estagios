@@ -1,0 +1,113 @@
+-- Mais de um estágio da mesma pessoa e "Meus dados" (SQL 24).
+\ir preparo.sql
+create function t.fi(o jsonb default '{}') returns jsonb language sql as $$ select '{"nome":"Três da Silva","nascimento":"2000-01-02","telefone":"(51) 98888-0001","cep":"","cidade":"Canoas","endereco":"Rua A","numero":"1","complemento":"Casa","bairro":"Centro",
+  "urgNome":"Mãe","urgPar":"Mãe","urgTel":"(51) 98888-0002","faculdade":"f1","semestre":"9º","modalidade":"EAD","clinica":"Canoas","tipo":"Estágio básico","inicio":"2027-01-04","fim":"2027-06-30","meta":120,"semanal":12,
+  "dias":["Terça"],"supDia":"Sexta","supHora":"14:00","supDia2":"","supHora2":"","supForma":"Presencial","docs":["Seguro"],"docsOutros":"","pendencias":"","info":""}'::jsonb || o $$;
+create function t.concluir(o jsonb default '{}') returns void language sql as $$ select novo_estagio_concluir(t.fi(o), 1, true, true, '2026-12-25') $$;
+create function t.gente(e text) returns bigint language sql security definer as $$ select count(*) from public.registros where colecao = 'estagiarios' and dados->>'email' = e $$;
+create function t.aceites(e text) returns text language sql security definer as $$ select string_agg(estagiario, ',' order by id) from public.aceites where email = e $$;
+grant execute on all functions in schema t to authenticated, anon;
+insert into registros (colecao, id, dados) values ('faculdades','f0','{"nome":"F0"}'), ('faculdades','f1','{"nome":"F1"}'),
+  ('horas','h1','{"estagiario":"e3","data":"2026-05-01","horas":80,"atividade":"Observação da rotina"}'),
+  ('atendimentos','a1','{"estagiario":"e3","paciente":"p1","clinica":"Canoas","data":"2026-05-04","hora":"10:00","duracao":50,"psicologo":"Volmir Baez","participa":true,"situacao":"Realizado"}');
+update registros set dados = dados || '{"faculdade":"f0","semestre":"5º","modalidade":"Presencial","telefone":"antigo","obs":"anotação do Volmir","inicio":"2026-03-02","encerrado":"2026-07-10"}' where id = 'e3';
+insert into aceites (email, estagiario, versao, confirmou_envio, aceitou_politica) values ('e3@x.com','e3',1,true,true);
+insert into relatorios (estagiario, tipo, titulo, periodo, situacao) values ('e3','Semanal','Antigo','maio','Aprovado');
+
+select t.como('e3@x.com') \g /dev/null
+set role authenticated;
+\echo --- Quem já saiu continua sem acesso
+select t.ok('encerrado não entra', meu_papel() is null);
+select t.recusa('nem conclui um estágio que não foi aberto', $$select t.concluir()$$, 'sem acesso');
+select t.recusa('nem abre um estágio', $$select estagiario_novo_estagio('e3','x','Estágio básico','Canoas')$$, 'administrador');
+
+select t.como('adm@x.com') \g /dev/null
+\echo --- O Volmir abre
+select t.recusa('estágio ainda ativo', $$select estagiario_novo_estagio('e1','x','Estágio básico','Canoas')$$, 'Encerre o estágio atual');
+select t.recusa('tipo inválido', $$select estagiario_novo_estagio('e3','x','Outro','Canoas')$$, 'Tipo de estágio');
+select t.recusa('sem clínica', $$select estagiario_novo_estagio('e3','x','Estágio básico','')$$, 'Clínica');
+select t.recusa('segunda ficha solta com o mesmo e-mail', $$select estagiario_salvar('x', '{"nome":"X","email":" E3@x.com","status":"Ativo","clinica":"Canoas","tipo":"Estágio básico","faculdade":"f0"}', null)$$, 'e-mail');
+select t.recusa('nem encerrada, por fora', $$select t.fora('insert into registros (colecao, id, dados) values (''estagiarios'',''x'',''{"email":"E3@x.com","status":"Concluído"}'')')$$, 'outra pessoa');
+select t.recusa('situação de espera só pelo serviço', $$select estagiario_salvar('e3', t.dado('estagiarios','e3') || '{"status":"Aguardando o aluno"}', t.versao('estagiarios','e3'))$$, 'use "Novo estágio"');
+select t.recusa('convite para quem já fez estágio', $$select convite_criar('e3@x.com')$$, 'use "Novo estágio"');
+select t.recusa('convite para quem tem estágio aberto', $$select convite_criar('e1@x.com')$$, 'Já existe uma ficha');
+select estagiario_novo_estagio('e3','e3b','Estágio específico','Cachoeirinha') \g /dev/null
+select t.ok('ficha nova com os dados da pessoa e sem os do estágio', t.dado('estagiarios','e3b') @> '{"nome":"Três","faculdade":"f0","semestre":"5º","tipo":"Estágio específico","clinica":"Cachoeirinha","status":"Aguardando o aluno","pessoa":"e3","obs":"","inicio":"","encerrado":""}');
+select t.ok('a anterior não muda', t.dado('estagiarios','e3') @> '{"status":"Concluído","tipo":"Estágio básico","encerrado":"2026-07-10","obs":"anotação do Volmir"}');
+select t.recusa('dois abertos', $$select estagiario_novo_estagio('e3','e3c','Estágio básico','Canoas')$$, 'outro estágio em aberto');
+select t.recusa('reabrir o antigo', $$select estagiario_salvar('e3', t.dado('estagiarios','e3') || '{"status":"Ativo"}', t.versao('estagiarios','e3'))$$, 'outro estágio em aberto');
+select t.recusa('marcar atendimento antes de o aluno concluir', $$select atendimento_salvar('n1', t.at('{"clinica":"Cachoeirinha","paciente":"p4","estagiario":"e3b"}'), null)$$, 'ativos');
+
+select t.como('e3@x.com') \g /dev/null
+\echo --- O aluno confere e conclui
+select t.ok('cai na tela do novo estágio', meu_papel() = 'novo_estagio');
+select t.ok('sem ver nada do sistema até concluir', (select count(*) from registros) = 0 and (select count(*) from relatorios) = 0);
+select t.recusa('nem as horas', $$select minhas_horas()$$, 'sem acesso');
+select t.recusa('nem "Meus dados"', $$select meus_dados()$$, 'sem acesso');
+select t.ok('formulário já preenchido', novo_estagio_ver()->'ficha' @> '{"nome":"Três","semestre":"5º","tipo":"Estágio específico"}' and jsonb_array_length(novo_estagio_ver()->'faculdades') = 2);
+select t.ok('sem as observações do Volmir', novo_estagio_ver()::text !~ 'obs|anotação');
+select t.recusa('sem aceitar a política', $$select novo_estagio_concluir(t.fi(), 1, true, false, '2026-12-25')$$, 'confirmações');
+select t.recusa('política de outra versão', $$select novo_estagio_concluir(t.fi(), 9, true, true, '2026-12-25')$$, 'política foi atualizada');
+select t.recusa('telefone errado', $$select t.concluir('{"telefone":"123"}')$$, 'telefones');
+select t.recusa('término antes do início', $$select t.concluir('{"fim":"2026-01-01"}')$$, 'término');
+select t.recusa('mais de 40 horas por semana', $$select t.concluir('{"semanal":41}')$$, '40 horas');
+select t.concluir('{"email":"outro@x.com","status":"Concluído","obs":"invadi","pessoa":"e1","encerrado":"2020-01-01"}') \g /dev/null
+select t.ok('tipo e clínica continuam os do Volmir', t.dado('estagiarios','e3b') @> '{"tipo":"Estágio específico","clinica":"Cachoeirinha"}');
+select t.ok('e-mail, situação, observações e pessoa não vêm do aluno', t.dado('estagiarios','e3b') @> '{"email":"e3@x.com","status":"Ativo","obs":"","pessoa":"e3","encerrado":""}');
+select t.ok('o resto é o que ele preencheu', t.dado('estagiarios','e3b') @> '{"nome":"Três da Silva","faculdade":"f1","semestre":"9º","meta":120,"inicio":"2027-01-04"}');
+select t.ok('nome e contato mudam também na ficha antiga', t.dado('estagiarios','e3') @> '{"nome":"Três da Silva","telefone":"(51) 98888-0001"}');
+select t.ok('faculdade e semestre da antiga ficam', t.dado('estagiarios','e3') @> '{"faculdade":"f0","semestre":"5º","status":"Concluído"}');
+select t.ok('entra direto', meu_papel() = 'estagiario');
+select t.ok('cada estágio tem o seu aceite', t.aceites('e3@x.com') = 'e3,e3b');
+select t.recusa('não conclui duas vezes', $$select t.concluir()$$, 'sem acesso');
+select t.ok('horas do zero, com a meta nova', minhas_horas()->>'meta' = '120' and minhas_horas()->'registros' = '[]' and (minhas_horas()->>'atendimentos')::numeric = 0);
+select t.ok('agenda e relatórios antigos não aparecem', minha_semana('2026-05-04')->'atendimentos' = '[]' and (select count(*) from relatorios) = 0);
+
+\echo --- Meus dados
+select t.ok('vê só o que é seu', meus_dados() @> '{"nome":"Três da Silva","faculdade":"F1","tipo":"Estágio específico"}' and not meus_dados() ?| array['obs','pessoa','status']);
+select meus_dados_salvar(t.fi('{"telefone":"(51) 97777-0001","nome":"Outro nome","email":"x@x.com","tipo":"Estágio básico","semestre":"1º","meta":1,"status":"Concluído","obs":"oi"}')) \g /dev/null
+select t.ok('muda o contato', t.dado('estagiarios','e3b')->>'telefone' = '(51) 97777-0001');
+select t.ok('e mais nada', t.dado('estagiarios','e3b') @> '{"nome":"Três da Silva","email":"e3@x.com","tipo":"Estágio específico","semestre":"9º","meta":120,"status":"Ativo","obs":""}');
+select t.ok('o contato vale para todas as fichas da pessoa', t.dado('estagiarios','e3')->>'telefone' = '(51) 97777-0001');
+select t.recusa('contato incompleto', $$select meus_dados_salvar(t.fi('{"urgNome":" "}'))$$, 'obrigatórios');
+select t.recusa('parentesco fora da lista', $$select meus_dados_salvar(t.fi('{"urgPar":"Vizinho"}'))$$, 'obrigatórios');
+select t.recusa('sem gravação direta na tabela', $$update registros set dados = '{}' where id = 'e3b'$$, 'permission denied');
+select t.como('e1@x.com') \g /dev/null
+select t.ok('outro estagiário só vê os dele', meus_dados()->>'email' = 'e1@x.com');
+select t.como('adm@x.com') \g /dev/null
+select t.recusa('administrador não usa "Meus dados"', $$select meus_dados()$$, 'sem acesso');
+select t.ok('o histórico diz quem mudou', (select quem from historico where registro = 'e3b' and depois->>'telefone' = '(51) 97777-0001' order by id limit 1) = 'e3@x.com');
+
+\echo --- O Volmir continua no controle
+select t.ok('a tela não troca a pessoa', estagiario_salvar('e3b', t.dado('estagiarios','e3b') || '{"pessoa":"e1","email":"novo@x.com"}', t.versao('estagiarios','e3b'))->'dados'->>'pessoa' = 'e3');
+select t.ok('trocar o e-mail troca em todas', t.gente('novo@x.com') = 2);
+select t.recusa('e-mail de outra pessoa', $$select estagiario_salvar('e3b', t.dado('estagiarios','e3b') || '{"email":"e1@x.com"}', t.versao('estagiarios','e3b'))$$, 'Já existe uma ficha');
+select t.recusa('versão antiga da ficha antiga', $$select estagiario_salvar('e3', t.dado('estagiarios','e3'), '2020-01-01')$$, 'mudou depois');
+select t.como('e3@x.com') \g /dev/null
+select t.ok('o e-mail antigo perde o acesso', meu_papel() is null);
+select t.como('novo@x.com') \g /dev/null
+select t.ok('o novo precisa aceitar a política', meu_papel() = 'aceite');
+select politica_aceitar(1, true, true) \g /dev/null
+select t.ok('e entra', meu_papel() = 'estagiario');
+select t.como('adm@x.com') \g /dev/null
+select estagiario_encerrar('e3b', t.versao('estagiarios','e3b'), 'Concluído', (now() at time zone 'America/Sao_Paulo')::date::text) from (select t.fora($$update registros set dados = dados || '{"inicio":"2026-08-03"}' where id = 'e3b'$$)) x \g /dev/null
+select estagiario_novo_estagio('e3b','e3c','Estágio básico','Canoas') \g /dev/null
+select t.ok('terceiro estágio, com a mesma pessoa', t.dado('estagiarios','e3c')->>'pessoa' = 'e3');
+select cadastro_excluir('estagiarios','e3c', t.versao('estagiarios','e3c')) \g /dev/null
+select t.ok('aberto por engano pode ser excluído', t.dado('estagiarios','e3c') is null);
+select exclusao_desfazer('estagiarios','e3c') \g /dev/null
+select t.ok('e volta ligado à pessoa', t.dado('estagiarios','e3c')->>'pessoa' = 'e3');
+select jsonb_agg(t.cp) as copia from (select jsonb_build_object('colecao', colecao, 'id', id, 'dados', dados) as cp from registros where colecao = 'estagiarios') t \gset
+select t.ok('a cópia restaura todas as fichas', (copia_restaurar(:'copia')->>'total')::int = 6 and t.dado('estagiarios','e3b')->>'pessoa' = 'e3');
+
+\echo --- Convite continua igual
+select convite_criar('zero@x.com')->>'token' as tk \gset
+select convite_criar(null)->>'token' as tl \gset
+select t.como('zero@x.com') \g /dev/null
+select t.ok('cadastro por convite', convite_concluir(:'tk', t.fi(), 1, true, true, '2026-12-25') = '{"status":"Ativo"}');
+select t.ok('e o acesso é imediato', meu_papel() = 'estagiario');
+select t.recusa('quem já tem ficha não usa outro convite', format('select convite_concluir(%L, t.fi(), 1, true, true, ''2026-12-25'')', :'tl'), 'já tem cadastro');
+select t.como('sete@x.com') \g /dev/null
+select t.recusa('convite com telefone errado', format('select convite_concluir(%L, t.fi(''{"telefone":"1"}''), 1, true, true, ''2026-12-25'')', :'tl'), 'telefones');
+select t.ok('link sem e-mail espera autorização', convite_concluir(:'tl', t.fi(), 1, true, true, '2026-12-25') = '{"status":"Aguardando autorização"}');
+select t.ok('e cai na tela de espera', meu_papel() = 'aguardando');
