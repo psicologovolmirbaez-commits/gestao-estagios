@@ -129,15 +129,17 @@ window.telasDeEstagio = h => {
   const acaoAgenda = () => /específico/i.test(sema?.tipo || '') && sema.supervisoes ? '<button class="pri" data-sup="1">Pedir supervisão</button>' : '';
   function formSup() {
     const minhas = sups().filter(s => s.data >= hoje() && ['Pedida', 'Confirmada'].includes(s.situacao));
-    abreDlg(`<form class="largo"><h2 id="dt">Supervisão com o Volmir</h2>${minhas.length ? `<h3>Marcadas</h3><ul class="ver">${minhas.map(s => `<li>${diaCurto(s.data)}, às ${esc(s.hora)}, ${s.forma === 'On-line' ? 'on-line' : 'em ' + esc(s.clinica)} ${tag(s.situacao)} <button type="button" data-supcanc="${esc(s.id)}">Cancelar</button>${s.resposta ? `<p>${esc(s.resposta)}</p>` : ''}</li>`).join('')}</ul>` : ''}<h3>Novo pedido</h3><p>Só aparecem os dias e horários livres. O pedido vale depois que o Volmir confirmar.</p><fieldset><div class="f w" role="group" aria-label="Forma">Forma<div class="chk"><label><input type="radio" name="forma" value="Presencial" checked><span>Presencial<span id="supcli"></span></span></label><label><input type="radio" name="forma" value="On-line">On-line</label></div></div><div class="f w" id="supdias" role="group" aria-label="Dia" aria-live="polite"></div><div class="f w" id="suphoras" role="group" aria-label="Horário" aria-live="polite" hidden></div><label class="f w">O que você quer revisar <span class="op">(opcional)</span><textarea name="obs" maxlength="500"></textarea><em>${SIGLAS}</em></label></fieldset>${acoes('Pedir supervisão')}</form>`);
-    const f = $('dlg').querySelector('form'), primeiro = hoje(); let de = primeiro, livres = null, pedido = 0;
+    abreDlg(`<form class="largo"><h2 id="dt">Supervisão com o Volmir</h2>${minhas.length ? `<h3>Marcadas</h3><ul class="ver">${minhas.map(s => `<li>${diaCurto(s.data)}, às ${esc(s.hora)}, ${s.forma === 'On-line' ? 'on-line' : 'em ' + esc(s.clinica)} ${tag(s.situacao)} <button type="button" data-supcanc="${esc(s.id)}">Cancelar</button>${s.resposta ? `<p>${esc(s.resposta)}</p>` : ''}</li>`).join('')}</ul>` : ''}<h3>Novo pedido</h3><p>Só aparecem os dias e horários livres. O pedido vale depois que o Volmir confirmar.</p><fieldset><div class="f w" role="group" aria-label="Forma">Forma<div class="chk"><label><input type="radio" name="forma" value="Presencial" checked><span>Presencial<span id="supcli"></span></span></label><label><input type="radio" name="forma" value="On-line">On-line</label></div></div><div class="f w" id="supdias" role="group" aria-label="Dia" aria-live="polite"></div><div class="f w" id="suphoras" role="group" aria-label="Horário" aria-live="polite" hidden></div><p class="guarda av w" id="supfim" role="status" hidden></p><label class="f w">O que você quer revisar <span class="op">(opcional)</span><textarea name="obs" maxlength="500"></textarea><em>${SIGLAS}</em></label></fieldset>${acoes('Pedir supervisão')}</form>`);
+    const f = $('dlg').querySelector('form'), primeiro = hoje(); let de = primeiro, livres = null, pedido = 0, fim = '';
     const mais = n => { const [a, m, d] = de.split('-').map(Number); return h.iso(new Date(a, m - 1, d + n)); };
+    const pintaFim = () => { const t = avisoTermino(fim, f.data?.value || ''); $('supfim').hidden = !t; $('supfim').textContent = t && t + ' Você pode pedir assim mesmo. Se o estágio foi prorrogado, atualize a data em “Meus dados”.'; };
     const pintaHoras = () => {
+      pintaFim();
       const d = livres?.dias.find(x => x.data === f.data?.value); $('suphoras').hidden = !d;
       $('suphoras').innerHTML = d ? `Horários livres em ${diaCurto(d.data)}<div class="chk">${d.horas.map(x => `<label><input type="radio" name="hora" value="${esc(x)}" required>${esc(x)}</label>`).join('')}</div><em>Duração de ${+livres.duracao} minutos.</em>` : '';
     };
     const busca = async () => {
-      const n = ++pedido; livres = null; $('ok').disabled = true; $('supdias').innerHTML = 'Procurando horários livres…'; $('suphoras').hidden = true;
+      const n = ++pedido; livres = null; $('ok').disabled = true; $('supdias').innerHTML = 'Procurando horários livres…'; $('suphoras').hidden = $('supfim').hidden = true;
       try { const r = await sis.supHorarios(de, f.forma.value === 'On-line'); if (n !== pedido || !f.isConnected) return; livres = r; }
       catch (x) { if (n === pedido && f.isConnected) $('supdias').innerHTML = `<p class="err" role="alert">${esc(falha(x))}</p>`; return; }
       $('ok').disabled = false; $('supcli').textContent = ' em ' + livres.clinica;
@@ -151,6 +153,8 @@ window.telasDeEstagio = h => {
       try { await sis.supPedir(Object.fromEntries(d)); } catch (x) { busca(); throw x; }
       h.fecha(); toast('Pedido enviado. Acompanhe a resposta aqui.'); ag.vence(); abrir('agenda');
     }, 'Enviando…');
+    // Só para o aviso: se esta consulta falhar, o pedido segue sem ele.
+    sis.meusDados().then(d => { if (f.isConnected) { fim = d.fim; pintaFim(); } }).catch(() => {});
     busca();
   }
 

@@ -119,6 +119,8 @@ window.avisoTempo = ({ inicio, fim, meta, semanal, dias }) => {
   const conta = dias.length ? `O período tem ${contaDias(n)} de estágio, que somam ${fh(cabem)}` : `Com ${fh(semanal)} por semana, o período soma cerca de ${fh(Math.round(cabem))}`;
   return `${conta}. ${cabem < meta ? `${falta < 2 ? 'Falta' : 'Faltam'} ${dias.length ? '' : 'cerca de '}${fh(falta)} para a carga total de ${fh(meta)}.` : `É mais que o dobro da carga total de ${fh(meta)}.`}${dias.length ? '' : ' Marque os dias do estágio para uma conta exata.'}`;
 };
+// Avisa quando um compromisso cai depois do término previsto. Não impede: o estágio pode ser prorrogado.
+window.avisoTermino = (fim, data) => fim && data > fim ? `Esta data passa do término previsto do estágio, ${fim.split('-').reverse().join('/')}.` : '';
 // Atividades do registro de horas. Mudou aqui, mude também em supabase/11_revisao.sql.
 window.ESTUDO = 'Estudo e relatórios';
 window.ATIVIDADES = ['Grupo de atendimento', 'Observação da rotina', 'Supervisão e reuniões', ESTUDO];
