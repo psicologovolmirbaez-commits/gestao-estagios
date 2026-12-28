@@ -11,7 +11,7 @@ limpar() {
 }
 limpar; trap limpar EXIT
 sql -d postgres -c "create database $B"
-for f in testes/banco/base.sql supabase/estrutura.sql supabase/[0-9][0-9]_*.sql; do sql -d "$B" -f "$f" >/dev/null || { echo "Falhou ao aplicar $f"; exit 1; }; done
+for f in testes/banco/base.sql supabase/[0-9][0-9]_*.sql; do sql -d "$B" -f "$f" >/dev/null || { echo "Falhou ao aplicar $f"; exit 1; }; done
 # Cada arquivo de teste roda em uma cópia nova do banco.
 for t in agenda cadastros novo_estagio telefone_cep historico limite_horas reabrir_estagio aviso_cancelamento; do
   echo "=== $t"

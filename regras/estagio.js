@@ -44,7 +44,7 @@ export const nomeCurto = (estagiarios, e) => {
   return !repete(primeiro) ? primeiro(e) : !repete(comSobrenome) ? comSobrenome(e) : e.nome;
 };
 
-// O e-mail liga a conta Google à ficha, então só pode estar em uma pessoa. O banco confere de novo (privado.conferir_email).
+// O e-mail liga a conta Google à ficha, então só pode estar em uma pessoa. O banco confere de novo (índice registros_email_unico).
 export const mesmoEmail = t => (t || '').trim().toLowerCase();
 export const emailRepetido = (estagiarios, id, x) => {
   const m = mesmoEmail(x.email);

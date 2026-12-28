@@ -1,0 +1,101 @@
+-- Quem é quem, quem entra e o limite de uso.
+set check_function_bodies = off; -- uma função pode usar outra que vem depois
+
+-- E-mail da sessão, aceito somente quando a conta entrou pelo Google.
+create or replace function privado.email_google() returns text language sql stable set search_path = '' as $$
+  select case when coalesce(auth.jwt()->'app_metadata'->'providers', '[]'::jsonb) ? 'google'
+    then lower(auth.jwt()->>'email') end
+$$;
+
+create or replace function privado.eh_adm() returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from privado.administradores a where a.email = privado.email_google())
+$$;
+
+-- Enquanto a entrada dos estagiários estiver desligada, só o administrador entra.
+create or replace function privado.portal_ligado() returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from privado.ajustes where chave = 'portal_estagiarios' and ligado)
+$$;
+
+create or replace function privado.politica_atual() returns integer language sql stable security definer set search_path = '' as $$
+  select max(versao) from public.politicas
+$$;
+
+create or replace function privado.ficha_minha(p_status text) returns text language sql stable security definer set search_path = '' as $$
+  select r.id from privado.fichas r where privado.portal_ligado()
+    and lower(trim(r.dados->>'email')) = privado.email_google() and r.dados->>'status' = p_status order by r.id limit 1
+$$;
+
+create or replace function privado.eh_estagiario() returns boolean language sql stable security definer set search_path = '' as $$
+  select privado.meu_estagiario() is not null
+$$;
+
+-- Estagiário ativo que já aceitou a versão atual da política. Fora disso, devolve nulo.
+create or replace function privado.meu_estagiario() returns text language sql stable security definer set search_path = '' as $$
+  select privado.ficha_minha('Ativo') where exists (
+    select 1 from public.aceites a where a.email = privado.email_google() and a.versao = privado.politica_atual())
+$$;
+
+create or replace function public.meu_papel() returns text language sql stable set search_path = '' as $$
+  select case
+    when privado.eh_adm() then 'adm'
+    when privado.eh_estagiario() then 'estagiario'
+    when privado.ficha_minha('Ativo') is not null and privado.politica_atual() is not null then 'aceite'
+    when privado.ficha_minha('Aguardando o aluno') is not null and privado.politica_atual() is not null then 'novo_estagio'
+    when privado.ficha_minha('Aguardando autorização') is not null then 'aguardando' end
+$$;
+
+-- O Supabase chama antes de criar uma conta: só entra quem é administrador, tem ficha ou tem convite pendente.
+create or replace function privado.antes_de_criar_usuario(event jsonb) returns jsonb
+  language plpgsql stable security definer set search_path = '' as $$
+declare v_email text := lower(trim(event->'user'->>'email'));
+begin
+  if event->'user'->'app_metadata'->>'provider' = 'google' and (
+    exists (select 1 from privado.administradores a where a.email = v_email)
+    or (privado.portal_ligado() and (
+      exists (select 1 from privado.fichas r where lower(trim(r.dados->>'email')) = v_email
+        and r.dados->>'status' in ('Ativo','Aguardando autorização'))
+      -- Convite sem e-mail: a conta pode ser criada, mas não vê nada sem o token e a autorização.
+      or exists (select 1 from public.convites c where (c.email is null or c.email = v_email)
+        and c.concluido_em is null and c.cancelado_em is null and c.expira_em > now())))
+  ) then return '{}'::jsonb; end if;
+  return jsonb_build_object('error', jsonb_build_object('http_code', 403, 'message', 'Conta sem acesso.'));
+end $$;
+
+create or replace function privado.quem() returns text language sql stable security definer set search_path = '' as $$
+  select coalesce(privado.email_google(), nullif(current_setting('app.quem', true), ''), 'painel do Supabase')
+$$;
+
+create or replace function privado.so_adm() returns void language plpgsql stable set search_path = '' as $$
+begin if not privado.eh_adm() then raise exception 'Só o administrador pode fazer isso.' using errcode = '42501'; end if; end $$;
+
+-- Conta os usos de uma chave em uma janela de tempo e recusa o que passar do limite.
+create or replace function privado.limitar(p_chave text, p_max integer, p_segundos integer) returns boolean
+  language plpgsql security definer set search_path = '' as $$
+declare v_n integer;
+begin
+  insert into privado.uso as u (chave) values (p_chave)
+  on conflict (chave) do update set
+    n = case when u.inicio < now() - make_interval(secs => p_segundos) then 1 else u.n + 1 end,
+    inicio = case when u.inicio < now() - make_interval(secs => p_segundos) then now() else u.inicio end
+  returning n into v_n;
+  if random() < 0.01 then delete from privado.uso where inicio < now() - interval '2 days'; end if;
+  return v_n <= p_max;
+end $$;
+
+-- Roda antes de cada chamada à API, por conta (ou por endereço, sem login): 120 gravações por minuto. As consultas da agenda, das horas e dos horários de supervisão têm um contador próprio, de 300, para a visão do mês não gastar o limite das gravações.
+create or replace function public.limite_de_uso() returns void
+  language plpgsql security definer set search_path = '' as $$
+declare
+  v_cab json := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
+  v_conta text := nullif(current_setting('request.jwt.claims', true), '')::json->>'sub';
+  v_consulta boolean := coalesce(current_setting('request.path', true), '') ~ '/rpc/(minha_semana|minhas_horas|supervisao_horarios)$';
+begin
+  if current_setting('transaction_read_only') = 'on' or current_setting('role', true) = 'service_role' then return; end if;
+  if not privado.limitar(case when v_consulta then 'ler:' else 'api:' end
+      || coalesce(v_conta, v_cab->>'cf-connecting-ip', split_part(v_cab->>'x-forwarded-for', ',', 1), 'sem endereço'),
+      case when v_consulta then 300 else 120 end, 60) then
+    raise sqlstate 'PGRST' using
+      message = '{"code":"429","message":"Muitas ações em pouco tempo. Aguarde um minuto e tente de novo."}',
+      detail = '{"status":429,"status_text":"Too Many Requests","headers":{"Retry-After":"60"}}';
+  end if;
+end $$;

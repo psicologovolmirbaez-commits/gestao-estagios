@@ -12,4 +12,4 @@ LIB=${LIBFAKETIME:-$(ls /usr/lib/*/faketime/libfaketime.so.1 | head -1)}
 for i in $(seq 100); do "$BIN/pg_isready" -q && break; sleep .1; done
 "$BIN/pg_isready" -q || { cat "$D/log"; exit 1; }
 psql -X -q -d postgres -c 'create database modelo'
-for f in testes/banco/base.sql supabase/estrutura.sql supabase/[0-9][0-9]_*.sql testes/telas/dados/_completa.sql; do psql -X -q -v ON_ERROR_STOP=1 -d modelo -f "$f" >/dev/null || { echo "Falhou ao aplicar $f"; exit 1; }; done
+for f in testes/banco/base.sql supabase/[0-9][0-9]_*.sql testes/telas/dados/_completa.sql; do psql -X -q -v ON_ERROR_STOP=1 -d modelo -f "$f" >/dev/null || { echo "Falhou ao aplicar $f"; exit 1; }; done

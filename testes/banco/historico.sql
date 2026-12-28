@@ -1,4 +1,4 @@
--- Pesquisa e paginação do histórico (SQL 26, 27 e 29).
+-- Pesquisa e paginação do histórico.
 \ir preparo.sql
 create function t.p(t text, campos text[] default '{}', colecoes text[] default '{}', acoes text[] default '{}') returns jsonb language sql as $$
   select jsonb_build_object('t', t, 'n', regexp_replace(t, '\D', '', 'g'), 'campos', campos, 'colecoes', colecoes, 'acoes', acoes) $$;

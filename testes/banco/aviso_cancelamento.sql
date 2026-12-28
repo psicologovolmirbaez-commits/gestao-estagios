@@ -1,4 +1,4 @@
--- Aviso de supervisão cancelada ou excluída (SQL 32 e 33): só aparece quando não foi o próprio estagiário quem cancelou.
+-- Aviso de supervisão cancelada ou excluída: só aparece quando não foi o próprio estagiário quem cancelou.
 \ir preparo.sql
 create function t.avisar(i text) returns boolean language sql as $$ select (x->>'avisar')::boolean from jsonb_array_elements(minha_semana('2040-02-06')->'supervisoes') x where x->>'id' = i $$;
 grant execute on function t.avisar(text) to authenticated;

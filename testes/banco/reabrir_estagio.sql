@@ -1,4 +1,4 @@
--- Reabrir um estágio encerrado por engano (SQL 31).
+-- Reabrir um estágio encerrado por engano.
 \ir preparo.sql
 -- "motivo" de cada compromisso, na ordem em que a tela recebe.
 create function t.motivos(i text) returns text language sql as $$ select string_agg(concat_ws('=', x->>'id', nullif(x->>'motivo', '')), ' ; ' order by n) from jsonb_array_elements(estagiario_reabertura(i)->'itens') with ordinality y(x, n) $$;

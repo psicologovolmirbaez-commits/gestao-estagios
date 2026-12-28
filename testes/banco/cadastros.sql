@@ -1,4 +1,4 @@
--- Serviços dos demais cadastros (SQL 22) e fim da gravação direta (SQL 23).
+-- Serviços dos demais cadastros e fim da gravação direta.
 \ir preparo.sql
 create function t.pa(o jsonb default '{}') returns jsonb language sql as $$ select '{"nome":"Novo","clinica":"Canoas","psicologo":"Volmir Baez","inicio":"2026-01-01","status":"Em tratamento","obs":""}'::jsonb || o $$;
 create function t.es(o jsonb default '{}') returns jsonb language sql as $$ select '{"nome":"Nova","email":"nova@x.com","status":"Ativo","clinica":"Canoas","tipo":"Estágio básico","faculdade":"f0"}'::jsonb || o $$;

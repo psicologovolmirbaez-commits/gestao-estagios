@@ -1,4 +1,4 @@
--- E-mail único e serviços da agenda (SQL 20 e 21). Cada linha "ok" é uma regra conferida; a primeira falha interrompe tudo.
+-- E-mail único e serviços da agenda. Cada linha "ok" é uma regra conferida; a primeira falha interrompe tudo.
 \ir preparo.sql
 \echo --- E-mail único
 select t.como('adm@x.com') \g /dev/null

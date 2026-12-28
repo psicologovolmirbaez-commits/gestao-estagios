@@ -1,4 +1,4 @@
--- Mais de um estágio da mesma pessoa e "Meus dados" (SQL 24).
+-- Mais de um estágio da mesma pessoa e "Meus dados".
 \ir preparo.sql
 create function t.fi(o jsonb default '{}') returns jsonb language sql as $$ select '{"nome":"Três da Silva","nascimento":"2000-01-02","telefone":"51988880001","cep":"","cidade":"Canoas","endereco":"Rua A","numero":"1","complemento":"Casa","bairro":"Centro",
   "urgNome":"Mãe","urgPar":"Mãe","urgTel":"51988880002","faculdade":"f1","semestre":"9º","modalidade":"EAD","clinica":"Canoas","tipo":"Estágio básico","inicio":"2027-01-04","fim":"2027-06-30","meta":120,"semanal":6,

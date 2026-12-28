@@ -1,4 +1,4 @@
--- Limites de 6 horas por dia e 30 por semana (SQL 30).
+-- Limites de 6 horas por dia e 30 por semana.
 \ir preparo.sql
 create function t.fi(o jsonb default '{}') returns jsonb language sql as $$ select '{"inicio":"2026-08-03","fim":"2026-12-18","meta":300,"semanal":12,"dias":["Terça","Quinta"]}'::jsonb || o $$;
 create function t.registro(d date) returns text language sql security definer as $$ select id from public.registros where colecao = 'horas' and dados->>'data' = d::text order by atualizado_em desc limit 1 $$;

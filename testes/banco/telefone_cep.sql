@@ -1,4 +1,4 @@
--- Telefone, CEP e ramal (SQL 25): texto, só com os números.
+-- Telefone, CEP e ramal: texto, só com os números.
 \ir preparo.sql
 
 \echo --- O que vale
