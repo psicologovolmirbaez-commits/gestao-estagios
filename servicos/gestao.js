@@ -1,22 +1,43 @@
-'use strict';
 // Serviços do administrador: cada função chama uma do banco e atualiza os dados que a tela já tem.
 // Aqui não há regra nenhuma. Quem confere é o banco (cada nome abaixo é uma função de lá), e o aviso dele chega à tela em "m".
-window.criarServicos = ({ rpc, dados }) => {
-  const SALVAR = { estagiarios: 'estagiario_salvar', faculdades: 'faculdade_salvar', pacientes: 'paciente_salvar', atendimentos: 'atendimento_salvar', supervisoes: 'supervisao_salvar', reunioes: 'reuniao_salvar', estudos: 'estudo_salvar' };
+export const criarServicos = ({ rpc, dados }) => {
+  const SALVAR = {
+    estagiarios: 'estagiario_salvar',
+    faculdades: 'faculdade_salvar',
+    pacientes: 'paciente_salvar',
+    atendimentos: 'atendimento_salvar',
+    supervisoes: 'supervisao_salvar',
+    reunioes: 'reuniao_salvar',
+    estudos: 'estudo_salvar',
+  };
   const AGENDA = ['atendimentos', 'supervisoes', 'reunioes'];
   // Quando o banco recusa, a lista é buscada de novo, porque a recusa costuma ser sinal de tela desatualizada.
-  const chama = async (c, nome, p) => { try { return await rpc(nome, p); } catch (e) { dados.recarregar([c]).catch(() => {}); throw e; } };
+  const chama = async (c, nome, p) => {
+    try {
+      return await rpc(nome, p);
+    } catch (e) {
+      dados.recarregar([c]).catch(() => {});
+      throw e;
+    }
+  };
   // Serviços que devolvem o cadastro como ficou gravado.
   const grava = async (c, id, nome, p) => dados.guardar(c, id, await chama(c, nome, { p_id: id, ...p }));
   return {
     versao: dados.versao,
     salvar: (c, id, p_dados, p_versao) => grava(c, id, SALVAR[c], { p_dados, p_versao }),
     // Nome e contato são da pessoa e aparecem em todos os estágios dela, por isso a lista é buscada de novo quando há mais de um.
-    salvarEstagiario: async (id, p_dados, p_versao, varias) => { await grava('estagiarios', id, 'estagiario_salvar', { p_dados, p_versao }); if (varias) await dados.recarregar(['estagiarios']).catch(() => {}); },
+    salvarEstagiario: async (id, p_dados, p_versao, varias) => {
+      await grava('estagiarios', id, 'estagiario_salvar', { p_dados, p_versao });
+      if (varias) await dados.recarregar(['estagiarios']).catch(() => {});
+    },
     novoEstagio: (p_de, id, p_tipo, p_clinica) => grava('estagiarios', id, 'estagiario_novo_estagio', { p_de, p_tipo, p_clinica }),
     // Sem p_dados, aceita o que o aluno informou.
     conferir: (id, p_dados, p_versao) => grava('estagiarios', id, 'estagiario_conferir', { p_dados, p_versao }),
-    conferirHoras: async (p_estagiario, p_registros, p_conferido) => { const n = await chama('horas', 'horas_conferir', { p_estagiario, p_registros, p_conferido }); await dados.recarregar(['horas']).catch(() => {}); return n; },
+    conferirHoras: async (p_estagiario, p_registros, p_conferido) => {
+      const n = await chama('horas', 'horas_conferir', { p_estagiario, p_registros, p_conferido });
+      await dados.recarregar(['horas']).catch(() => {});
+      return n;
+    },
     // "saida" vem da confirmação de que o estagiário sai: { p_marca, p_cancelar }.
     encerrar: async (id, p_versao, p_situacao, p_data, saida) => {
       const r = await chama('estagiarios', 'estagiario_encerrar', { p_id: id, p_versao, p_situacao, p_data, ...saida });
@@ -37,15 +58,30 @@ window.criarServicos = ({ rpc, dados }) => {
     responder: (id, p_situacao, p_resposta) => grava('supervisoes', id, 'supervisao_responder', { p_situacao, p_resposta }),
     transferir: (id, p_clinica, p_data) => grava('pacientes', id, 'paciente_transferir', { p_clinica, p_data }),
     autorizar: id => grava('estagiarios', id, 'estagiario_autorizar', {}),
-    recusar: async id => { await chama('estagiarios', 'estagiario_recusar', { p_id: id }); dados.tirar('estagiarios', id); },
+    recusar: async id => {
+      await chama('estagiarios', 'estagiario_recusar', { p_id: id });
+      dados.tirar('estagiarios', id);
+    },
     excluir: async (c, id, p_versao, saida = {}) => {
       const r = await chama(c, 'cadastro_excluir', { p_colecao: c, p_id: id, p_versao, ...saida });
       dados.tirar(c, id);
       if (r.cancelados || saida.p_marca) await dados.recarregar(AGENDA).catch(() => {});
       return r;
     },
-    desfazer: async (c, id) => { const r = await chama(c, 'exclusao_desfazer', { p_colecao: c, p_id: id }); await dados.recarregar([c, ...AGENDA]).catch(() => {}); return r; },
-    recuperar: async p_id => { const r = await rpc('historico_recuperar', { p_id }); await dados.recarregar().catch(() => {}); return r; },
-    restaurar: async p_registros => { const r = await rpc('copia_restaurar', { p_registros }); await dados.recarregar().catch(() => {}); return r; },
+    desfazer: async (c, id) => {
+      const r = await chama(c, 'exclusao_desfazer', { p_colecao: c, p_id: id });
+      await dados.recarregar([c, ...AGENDA]).catch(() => {});
+      return r;
+    },
+    recuperar: async p_id => {
+      const r = await rpc('historico_recuperar', { p_id });
+      await dados.recarregar().catch(() => {});
+      return r;
+    },
+    restaurar: async p_registros => {
+      const r = await rpc('copia_restaurar', { p_registros });
+      await dados.recarregar().catch(() => {});
+      return r;
+    },
   };
 };

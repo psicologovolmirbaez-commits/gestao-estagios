@@ -5,10 +5,10 @@ const t = await iniciar('saida', 'cadastros.sql');
 const { url, psql, sql, rpc, ok, calma, abre, recarrega, foto } = t,
   dado = t.cadastro;
 const p = await abre('adm', 'pacientes'),
-  T = (x) => p.locator(x),
+  T = x => p.locator(x),
   esp = () => calma(p),
   erro = () => T('#ferro').textContent(),
-  vai = (tela) => t.vai(p, tela);
+  vai = tela => t.vai(p, tela);
 psql(`insert into registros(colecao,id,dados) values('faculdades','f','{"nome":"Fac"}'),
 ('estagiarios','s1','{"nome":"Sai Um","email":"s1@x.com","status":"Ativo","clinica":"Canoas","tipo":"Estágio específico","faculdade":"f"}'),
 ('estagiarios','s2','{"nome":"Tem Hist","email":"s2@x.com","status":"Ativo","clinica":"Canoas","tipo":"Estágio específico","faculdade":"f"}'),
@@ -24,8 +24,8 @@ at('a2', 's1', '2041-01-11', true);
 at('a3', 's1', '2041-01-12', false);
 at('b1', 's2', '2026-01-10', true);
 at('b2', 's2', '2041-01-20', false);
-const S = (id) => dado('atendimentos', id),
-  abre2 = async (n) => {
+const S = id => dado('atendimentos', id),
+  abre2 = async n => {
     await vai('estagiarios');
     await p.click(`tbody tr:has-text("${n}")`);
     await p.click('[data-edit]');
@@ -33,7 +33,7 @@ const S = (id) => dado('atendimentos', id),
   txt = () => T('#saida').innerText();
 await t.recarrega(p);
 const t2 = () => T('#dlg2').innerText(),
-  vis = (x) => T(x).isVisible(),
+  vis = x => T(x).isVisible(),
   ex = '#dlg2 button.perigo',
   en = '#dlg2 button.pri';
 await abre2('Sai Um');
@@ -46,9 +46,12 @@ ok(
   'modal próprio, só com Voltar e Excluir',
   await T('#dlg2 .act button')
     .allTextContents()
-    .then((l) => l.join() === 'Voltar,Excluir'),
+    .then(l => l.join() === 'Voltar,Excluir'),
 );
-ok('mostra os três atendimentos, a supervisão e a reunião', /psicólogo \(2\)/.test(m) && /Será cancelado \(1\)/.test(m) && /Supervisão cancelada \(1\)/.test(m) && /nome sai \(1\)/.test(m));
+ok(
+  'mostra os três atendimentos, a supervisão e a reunião',
+  /psicólogo \(2\)/.test(m) && /Será cancelado \(1\)/.test(m) && /Supervisão cancelada \(1\)/.test(m) && /nome sai \(1\)/.test(m),
+);
 ok('nada mudou ainda', !!dado('estagiarios', 's1') && S('a3').situacao === 'Agendado');
 await foto(p, 'saida');
 await p.click('#dlg2 [data-volta]:not(.x)');
@@ -93,7 +96,7 @@ ok(
   'na edição, a situação de quem está ativo não muda',
   (await T('#c_status option')
     .allTextContents()
-    .then((l) => l.join() === 'Escolher,Ativo')) && (await T('#c_encerrado').count()) === 0,
+    .then(l => l.join() === 'Escolher,Ativo')) && (await T('#c_encerrado').count()) === 0,
 );
 await p.click('#exc');
 await esp();
@@ -103,7 +106,9 @@ await p.click('#dlg2 [data-encerra]');
 await esp();
 ok(
   'abre o encerramento com a data de hoje',
-  /Encerrar estágio/.test(await T('#dt2').textContent()) && /^20/.test(await T('#dlg2 [name=data]').inputValue()) && /até \d\d\/\d\d\/\d{4}/.test(await T('#guarda').textContent()),
+  /Encerrar estágio/.test(await T('#dt2').textContent()) &&
+    /^20/.test(await T('#dlg2 [name=data]').inputValue()) &&
+    /até \d\d\/\d\d\/\d{4}/.test(await T('#guarda').textContent()),
 );
 await foto(p, 'encerra');
 await p.check('#dlg2 [value=Afastado]');
@@ -112,7 +117,12 @@ ok('mostra até quando guarda', /15\/06\/2031/.test(await T('#guarda').textConte
 psql(`update registros set dados=dados||'{"obs":"m"}',atualizado_em=clock_timestamp() where id='b2'`);
 await p.click(en);
 await esp();
-ok('recusa mantém o que foi preenchido', /Confira de novo/.test(await T('#ferro2').textContent()) && (await T('#dlg2 [name=data]').inputValue()) === '2026-06-15' && (await T('#dlg2 [value=Afastado]').isChecked()));
+ok(
+  'recusa mantém o que foi preenchido',
+  /Confira de novo/.test(await T('#ferro2').textContent()) &&
+    (await T('#dlg2 [name=data]').inputValue()) === '2026-06-15' &&
+    (await T('#dlg2 [value=Afastado]').isChecked()),
+);
 await p.click(en);
 await esp();
 ok(
@@ -129,7 +139,7 @@ ok(
   'pela ficha não se volta para Ativo',
   await T('#c_status option')
     .allTextContents()
-    .then((l) => l.join() === 'Escolher,Concluído,Afastado'),
+    .then(l => l.join() === 'Escolher,Concluído,Afastado'),
 );
 await p.click('#dlg [data-fecha]:not(.x)');
 await p.click('tbody tr:has-text("Tem Hist")');
@@ -138,7 +148,10 @@ await esp();
 await p.uncheck('#dlg2 [name=devolver]');
 await p.click('#reabre');
 await esp();
-ok('reabre sem a data e sem devolver o desmarcado', dado('estagiarios', 's2').status === 'Ativo' && dado('estagiarios', 's2').encerrado === '' && S('b2').situacao === 'Cancelado');
+ok(
+  'reabre sem a data e sem devolver o desmarcado',
+  dado('estagiarios', 's2').status === 'Ativo' && dado('estagiarios', 's2').encerrado === '' && S('b2').situacao === 'Cancelado',
+);
 await vai('estagiarios');
 await p.click('tbody tr:has-text("Tem Hist")');
 await p.click('#dlg [data-encerra]');

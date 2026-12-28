@@ -2,6 +2,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "unitarios": "node versao.mjs && node --test \"unitarios/*.test.js\"",
+    "regras": "bash regras/rodar.sh",
     "telas": "bash telas/rodar.sh"
   },
   "devDependencies": {

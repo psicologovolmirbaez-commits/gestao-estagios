@@ -5,12 +5,12 @@ const t = await iniciar('servidor' + (CEL ? '-celular' : ''), 'fluxo.sql', { com
 const { drive, emails } = t.servidor;
 const { sql, psql, rpc, ok, calma: esp, foto, texto: txt, sobra: larga, vai } = t,
   entra = (papel, tela, cel) => t.abre(papel, tela, { cel });
-const pdf = (n) => ({ name: n + '.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 ' + n) });
+const pdf = n => ({ name: n + '.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 ' + n) });
 const e = await entra('e1', 'agenda', CEL);
 await foto(e, 'agenda');
 ok('agenda abre', /Pedir supervisão/.test(await txt(e, 'body')), await txt(e));
 // Supervisão
-const pede = async (p) => {
+const pede = async p => {
   await p.click('[data-sup]');
   await p.waitForSelector('#supdias input:not([disabled])', { state: 'attached' });
   await p.locator('#supdias label:not(.nao)').last().click();
@@ -27,7 +27,8 @@ await e.click('#dlg #ok');
 await esp(e);
 ok(
   'pedido enviado',
-  /Pedido enviado/.test(await txt(e, '#toast')) && sql(`select dados->>'situacao' from registros where colecao='supervisoes' and dados->>'data'='${d1}' and dados->>'hora'='${h1}'`) === 'Pedida',
+  /Pedido enviado/.test(await txt(e, '#toast')) &&
+    sql(`select dados->>'situacao' from registros where colecao='supervisoes' and dados->>'data'='${d1}' and dados->>'hora'='${h1}'`) === 'Pedida',
   await txt(e, '#dlg'),
 );
 const o = await entra('e2b', 'agenda', CEL);
@@ -44,7 +45,11 @@ await e.click('[data-supcanc]');
 await esp(e, 400);
 await e.click('[data-supcanc]');
 await esp(e);
-ok('cancelar o pedido', sql(`select dados->>'situacao' from registros where colecao='supervisoes' and dados->>'data'='${d1}' and dados->>'hora'='${h1}'`) === 'Cancelada', [await txt(e, 'dialog[open]')]);
+ok(
+  'cancelar o pedido',
+  sql(`select dados->>'situacao' from registros where colecao='supervisoes' and dados->>'data'='${d1}' and dados->>'hora'='${h1}'`) === 'Cancelada',
+  [await txt(e, 'dialog[open]')],
+);
 await e.reload();
 await esp(e, 1500);
 // Horas
@@ -61,7 +66,8 @@ await e.click('#dlg #ok');
 await esp(e);
 ok(
   'horas lançadas',
-  /Horas salvas/.test(await txt(e, '#toast')) && sql("select sum((dados->>'horas')::numeric) from registros where colecao='horas' and dados->>'estagiario'='e1'") * 1 === 2.5,
+  /Horas salvas/.test(await txt(e, '#toast')) &&
+    sql("select sum((dados->>'horas')::numeric) from registros where colecao='horas' and dados->>'estagiario'='e1'") * 1 === 2.5,
   sql("select dados from registros where colecao='horas'"),
 );
 ok('horas cabem na tela', (await larga(e)) <= 0);
@@ -92,10 +98,13 @@ t.servidor.fora = true;
 await e.setInputFiles('#dlg [name=arquivo]', pdf('v1'));
 await e.click('#dlg #ok');
 await esp(e, 1500);
-ok('Drive fora do ar: avisa e não deixa resto', /Google Drive não respondeu/.test(await txt(e, '#dlg')) && sql('select count(*) from relatorio_versoes') === '0' && sql('select count(*) from relatorios') === '0', [
-  await txt(e, '#dlg'),
-  sql('select count(*) from relatorio_versoes'),
-]);
+ok(
+  'Drive fora do ar: avisa e não deixa resto',
+  /Google Drive não respondeu/.test(await txt(e, '#dlg')) &&
+    sql('select count(*) from relatorio_versoes') === '0' &&
+    sql('select count(*) from relatorios') === '0',
+  [await txt(e, '#dlg'), sql('select count(*) from relatorio_versoes')],
+);
 t.servidor.fora = false;
 await foto(e, 'envio');
 await e.click('#dlg #ok');
@@ -123,10 +132,11 @@ await e.setInputFiles('#dlg [name=arquivo]', pdf('v2'));
 await e.check('#dlg [name=sem_pacientes]');
 await e.click('#dlg #ok');
 await esp(e, 1800);
-ok('nova versão enviada', sql('select count(*) from relatorio_versoes where drive_id is not null') === '2' && sql('select situacao from relatorios') !== 'Devolvido', [
-  await txt(e, '#dlg'),
-  sql('select situacao from relatorios'),
-]);
+ok(
+  'nova versão enviada',
+  sql('select count(*) from relatorio_versoes where drive_id is not null') === '2' && sql('select situacao from relatorios') !== 'Devolvido',
+  [await txt(e, '#dlg'), sql('select situacao from relatorios')],
+);
 av('Aprovado', 9, 'Bom');
 await e.reload();
 await esp(e, 1500);
@@ -136,11 +146,12 @@ ok('relatórios cabem na tela', (await larga(e)) <= 0);
 await foto(e, 'aprovado');
 // Arquivo: dono abre, outro não
 const vz = sql('select id from relatorio_versoes where numero=2'),
-  abre = (q) =>
-    fetch(t.servidor.url + '/servidor/abrir', { method: 'POST', headers: { authorization: `Bearer a.${q}.c`, 'content-type': 'application/json' }, body: JSON.stringify({ versao: vz }) }).then(async (r) => [
-      r.status,
-      await r.text(),
-    ]);
+  abre = q =>
+    fetch(t.servidor.url + '/servidor/abrir', {
+      method: 'POST',
+      headers: { authorization: `Bearer a.${q}.c`, 'content-type': 'application/json' },
+      body: JSON.stringify({ versao: vz }),
+    }).then(async r => [r.status, await r.text()]);
 ok('dono abre o arquivo certo', (await abre('e1'))[1] === '%PDF-1.4 v2');
 for (const q of ['e2b', 'fora']) {
   const r = await abre(q);
@@ -150,10 +161,11 @@ ok('Volmir abre', (await abre('adm'))[1] === '%PDF-1.4 v2');
 // Convite por e-mail
 await vai(a, 'convites');
 const cv = (q, c) =>
-  fetch(t.servidor.url + '/servidor/convidar', { method: 'POST', headers: { authorization: `Bearer a.${q}.c`, 'content-type': 'application/json' }, body: JSON.stringify(c) }).then(async (r) => [
-    r.status,
-    await r.json(),
-  ]);
+  fetch(t.servidor.url + '/servidor/convidar', {
+    method: 'POST',
+    headers: { authorization: `Bearer a.${q}.c`, 'content-type': 'application/json' },
+    body: JSON.stringify(c),
+  }).then(async r => [r.status, await r.json()]);
 const c1 = await cv('adm', { email: 'novo@x.com' });
 ok('convite: e-mail sai com o link', c1[1].enviado === true && emails.length === 1 && emails[0].para === 'novo@x.com' && /#convite=/.test(emails[0].link), c1);
 const c2 = await cv('e1', { email: 'x@x.com' });

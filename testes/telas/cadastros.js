@@ -5,16 +5,16 @@ import os from 'node:os';
 import path from 'node:path';
 
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'copia-')),
-  tmp = (n) => path.join(pasta, n);
+  tmp = n => path.join(pasta, n);
 
 const t = await iniciar('cadastros', 'cadastros.sql');
 const { url, psql, sql, rpc, ok, calma, abre, recarrega, foto } = t,
   dado = t.cadastro;
 const p = await abre('adm', 'pacientes'),
-  T = (x) => p.locator(x),
+  T = x => p.locator(x),
   esp = () => calma(p),
   erro = () => T('#ferro').textContent(),
-  vai = (tela) => t.vai(p, tela);
+  vai = tela => t.vai(p, tela);
 // paciente: novo, edição, transferência
 await p.click('#acao button');
 await p.fill('#c_nome', 'Pnovo');
@@ -142,8 +142,8 @@ await esp();
 await esp();
 ok('restaura a cópia', !!dado('pacientes', pid) && dado('pacientes', 'p1').nome === 'Pum');
 const j = JSON.parse(fs.readFileSync(tmp('copia.json')));
-j.registros.find((r) => r.id === 'p1').dados.inicio = 'ontem';
-j.registros.find((r) => r.id === 'p2').dados.nome = 'Não pode';
+j.registros.find(r => r.id === 'p1').dados.inicio = 'ontem';
+j.registros.find(r => r.id === 'p2').dados.nome = 'Não pode';
 fs.writeFileSync(tmp('ruim.json'), JSON.stringify(j));
 await p.setInputFiles('#arqcopia', tmp('ruim.json'));
 await esp();

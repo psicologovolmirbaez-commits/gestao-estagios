@@ -3,19 +3,21 @@ import { iniciar } from './apoio.js';
 
 const t = await iniciar('novo-estagio', 'novo-estagio.sql');
 const { psql, rpc, ok, calma: esp } = t,
-  dado = (q) => JSON.parse(t.sql(q) || 'null'),
+  dado = q => JSON.parse(t.sql(q) || 'null'),
   foto = (p, n, inteira) => t.foto(p, n, inteira);
 // O servidor de e-mail é imitado: cria o convite no banco e anota o pedido.
 let semEmail = false;
 const convites = [];
 const entra = async (papel, w = 1440, h = 1000) => {
   const c = await t.contexto(papel, { w, h });
-  await c.route('**/functions/v1/**', async (q) => {
+  await c.route('**/functions/v1/**', async q => {
     convites.push([q.request().url().split('/').pop(), q.request().postData()]);
     const cab = { 'access-control-allow-origin': '*' };
     if (semEmail) return q.fulfill({ status: 502, json: { erro: 'x' }, headers: cab });
     const r = rpc('adm@x.com', 'convite_criar', { p_email: JSON.parse(q.request().postData()).email });
-    return r.error ? q.fulfill({ status: 400, json: { erro: r.error.message }, headers: cab }) : q.fulfill({ json: { ...r.data, enviado: true }, headers: cab });
+    return r.error
+      ? q.fulfill({ status: 400, json: { erro: r.error.message }, headers: cab })
+      : q.fulfill({ json: { ...r.data, enviado: true }, headers: cab });
   });
   const p = await t.pagina(c);
   await p.goto(t.url + '/index.html');
@@ -40,13 +42,16 @@ await abre(a, 'e3');
 ok('sem lista com um estágio só', !(await a.locator('.eps').count()));
 await a.click('[data-novoest]');
 await a.click('#fnovo .pri');
-ok('exige tipo e clínica', await a.locator('#dlg2').evaluate((d) => d.open));
+ok('exige tipo e clínica', await a.locator('#dlg2').evaluate(d => d.open));
 await a.selectOption('#fnovo [name=tipo]', 'Estágio específico');
 await a.selectOption('#fnovo [name=clinica]', 'Cachoeirinha');
 await foto(a, '1-abrir');
 await a.click('#fnovo .pri');
 await esp(a);
-ok('estágio aberto e convite enviado', /Larissa recebeu o convite/.test(await a.innerText('#toast')) && convites.length === 1 && /larissa@x.com/.test(convites[0][1]));
+ok(
+  'estágio aberto e convite enviado',
+  /Larissa recebeu o convite/.test(await a.innerText('#toast')) && convites.length === 1 && /larissa@x.com/.test(convites[0][1]),
+);
 ok('lista mostra os dois', /2º estágio/.test(await a.innerText('#v')) && /Aguardando o aluno/.test(await a.innerText('#v')));
 await foto(a, '2-lista');
 await abre(a, 'e3');
@@ -60,7 +65,7 @@ for (const [w, h, n] of [
   ok('aluno cai no novo estágio, ' + n, /Seu novo estágio/.test(await l.innerText('#porta h1')));
   await foto(l, '3-etapa1-' + n, 1);
 }
-const v = (k) => l.inputValue(`#porta [name=${k}]`);
+const v = k => l.inputValue(`#porta [name=${k}]`);
 ok('dados preenchidos', (await v('nome')) === 'Larissa Prado' && (await v('semestre')) === '5º' && (await v('faculdade')) === 'f1');
 ok('sem observações na página', !(await l.content()).includes('SEGREDO'));
 await l.click('#porta form .pri');
@@ -115,14 +120,20 @@ await l.click('#porta form .pri');
 await t.calma(l);
 ok('entra direto na agenda', (await l.isVisible('#app')) && /Minha agenda/.test(await l.innerText('#ti')));
 let d = dado("select dados from privado.fichas where id<>'e3' and dados->>'pessoa'='e3'");
-ok('ficha ativa e completa', d.status === 'Ativo' && d.semestre === '7º' && d.tipo === 'Estágio específico' && d.telefone === '51988880001' && d.inicio === '2027-01-04');
+ok(
+  'ficha ativa e completa',
+  d.status === 'Ativo' && d.semestre === '7º' && d.tipo === 'Estágio específico' && d.telefone === '51988880001' && d.inicio === '2027-01-04',
+);
 await l.evaluate(() => {
   location.hash = 'dados';
 });
 await esp(l);
 ok(
   'Meus dados abre',
-  /Contato de emergência/.test(await l.innerText('#v')) && /Universidade Exemplo/.test(await l.innerText('#v')) && (await l.inputValue('#ftempo [name=meta]')) === '120' && /A conferir/.test(await l.innerText('.sit')),
+  /Contato de emergência/.test(await l.innerText('#v')) &&
+    /Universidade Exemplo/.test(await l.innerText('#v')) &&
+    (await l.inputValue('#ftempo [name=meta]')) === '120' &&
+    /A conferir/.test(await l.innerText('.sit')),
 );
 ok('convite marcado como usado', dado("select count(*) from convites where concluido_em is not null and email='larissa@x.com'") === 1);
 await foto(l, '6-dados', 1);
@@ -133,7 +144,10 @@ ok('telefone inválido não vai', dado("select dados->'telefone' from privado.fi
 await l.fill('[name=telefone]', '51 97777 0001');
 await l.click('#md form:first-child .pri');
 await esp(l);
-ok('contato salvo uma vez, na pessoa', dado("select count(*) from registros where dados->>'telefone'='51977770001'") === 1 && /Dados salvos/.test(await l.innerText('#toast')));
+ok(
+  'contato salvo uma vez, na pessoa',
+  dado("select count(*) from registros where dados->>'telefone'='51977770001'") === 1 && /Dados salvos/.test(await l.innerText('#toast')),
+);
 await l.fill('[name=numero]', '99');
 await l.evaluate(() => {
   const t = document.querySelector('#tema');
@@ -183,7 +197,7 @@ await a.click('[data-confere]');
 await esp(a);
 ok('conferido some da ficha', !!D().conferido && !(await a.locator('.cf [data-confere]').count()));
 // O aluno muda depois da conferência
-const abreDados = async (p) => {
+const abreDados = async p => {
   await p.evaluate(() => {
     location.hash = 'manual';
   });
@@ -212,7 +226,10 @@ ok('voltar não grava', D().novoMeta === '');
 await l.click('#ftempo .pri');
 await l.click('dialog[open] .pri');
 await esp(l);
-ok('mudança espera e o conferido vale', D().meta === 120 && D().novoMeta === 140 && /Aguardando conferência/.test(await l.innerText('.sit')) && /total: 120 horas/.test(await l.innerText('.sit')));
+ok(
+  'mudança espera e o conferido vale',
+  D().meta === 120 && D().novoMeta === 140 && /Aguardando conferência/.test(await l.innerText('.sit')) && /total: 120 horas/.test(await l.innerText('.sit')),
+);
 await l.locator('#ftempo').scrollIntoViewIfNeeded();
 await foto(l, '11-dados', 1);
 // Horas do aluno
@@ -224,7 +241,10 @@ await t.calma(a);
 await abre(a, novo);
 await foto(a, '12-conferir');
 await a.click('[data-corrige]');
-ok('corrigir traz o que o aluno informou', (await a.inputValue('#t_meta')) === '140' && (await a.locator('#fcorrige .f').count()) === 6 && (await a.isChecked('#t_dias [value=Quinta]')));
+ok(
+  'corrigir traz o que o aluno informou',
+  (await a.inputValue('#t_meta')) === '140' && (await a.locator('#fcorrige .f').count()) === 6 && (await a.isChecked('#t_dias [value=Quinta]')),
+);
 await foto(a, '13-corrigir');
 await a.fill('#t_semanal', '50');
 await a.click('#fcorrige .pri');
@@ -240,14 +260,20 @@ await foto(a, '14-horas');
 psql(`update registros set dados=dados||'{"horas":9}',atualizado_em=clock_timestamp() where id='n1'`);
 await a.click('[data-confereh]');
 await esp(a);
-ok('registro que mudou não é conferido', /mudaram/.test(await a.innerText('#fhmsg')) && dado("select count(*) from registros where colecao='horas' and dados->>'conferido'<>''") === 0);
+ok(
+  'registro que mudou não é conferido',
+  /mudaram/.test(await a.innerText('#fhmsg')) && dado("select count(*) from registros where colecao='horas' and dados->>'conferido'<>''") === 0,
+);
 await abre(a, novo).catch(async () => {
   await a.click('#dlg [data-fecha].x');
   await abre(a, novo);
 });
 await a.click('[data-confereh]');
 await esp(a);
-ok('confere os dois registros', dado("select count(*) from registros where colecao='horas' and dados->>'conferido'<>''") === 2 && !(await a.locator('[data-confereh]').count()));
+ok(
+  'confere os dois registros',
+  dado("select count(*) from registros where colecao='horas' and dados->>'conferido'<>''") === 2 && !(await a.locator('[data-confereh]').count()),
+);
 await l.evaluate(() => {
   location.hash = 'horas';
 });
@@ -259,7 +285,7 @@ for (const [h, n] of [
   ['horas', '17-horas-celular'],
 ]) {
   const m = await entra('larissa', 390, 844);
-  await m.evaluate((h) => {
+  await m.evaluate(h => {
     location.hash = h;
   }, h);
   await esp(m);
@@ -279,14 +305,17 @@ await a.evaluate(() => {
   location.hash = 'historico';
 });
 await esp(a);
-ok('histórico mostra a mudança pedida', /Carga horária total, a conferir/.test(await a.locator('#v').evaluate((v) => v.textContent)));
+ok('histórico mostra a mudança pedida', /Carga horária total, a conferir/.test(await a.locator('#v').evaluate(v => v.textContent)));
 await abre(a, novo);
 
 await a.click('#dlg [data-edit]');
 await a.fill('#c_email', 'nova.larissa@x.com');
 await a.click('#ok');
 await t.calma(a);
-ok('troca de e-mail pede confirmação', /Confirmar troca/.test(await a.innerText('#ok')) && dado("select count(*) from registros where dados->>'email'='nova.larissa@x.com'") === 0);
+ok(
+  'troca de e-mail pede confirmação',
+  /Confirmar troca/.test(await a.innerText('#ok')) && dado("select count(*) from registros where dados->>'email'='nova.larissa@x.com'") === 0,
+);
 await foto(a, '8-email');
 await a.fill('#c_email', 'outra@x.com');
 await a.click('#ok');

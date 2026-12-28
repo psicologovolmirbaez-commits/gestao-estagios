@@ -3,10 +3,12 @@ import { iniciar } from './apoio.js';
 
 const t = await iniciar('rascunho', 'novo-estagio.sql');
 const { url, psql, ok, calma, foto, recarrega } = t,
-  conv = (e) => t.rpc('adm@x.com', 'convite_criar', { p_email: e || null }).data.token;
+  conv = e => t.rpc('adm@x.com', 'convite_criar', { p_email: e || null }).data.token;
 const ctx = async (papel, w, h) => {
   const c = await t.contexto(papel, { w, h });
-  await c.route(/viacep/, (r) => r.fulfill({ json: { logradouro: 'Rua do CEP', bairro: 'Bairro do CEP', localidade: 'Canoas', uf: 'RS' }, headers: { 'access-control-allow-origin': '*' } }));
+  await c.route(/viacep/, r =>
+    r.fulfill({ json: { logradouro: 'Rua do CEP', bairro: 'Bairro do CEP', localidade: 'Canoas', uf: 'RS' }, headers: { 'access-control-allow-origin': '*' } }),
+  );
   return c;
 };
 const abre = async (c, t2) => {
@@ -16,8 +18,8 @@ const abre = async (c, t2) => {
   return p;
 };
 const v = (p, k) => p.inputValue(`#porta [name=${k}]`),
-  etapa = (p) => p.innerText('.etapa'),
-  ls = (p) => p.evaluate(() => localStorage.rascunho || '');
+  etapa = p => p.innerText('.etapa'),
+  ls = p => p.evaluate(() => localStorage.rascunho || '');
 let p;
 {
   // principal
@@ -35,10 +37,17 @@ let p;
   await p.fill('[name=cep]', '92310000');
   await t.calma(p);
   await recarrega(p);
-  ok('CEP: endereço veio no rascunho', (await v(p, 'endereco')) === 'Rua do CEP' && (await v(p, 'cidade')) === 'Canoas' && (await v(p, 'cep')) === '92310-000', await v(p, 'endereco'));
+  ok(
+    'CEP: endereço veio no rascunho',
+    (await v(p, 'endereco')) === 'Rua do CEP' && (await v(p, 'cidade')) === 'Canoas' && (await v(p, 'cep')) === '92310-000',
+    await v(p, 'endereco'),
+  );
   ok(
     'recarregar na etapa 1 devolve tudo',
-    (await v(p, 'nome')) === 'Marina Teste' && (await v(p, 'nascimento')) === '2003-04-12' && (await p.inputValue('[aria-label=Ano]')) === '2003' && /Recuperamos/.test(await p.innerText('.rasc')),
+    (await v(p, 'nome')) === 'Marina Teste' &&
+      (await v(p, 'nascimento')) === '2003-04-12' &&
+      (await p.inputValue('[aria-label=Ano]')) === '2003' &&
+      /Recuperamos/.test(await p.innerText('.rasc')),
   );
   await foto(p, '1-recuperado');
   const cru = await ls(p);
@@ -170,10 +179,13 @@ let p;
   await t.calma(p);
   if (await p.locator('dialog[open]').count()) await p.click('dialog[open] .pri');
   await t.calma(p);
-  ok('concluído', /Cadastro recebido/.test(await p.innerText('#porta')), await p.innerText('#porta').then((x) => x.slice(0, 200)));
+  ok('concluído', /Cadastro recebido/.test(await p.innerText('#porta')), await p.innerText('#porta').then(x => x.slice(0, 200)));
   ok('concluir apaga o rascunho', !(await ls(p)));
   const d = JSON.parse(t.sql("select dados from privado.fichas where dados->>'nome'='Marina Teste'") || 'null');
-  ok('gravou o que foi recuperado', d && d.telefone === '51988880001' && d.cidade === 'Esteio' && d.dias.join() === 'Quinta' && d.meta === 120 && d.info === 'Só à tarde');
+  ok(
+    'gravou o que foi recuperado',
+    d && d.telefone === '51988880001' && d.cidade === 'Esteio' && d.dias.join() === 'Quinta' && d.meta === 120 && d.info === 'Só à tarde',
+  );
 }
 // Sair apaga; vencido some
 {
@@ -233,14 +245,17 @@ let p;
     t4 = conv('larissa@x.com');
   p = await abre(c4, t4);
   const tem = /Seu novo estágio/.test(await p.innerText('#porta h1').catch(() => ''));
-  ok('novo estágio abre pelo link', tem, await p.innerText('#porta').then((x) => x.slice(0, 200)));
+  ok('novo estágio abre pelo link', tem, await p.innerText('#porta').then(x => x.slice(0, 200)));
   if (tem) {
     ok('vem com os dados do banco', (await v(p, 'nome')) === 'Larissa Prado');
     await p.fill('[name=telefone]', '');
     await p.fill('[name=bairro]', 'Novo');
     await t.calma(p);
     await recarrega(p);
-    ok('novo estágio: mudança e campo apagado voltam', (await v(p, 'bairro')) === 'Novo' && (await v(p, 'telefone')) === '' && (await v(p, 'nome')) === 'Larissa Prado');
+    ok(
+      'novo estágio: mudança e campo apagado voltam',
+      (await v(p, 'bairro')) === 'Novo' && (await v(p, 'telefone')) === '' && (await v(p, 'nome')) === 'Larissa Prado',
+    );
     ok('tipo e clínica vêm do banco', (await v(p, 'tipo')) === 'Estágio específico' && (await p.isDisabled('[name=clinica]')));
   }
 }

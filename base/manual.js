@@ -1,10 +1,10 @@
-'use strict';
 // Manual do estagiário: "# " é título e "- " é item. Mudou o texto? Troque também a versão, que fica gravada em cada confirmação.
-window.MANUAL = {
+export const MANUAL = {
   versao: '2026-07-31',
   titulo: 'Manual Básico do Estagiário de Psicologia',
   local: 'Centro Terapêutico Restaurando Vidas',
-  declaracao: 'Declaro que li o Manual Básico do Estagiário de Psicologia, compreendi as orientações apresentadas e comprometo-me a cumprir as normas éticas, técnicas e institucionais durante meu estágio.',
+  declaracao:
+    'Declaro que li o Manual Básico do Estagiário de Psicologia, compreendi as orientações apresentadas e comprometo-me a cumprir as normas éticas, técnicas e institucionais durante meu estágio.',
   texto: `# Apresentação
 Seja bem-vindo(a) ao estágio em Psicologia Clínica.
 Este manual tem como objetivo orientar sua atuação durante os atendimentos psicológicos realizados na instituição. O estágio é um momento de aprendizagem, desenvolvimento técnico e crescimento profissional, sempre sob supervisão do psicólogo responsável.

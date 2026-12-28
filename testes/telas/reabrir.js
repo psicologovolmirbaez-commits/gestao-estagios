@@ -5,10 +5,10 @@ const t = await iniciar('reabrir', 'cadastros.sql');
 const { url, psql, sql, rpc, ok, calma, abre, recarrega, foto } = t,
   dado = t.cadastro;
 const p = await abre('adm', 'pacientes'),
-  T = (x) => p.locator(x),
+  T = x => p.locator(x),
   esp = () => calma(p),
   erro = () => T('#ferro').textContent(),
-  vai = (tela) => t.vai(p, tela);
+  vai = tela => t.vai(p, tela);
 psql(`insert into registros(colecao,id,dados) values
 ('pacientes','p3','{"nome":"Marina Costa","clinica":"Canoas","status":"Em tratamento","inicio":"2026-01-01"}'),
 ('estagiarios','s1','{"nome":"Larissa Prado","email":"s1@x.com","status":"Ativo","clinica":"Canoas","tipo":"Estágio específico","faculdade":"f1"}'),
@@ -23,10 +23,10 @@ at('a1', 's1', '2041-01-10', true);
 at('a2', 's1', '2041-01-11', false, 'p3');
 at('a3', 's1', '2041-01-12', false, 'p2');
 at('a4', 's1', '2041-01-08', false);
-const est = (id) => dado('estagiarios', id),
-  S = (id) => dado('atendimentos', id),
+const est = id => dado('estagiarios', id),
+  S = id => dado('atendimentos', id),
   t2 = () => T('#dlg2').innerText(),
-  abreF = async (n) => {
+  abreF = async n => {
     await vai('estagiarios');
     await p.click(`tbody tr:has-text("${n}")`);
   };
@@ -44,7 +44,7 @@ let m = await t2();
 ok('Desfazer do aviso abre a conferência, sem mudar nada', /Reabrir estágio/.test(m) && /Podem voltar \(6\)/.test(m) && est('s1').status !== 'Ativo');
 const datas = await T('#dlg2 li span')
   .allTextContents()
-  .then((l) => l.map((x) => x.slice(6, 10) + x.slice(3, 5) + x.slice(0, 2)));
+  .then(l => l.map(x => x.slice(6, 10) + x.slice(3, 5) + x.slice(0, 2)));
 ok('lista em ordem de data', datas.length === 6 && datas.join() === [...datas].sort().join());
 await p.click('#dlg2 .x');
 at('novo', 'e2', '2041-01-12', false, 'p2');
@@ -56,7 +56,10 @@ await p.click('#dlg [data-reabre]');
 await esp();
 m = await t2();
 console.log(m);
-ok('separa o que pode e o que não pode', /Podem voltar \(4\)/.test(m) && /Não podem voltar \(2\)/.test(m) && /Conflito de horário/.test(m) && /alterado depois/.test(m));
+ok(
+  'separa o que pode e o que não pode',
+  /Podem voltar \(4\)/.test(m) && /Não podem voltar \(2\)/.test(m) && /Conflito de horário/.test(m) && /alterado depois/.test(m),
+);
 ok('tudo marcado e contado no botão', (await T('#reabre').textContent()) === 'Reabrir e devolver 4');
 await foto(p, 'r2');
 await p.setViewportSize({ width: 390, height: 844 });
@@ -64,7 +67,7 @@ ok(
   'no celular, nada passa da largura',
   await p.evaluate(() => {
     const d = document.getElementById('dlg2');
-    return d.scrollWidth <= d.clientWidth && [...d.querySelectorAll('li label')].every((l) => l.getBoundingClientRect().right <= innerWidth);
+    return d.scrollWidth <= d.clientWidth && [...d.querySelectorAll('li label')].every(l => l.getBoundingClientRect().right <= innerWidth);
   }),
 );
 await foto(p, 'r3');
@@ -76,7 +79,10 @@ await p.click('#reabre');
 await esp();
 ok(
   'agenda mudou: pede para conferir e mantém o desmarcado',
-  /Confira de novo/.test(await T('#ferro2').textContent()) && !(await T('#dlg2 [value="supervisoes/v1"]').isChecked()) && (await T('#reabre').textContent()) === 'Reabrir e devolver 2' && est('s1').status !== 'Ativo',
+  /Confira de novo/.test(await T('#ferro2').textContent()) &&
+    !(await T('#dlg2 [value="supervisoes/v1"]').isChecked()) &&
+    (await T('#reabre').textContent()) === 'Reabrir e devolver 2' &&
+    est('s1').status !== 'Ativo',
 );
 await p.click('#reabre');
 await esp();
@@ -113,7 +119,9 @@ await p.click('#dlg [data-encerra]');
 await esp();
 await p.click('#dlg2 button.pri');
 await esp();
-psql(`insert into registros(colecao,id,dados) values('estagiarios','s2b','{"pessoa":"s2","status":"Ativo","clinica":"Canoas","tipo":"Estágio básico","faculdade":"f1"}')`);
+psql(
+  `insert into registros(colecao,id,dados) values('estagiarios','s2b','{"pessoa":"s2","status":"Ativo","clinica":"Canoas","tipo":"Estágio básico","faculdade":"f1"}')`,
+);
 await p.click('#toast button');
 await esp();
 ok('com outro estágio aberto, explica e não oferece', /outro estágio em aberto/.test(await t2()) && (await T('#reabre').count()) === 0);

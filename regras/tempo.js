@@ -1,0 +1,89 @@
+// Datas, dias e carga horária do estágio.
+
+// Horas por extenso: 1.5 vira "1 h 30 min".
+export const fh = n => {
+  const m = Math.round(n * 60),
+    a = (m / 60) | 0,
+    b = m % 60;
+  return [a || !b ? a.toLocaleString('pt-BR') + ' h' : '', b ? b + ' min' : ''].filter(Boolean).join(' ');
+};
+// Limites da Lei 11.788, art. 10, em horas. Mudou aqui, mude também privado.conferir_carga e privado.conferir_jornada no banco.
+// O administrador pode liberar o limite maior na ficha, para o caso do § 1º.
+export const limiteDe = ampliada => (ampliada ? { dia: 8, semana: 40 } : { dia: 6, semana: 30 });
+const contaDias = n => (n === 1 ? '1 dia' : n + ' dias');
+// Confere datas e horas do estágio. Devolve o campo com problema e o aviso, ou null. Campo vazio não é conferido aqui.
+export const confereTempo = ({ inicio, fim, meta, semanal, dias, ampliada }) => {
+  const L = limiteDe(ampliada);
+  if (inicio && fim && fim <= inicio) return { k: 'fim', m: 'O término precisa ser depois do início.' };
+  if (+semanal > L.semana) return { k: 'semanal', limite: 1, m: `A carga horária semanal não pode passar de ${L.semana} horas.` };
+  if (dias.length && +semanal > L.dia * dias.length)
+    return {
+      k: 'semanal',
+      limite: 1,
+      m: `Com ${fh(semanal)} em ${contaDias(dias.length)}, são ${fh(semanal / dias.length)} por dia, e o limite é de ${L.dia} h. Marque mais dias ou diminua a carga semanal.`,
+    };
+  if (+meta && +semanal > +meta) return { k: 'semanal', m: 'A carga horária semanal não pode ser maior que a total.' };
+  return null;
+};
+// Quantos dias do estágio caem no período, contando o primeiro e o último.
+const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+export const diasDoEstagio = (inicio, fim, dias) => {
+  let n = 0;
+  for (const d = new Date(inicio + 'T00:00Z'), f = new Date(fim + 'T00:00Z'); d <= f; d.setUTCDate(d.getUTCDate() + 1))
+    if (dias.includes(DIAS_SEMANA[d.getUTCDay()])) n++;
+  return n;
+};
+// Avisa quando a carga horária não combina com o período. Não impede de salvar: há férias, feriados e estágios fora do comum.
+// Sem dias marcados, a conta é pela proporção de semanas, e o aviso diz que é aproximada.
+// O excesso só avisa quando passa de 20% da carga total e também de 30 h, folga para feriados e faltas.
+// "feitas" traz as horas cumpridas, { total, hoje }. Com o estágio em andamento, a conta soma essas horas aos dias que restam,
+// e assim mudar os dias da semana não mexe no que já passou. Sem "feitas", como no cadastro, vale o período inteiro.
+export const avisoTempo = ({ inicio, fim, meta, semanal, dias }, feitas) => {
+  if (!inicio || !fim || !+meta || !+semanal || fim <= inicio) return '';
+  const hoje = new Date().toLocaleDateString('sv-SE'),
+    anda = !!feitas && inicio < hoje,
+    conta = dias.length ? dias : DIAS_SEMANA,
+    porDia = semanal / conta.length;
+  let n = diasDoEstagio(anda ? hoje : inicio, fim, conta),
+    cabem = n * porDia;
+  // As horas de hoje já estão nas cumpridas: hoje só soma o que falta para completar o dia.
+  if (anda && feitas.hoje > 0 && fim >= hoje && diasDoEstagio(hoje, hoje, conta)) {
+    cabem -= Math.min(feitas.hoje, porDia);
+    if (feitas.hoje >= porDia) n--;
+  }
+  const total = cabem + (anda ? feitas.total : 0);
+  if (total >= meta - 0.01 && total <= +meta + Math.max(30, meta * 0.2) + 0.01) return '';
+  // O texto usa horas inteiras. A diferença sai dos números já arredondados, para a conta mostrada sempre fechar.
+  const feito = anda ? Math.round(feitas.total) : 0,
+    resta = Math.round(cabem),
+    alvo = Math.round(meta),
+    sobra = feito + resta - alvo,
+    cerca = dias.length ? '' : 'cerca de ';
+  if (total < meta && sobra >= 0) return '';
+  const soma = !anda
+    ? dias.length
+      ? `O período tem ${contaDias(n)} de estágio, que somam ${fh(resta)}`
+      : `Com ${fh(semanal)} por semana, o período soma cerca de ${fh(resta)}`
+    : !n
+      ? `São ${fh(feito)} cumpridas, e não restam dias de estágio até o término`
+      : `São ${fh(feito)} cumpridas e mais ${cerca}${fh(resta)} ${dias.length ? (n === 1 ? 'no dia que resta' : `nos ${n} dias que restam`) : 'até o término'}`;
+  const compara =
+    sobra < 0
+      ? `${sobra > -2 ? 'Falta' : 'Faltam'} ${cerca}${fh(-sobra)} para a carga total de ${fh(alvo)}.${anda ? ' Horas ainda não registradas não entram na conta.' : ''}`
+      : `São ${cerca}${fh(sobra)} a mais que a carga total de ${fh(alvo)}. Veja se o término e a carga semanal estão certos.`;
+  return `${soma}. ${compara}${dias.length ? '' : ' Marque os dias do estágio para uma conta exata.'}`;
+};
+// Avisa quando um compromisso cai depois do término previsto. Não impede: o estágio pode ser prorrogado.
+export const avisoTermino = (fim, data) => (fim && data > fim ? `Esta data passa do término previsto do estágio, ${fim.split('-').reverse().join('/')}.` : '');
+// Datas e horas: o aluno informa e o psicólogo confere. Os campos "novo..." são a mudança que espera; até lá, vale o que já estava conferido.
+export const TEMPO = ['inicio', 'fim', 'meta', 'semanal', 'dias'];
+const novoDe = k => 'novo' + k[0].toUpperCase() + k.slice(1);
+export const porConferir = x => x.status === 'Ativo' && (!x.conferido || !!x.novoInicio);
+export const informado = x => Object.fromEntries(TEMPO.map(k => [k, (x.novoInicio ? x[novoDe(k)] : x[k]) ?? '']));
+// Quem libera o limite maior é o administrador, então o aviso dele diz onde.
+export const confereLimite = x => {
+  const t = confereTempo(x);
+  return t?.limite && !x.ampliada && !confereTempo({ ...x, ampliada: true, dias: +x.semanal > 30 ? [] : x.dias })?.limite
+    ? { ...t, m: t.m + ' Se o curso se enquadra na exceção da lei, marque a liberação.' }
+    : t;
+};

@@ -1,6 +1,6 @@
 // Modelo da política de uso, igual ao texto publicado no sistema. Aparece no editor do administrador e só vale depois de publicado.
 // Trechos entre colchetes, se houver, precisam ser preenchidos: o sistema não publica enquanto existir algum.
-window.RASCUNHO_POLITICA = `# Quem cuida dos seus dados
+export const RASCUNHO_POLITICA = `# Quem cuida dos seus dados
 O responsável por este sistema é o psicólogo Volmir Baez, CRP 07-40483. Dúvidas e pedidos sobre seus dados: psicologo.volmirbaez@gmail.com.
 
 # Para que serve o sistema

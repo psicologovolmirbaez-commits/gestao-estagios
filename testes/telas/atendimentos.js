@@ -5,11 +5,11 @@ const t = await iniciar('atendimentos', 'cadastros.sql');
 const { url, psql, sql, rpc, ok, calma, abre, recarrega, foto } = t,
   dado = t.cadastro;
 const p = await abre('adm', 'atendimentos'),
-  T = (x) => p.locator(x),
+  T = x => p.locator(x),
   esp = () => calma(p),
   erro = () => T('#ferro').textContent(),
-  vai = (tela) => t.vai(p, tela);
-const novo = async (o) => {
+  vai = tela => t.vai(p, tela);
+const novo = async o => {
   await p.click('#acao button');
   for (const [k, v] of Object.entries(o)) await (['clinica', 'paciente', 'estagiario'].includes(k) ? p.selectOption('#c_' + k, v) : p.fill('#c_' + k, v));
   await p.click('#ok');

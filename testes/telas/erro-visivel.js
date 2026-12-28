@@ -7,20 +7,25 @@ const { sql, psql, rpc, ok, calma: esp, foto, texto: txt, sobra: larga } = t,
 // A mensagem precisa estar inteira na tela e não pode ficar atrás da barra de botões.
 const ve = async (p, sel) => {
   await esp(p, 900);
-  return p.evaluate((sel) => {
-    const l = [...document.querySelectorAll(sel)].filter((e) => !e.hidden && e.textContent && e.getClientRects().length),
+  return p.evaluate(sel => {
+    const l = [...document.querySelectorAll(sel)].filter(e => !e.hidden && e.textContent && e.getClientRects().length),
       e = l[l.length - 1];
-    if (!e) return { sem: 1, inv: [...document.querySelectorAll('dialog[open] :invalid,.md :invalid')].map((x) => x.name || x.id).join() };
+    if (!e) return { sem: 1, inv: [...document.querySelectorAll('dialog[open] :invalid,.md :invalid')].map(x => x.name || x.id).join() };
     const r = e.getBoundingClientRect(),
-      no = (y) => {
+      no = y => {
         const x = document.elementFromPoint(r.left + Math.min(20, r.width / 2), y);
         return !!x && (x === e || e.contains(x));
       };
-    return { ok: r.top >= 0 && r.bottom <= innerHeight && no(r.top + 3) && no(r.bottom - 3), t: e.textContent.slice(0, 70), topo: Math.round(r.top), alt: innerHeight };
+    return {
+      ok: r.top >= 0 && r.bottom <= innerHeight && no(r.top + 3) && no(r.bottom - 3),
+      t: e.textContent.slice(0, 70),
+      topo: Math.round(r.top),
+      alt: innerHeight,
+    };
   }, sel);
 };
-const cai = (p) => p.route('**/bd', (r) => r.abort()),
-  volta = (p) => p.unroute('**/bd');
+const cai = p => p.route('**/bd', r => r.abort()),
+  volta = p => p.unroute('**/bd');
 const caso = async (n, f) => {
   try {
     const r = await f();
@@ -31,8 +36,8 @@ const caso = async (n, f) => {
 };
 const a = await entra('adm', 'supervisoes', CEL),
   vai = async (p, t) => {
-    await p.evaluate((t) => {
-      document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+    await p.evaluate(t => {
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
       location.hash = t;
     }, t);
     await esp(p, 500);
@@ -128,7 +133,7 @@ const e = await entra('e1', 'dados', CEL);
 await caso('estagiário: contato sem rede', async () => {
   if (!(await e.locator('.md').count())) {
     await e.evaluate(() => {
-      const b = [...document.querySelectorAll('a,button')].find((x) => /Meus dados/.test(x.textContent));
+      const b = [...document.querySelectorAll('a,button')].find(x => /Meus dados/.test(x.textContent));
       b && b.click();
     });
     await esp(e, 900);

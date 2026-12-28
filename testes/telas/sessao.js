@@ -4,7 +4,7 @@ import { iniciar } from './apoio.js';
 const t = await iniciar('sessao', 'supervisoes.sql');
 const { ok, calma, url } = t,
   MIN = 60000;
-const estado = (p) =>
+const estado = p =>
   p.evaluate(() => ({
     porta: document.querySelector('#porta')?.innerText || '',
     aviso: document.querySelector('#aviso')?.open ? document.querySelector('#aviso').innerText : '',
@@ -66,5 +66,8 @@ ok('continuar em uma fecha na outra', !(await estado(p)).aviso && !(await estado
 await q.evaluate(() => document.querySelector('#sairConta').click());
 await calma(q, 1500);
 await calma(p);
-ok('desconectar vale para as duas', /Entre com a conta/.test((await estado(p)).porta) && /Entre com a conta/.test((await estado(q)).porta), [await estado(p), await estado(q)]);
+ok('desconectar vale para as duas', /Entre com a conta/.test((await estado(p)).porta) && /Entre com a conta/.test((await estado(q)).porta), [
+  await estado(p),
+  await estado(q),
+]);
 await t.termina();

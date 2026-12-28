@@ -13,9 +13,9 @@ const AQUI = import.meta.dirname,
 const TIPOS = { '.js': 'text/javascript', '.html': 'text/html', '.svg': 'image/svg+xml' };
 const FOTOS = process.env.FOTOS; // pasta para guardar as imagens; sem ela, nenhuma é feita
 
-export const lit = (x) => (x === null || x === undefined ? 'null' : "'" + (typeof x === 'object' ? JSON.stringify(x) : String(x)).replace(/'/g, "''") + "'");
+export const lit = x => (x === null || x === undefined ? 'null' : "'" + (typeof x === 'object' ? JSON.stringify(x) : String(x)).replace(/'/g, "''") + "'");
 const TEXTOS = ['p_cancelar', 'p_devolver']; // parâmetros que no banco são text[]
-const parametros = (a) =>
+const parametros = a =>
   Object.entries(a)
     .map(([k, v]) => `${k}=>${TEXTOS.includes(k) ? lit(`{${v.join(',')}}`) : lit(v)}`)
     .join(',');
@@ -24,16 +24,16 @@ const parametros = (a) =>
 export async function iniciar(nome, dados, { comServidor = false } = {}) {
   let servidor = null;
   const banco = 'tela_' + nome.replace(/\W/g, '_') + '_' + process.pid;
-  const adm = (sql) => execFileSync('psql', ['-X', '-q', '-d', 'postgres', '-c', sql], { stdio: ['ignore', 'ignore', 'inherit'] });
+  const adm = sql => execFileSync('psql', ['-X', '-q', '-d', 'postgres', '-c', sql], { stdio: ['ignore', 'ignore', 'inherit'] });
   adm(`create database ${banco} template modelo`);
-  const psql = (sql) => {
+  const psql = sql => {
     const r = spawnSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose', '-d', banco], { input: sql, encoding: 'utf8' });
     if (!r.status) return { out: r.stdout.trim() };
     const m = r.stderr.match(/ERROR:\s+(\w{5}): (.*)/);
     return { data: null, status: 400, error: { code: m?.[1], message: m?.[2] || r.stderr } };
   };
   // Quem prepara os dados não pode errar em silêncio.
-  const sql = (q) => {
+  const sql = q => {
     const r = psql(q);
     if (r.error) throw new Error(r.error.message + '\n' + q.slice(0, 200));
     return r.out;
@@ -41,12 +41,16 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
   sql(readFileSync(path.join(AQUI, 'dados', dados), 'utf8'));
 
   const como = (email, s) => {
-    const login = email ? { sub: '00000000-0000-0000-0000-00000000000' + (email === 'adm@x.com' ? 1 : 2), email, app_metadata: { providers: ['google'] } } : { role: 'service_role' };
-    const r = psql(`begin;select set_config('request.jwt.claims',${lit(login)},true) \\g /dev/null\nset local role ${email ? 'authenticated' : 'service_role'};${s};commit;`);
+    const login = email
+      ? { sub: '00000000-0000-0000-0000-00000000000' + (email === 'adm@x.com' ? 1 : 2), email, app_metadata: { providers: ['google'] } }
+      : { role: 'service_role' };
+    const r = psql(
+      `begin;select set_config('request.jwt.claims',${lit(login)},true) \\g /dev/null\nset local role ${email ? 'authenticated' : 'service_role'};${s};commit;`,
+    );
     return r.error ? r : { data: r.out ? JSON.parse(r.out) : null, error: null, status: 200 };
   };
   const rpc = (email, n, a) => como(email, `select to_json(${n}(${parametros(a)}))`);
-  const bd = (b) => {
+  const bd = b => {
     if (b.rpc) return rpc(b.email, b.rpc, b.a);
     const onde =
         Object.entries(b.eq || {})
@@ -84,7 +88,7 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
       r.end();
     }
   });
-  await new Promise((f) => site.listen(0, '127.0.0.1', f));
+  await new Promise(f => site.listen(0, '127.0.0.1', f));
   const url = `http://127.0.0.1:${site.address().port}`;
   if (comServidor) servidor = await ligaServidor(url, rpc);
   const b = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
@@ -101,23 +105,25 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
   const calma = async (p, n = 250) => {
     const fim = Date.now() + 10000;
     let quieto = Date.now();
-    await new Promise((f) => setTimeout(f, n));
+    await new Promise(f => setTimeout(f, n));
     await p.evaluate(() => 0).catch(() => {}); // só responde depois que a página termina o que estava fazendo
     while (Date.now() < fim) {
       if (p.indo.size) quieto = Date.now();
       else if (Date.now() - quieto >= 120) return;
-      await new Promise((f) => setTimeout(f, 30));
+      await new Promise(f => setTimeout(f, 30));
     }
-    throw new Error('A página não parou de carregar: ' + [...p.indo].map((r) => r.url()).join(' '));
+    throw new Error('A página não parou de carregar: ' + [...p.indo].map(r => r.url()).join(' '));
   };
-  const contexto = async (papel, { w = 1440, h = 1000, cel = false, escala = 1 } = {}) => {
+  const contexto = async (papel, { w = 1440, h = 1000, cel = false, escala = 1, trava = false } = {}) => {
     const c = await b.newContext({
-      ...(cel ? { ...devices['iPhone 13'], defaultBrowserType: undefined } : { viewport: { width: w, height: h }, deviceScaleFactor: escala, hasTouch: w < 901 }),
+      ...(cel
+        ? { ...devices['iPhone 13'], defaultBrowserType: undefined }
+        : { viewport: { width: w, height: h }, deviceScaleFactor: escala, hasTouch: w < 901 }),
       locale: 'pt-BR',
       timezoneId: 'America/Sao_Paulo',
-      bypassCSP: true,
+      bypassCSP: !trava,
     });
-    await c.addInitScript((x) => {
+    await c.addInitScript(x => {
       try {
         window.__papel = localStorage.testePapel || x;
       } catch {
@@ -127,34 +133,38 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
     await c.clock.install({ time: new Date(HOJE) });
     // Nada sai desta máquina: só passam as conversas com o servidor local.
     await c.route(
-      (x) => !/^(http:\/\/127\.0\.0\.1|blob|data|about)/.test(x.href),
-      (r) => r.abort(),
+      x => !/^(http:\/\/127\.0\.0\.1|blob|data|about)/.test(x.href),
+      r => r.abort(),
     );
     if (servidor)
-      await c.route('**/functions/v1/servidor/**', async (r) => {
+      await c.route('**/functions/v1/servidor/**', async r => {
         const q = r.request(),
           x = await fetch(servidor.url + '/servidor/' + q.url().split('/').pop(), {
             method: 'POST',
             headers: { authorization: q.headers().authorization, 'content-type': q.headers()['content-type'] },
             body: q.postDataBuffer(),
           });
-        await r.fulfill({ status: x.status, headers: { 'access-control-allow-origin': '*', 'content-type': x.headers.get('content-type') }, body: Buffer.from(await x.arrayBuffer()) });
+        await r.fulfill({
+          status: x.status,
+          headers: { 'access-control-allow-origin': '*', 'content-type': x.headers.get('content-type') },
+          body: Buffer.from(await x.arrayBuffer()),
+        });
       });
     return c;
   };
-  const pagina = async (c) => {
+  const pagina = async c => {
     const p = await c.newPage();
     p.setDefaultTimeout(6000);
     p.indo = new Set();
-    p.on('request', (r) => {
+    p.on('request', r => {
       if (r.url().startsWith(url) || r.url().includes('/functions/')) p.indo.add(r);
     });
     // Ao trocar de página, o que a anterior pedia deixa de contar.
-    p.on('response', (r) => {
+    p.on('response', r => {
       if (r.request().isNavigationRequest()) p.indo.clear();
     });
-    for (const e of ['requestfinished', 'requestfailed']) p.on(e, (r) => p.indo.delete(r));
-    p.on('pageerror', (e) => erros.push(e.message));
+    for (const e of ['requestfinished', 'requestfailed']) p.on(e, r => p.indo.delete(r));
+    p.on('pageerror', e => erros.push(e.message));
     return p;
   };
   // Entra como "adm" ou como o estagiário de e-mail papel@x.com, já na tela pedida.
@@ -165,12 +175,12 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
     return p;
   };
   const vai = async (p, tela) => {
-    await p.evaluate((h) => {
+    await p.evaluate(h => {
       location.hash = h;
     }, tela);
     await calma(p);
   };
-  const recarrega = async (p) => {
+  const recarrega = async p => {
     await p.reload();
     await calma(p);
   };
@@ -180,8 +190,8 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
       await p.screenshot({ path: path.join(FOTOS, `${nome}-${n}.png`), fullPage: !!inteira });
     }
   };
-  const texto = (p, q = '#v') => p.evaluate((q) => document.querySelector(q)?.innerText || '', q);
-  const sobra = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  const texto = (p, q = '#v') => p.evaluate(q => document.querySelector(q)?.innerText || '', q);
+  const sobra = p => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const cadastro = (c, id) => JSON.parse(sql(`select dados from registros where colecao=${lit(c)} and id=${lit(id)}`) || 'null');
 
   const termina = async () => {

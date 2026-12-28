@@ -2,12 +2,12 @@
 (() => {
   const P = window.__papel,
     email = P === 'adm' ? 'adm@x.com' : P + '@x.com';
-  const ir = (b) => fetch('/bd', { method: 'POST', body: JSON.stringify({ email, ...b }) }).then((r) => r.json());
-  const consulta = (t) => {
+  const ir = b => fetch('/bd', { method: 'POST', body: JSON.stringify({ email, ...b }) }).then(r => r.json());
+  const consulta = t => {
     const o = {},
       p = { t };
     for (const m of ['order', 'range', 'limit', 'lt']) o[m] = () => o;
-    o.select = (c) => {
+    o.select = c => {
       p.sel = c;
       return o;
     };

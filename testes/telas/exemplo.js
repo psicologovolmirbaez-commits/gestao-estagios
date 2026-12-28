@@ -5,10 +5,10 @@ const t = await iniciar('exemplo', 'cadastros.sql');
 const { url, psql, sql, rpc, ok, calma, abre, recarrega, foto } = t,
   dado = t.cadastro;
 const p = await abre('adm', 'pacientes'),
-  T = (x) => p.locator(x),
+  T = x => p.locator(x),
   esp = () => calma(p),
   erro = () => T('#ferro').textContent(),
-  vai = (tela) => t.vai(p, tela);
+  vai = tela => t.vai(p, tela);
 // exemplo continua só na memória
 psql('delete from registros');
 const n0 = sql('select count(*) from historico');

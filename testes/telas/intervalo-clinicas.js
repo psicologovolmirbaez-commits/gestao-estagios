@@ -16,7 +16,7 @@ const set = (k, v) =>
     [k, v],
   );
 const novo = async (cli, pac, hora) => {
-  await a.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+  await a.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
   await a.click('[data-novo=atendimentos]');
   await esp(a, 300);
   for (const [k, v] of [

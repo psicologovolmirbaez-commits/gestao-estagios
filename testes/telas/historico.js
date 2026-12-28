@@ -4,8 +4,8 @@ import { iniciar } from './apoio.js';
 const t = await iniciar('historico', 'listas.sql');
 const { psql, ok, calma, vai, foto, texto: txt, sobra: larga } = t,
   entra = (papel, tela, w, h) => t.abre(papel, tela, { w, h });
-const linhas = (p) => p.locator('#v tbody tr').count(),
-  pag = (p) => txt(p, '.pag').then((t) => t.replace(/\s+/g, ' '));
+const linhas = p => p.locator('#v tbody tr').count(),
+  pag = p => txt(p, '.pag').then(t => t.replace(/\s+/g, ' '));
 const clica = async (p, q) => {
   await p.click(q);
   await calma(p);
@@ -15,7 +15,7 @@ const busca = async (p, q) => {
     await t.calma(p, 600);
     return txt(p, '#hlista');
   },
-  achou = (t) => +(t.match(/([\d.]+) alteraç/)?.[1].replace('.', '') || 0);
+  achou = t => +(t.match(/([\d.]+) alteraç/)?.[1].replace('.', '') || 0);
 
 let p = await entra('adm', 'historico');
 const total = +psql('select count(*) from historico').out;
@@ -33,7 +33,7 @@ ok('volta à primeira página', !(await pag(p)));
 ok(
   'destaca nome, campo e texto',
   await p.evaluate(() => {
-    const m = [...document.querySelectorAll('#hlista mark')].map((x) => x.textContent);
+    const m = [...document.querySelectorAll('#hlista mark')].map(x => x.textContent);
     return m.includes('Larissa') && m.includes('Telefone') && m.includes('telefone');
   }),
 );
@@ -59,7 +59,11 @@ for (const [q, n] of [
 r = await busca(p, 'excluiu paciente');
 ok('paciente excluído mostra o nome e Recuperar', /Paciente 045/.test(r) && /Recuperar/.test(r));
 r = await busca(p, '<b>Oi');
-ok('texto com HTML aparece como texto', achou(r) === 4 && (await p.evaluate(() => ![...document.querySelectorAll('#hlista b')].some((x) => x.textContent === 'Oi'))), r);
+ok(
+  'texto com HTML aparece como texto',
+  achou(r) === 4 && (await p.evaluate(() => ![...document.querySelectorAll('#hlista b')].some(x => x.textContent === 'Oi'))),
+  r,
+);
 const d = psql("select to_char(current_date-58,'DD/MM/YYYY')").out;
 r = await busca(p, d);
 ok('data como a pessoa escreve', achou(r) > 0 && r.includes(d), r.slice(0, 300));

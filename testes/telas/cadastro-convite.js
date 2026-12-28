@@ -4,9 +4,9 @@ import { iniciar, celular as CEL } from './apoio.js';
 const t = await iniciar('cadastro-convite' + (CEL ? '-celular' : ''), 'convite.sql');
 const { sql, psql, rpc, ok, calma: esp, foto, texto: txt, sobra: larga, vai } = t,
   entra = (papel, tela, cel) => t.abre(papel, tela, { cel });
-const pdf = (n) => ({ name: n + '.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 ' + n) });
-const conv = (em) => rpc('adm@x.com', 'convite_criar', { p_email: em }).data.token,
-  conta = (t) => sql(`select count(*) from registros where colecao='${t}'`);
+const pdf = n => ({ name: n + '.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 ' + n) });
+const conv = em => rpc('adm@x.com', 'convite_criar', { p_email: em }).data.token,
+  conta = t => sql(`select count(*) from registros where colecao='${t}'`);
 const tk = conv('novo@x.com'),
   n0 = [conta('estagiarios'), conta('pessoas')];
 // Conta errada e link inválido
@@ -20,14 +20,17 @@ const p = await entra('novo', 'convite=' + tk, CEL);
 ok('formulário abre na etapa 1', /Cadastro de estagiário/.test(await txt(p, '#porta')) && /Etapa 1 de 3/.test(await txt(p, '.etapa')), await txt(p, '#porta'));
 ok('o código some do endereço', !p.url().includes('convite='), p.url().slice(0, 60));
 ok('mostra a conta', /novo@x\.com/.test(await txt(p, '#porta')));
-await p.route('**/viacep.com.br/**', (r) => r.fulfill({ json: { logradouro: 'Rua Teste', bairro: 'Centro', localidade: 'Canoas', uf: 'RS' }, headers: { 'access-control-allow-origin': '*' } }));
-const F = (k) => `#porta [name=${k}]`,
+await p.route('**/viacep.com.br/**', r =>
+  r.fulfill({ json: { logradouro: 'Rua Teste', bairro: 'Centro', localidade: 'Canoas', uf: 'RS' }, headers: { 'access-control-allow-origin': '*' } }),
+);
+const F = k => `#porta [name=${k}]`,
   et = () => txt(p, '.etapa'),
   segue = async () => {
     await p.click('#porta form .act .pri');
     await esp(p, 250);
   };
-const aviso = () => p.evaluate(() => [...document.querySelectorAll('#porta section:not([hidden]) :is(input,select)')].find((x) => x.validationMessage)?.validationMessage || '');
+const aviso = () =>
+  p.evaluate(() => [...document.querySelectorAll('#porta section:not([hidden]) :is(input,select)')].find(x => x.validationMessage)?.validationMessage || '');
 const data = async (i, d) => {
   const c = p.locator('#porta section:not([hidden]) .data').nth(i).locator('[data-n]');
   for (let j = 0; j < 3; j++) await c.nth(j).fill(d.split('/')[j]);
@@ -111,27 +114,46 @@ ok('volta da leitura sem perder nada', /Etapa 3/.test(await et()) && (await p.in
 await p.check(F('aceita'));
 await p.check(F('manual'));
 // Falha de rede ao concluir
-await p.route('**/bd', (r) => r.abort());
+await p.route('**/bd', r => r.abort());
 await segue();
 await esp(p, 500);
-ok('sem internet: avisa, mantém o preenchido e não cadastra', /tente de novo/i.test(await txt(p, '#porta form')) && conta('estagiarios') === n0[0] && (await p.isChecked(F('aceita'))), await txt(p, '#porta form .err'));
+ok(
+  'sem internet: avisa, mantém o preenchido e não cadastra',
+  /tente de novo/i.test(await txt(p, '#porta form')) && conta('estagiarios') === n0[0] && (await p.isChecked(F('aceita'))),
+  await txt(p, '#porta form .err'),
+);
 await p.unroute('**/bd');
 await p.click('#porta form .act .pri');
 await esp(p, 2500);
 ok('conclui e entra na agenda', /Minha agenda/.test(await txt(p, 'body')), (await txt(p, 'body')).slice(0, 300));
 const f = JSON.parse(
-  sql("select row_to_json(x) from (select p.dados p,e.dados e from registros p join registros e on e.colecao='estagiarios' and e.dados->>'pessoa'=p.id where p.colecao='pessoas' and p.dados->>'email'='novo@x.com') x") ||
-    'null',
+  sql(
+    "select row_to_json(x) from (select p.dados p,e.dados e from registros p join registros e on e.colecao='estagiarios' and e.dados->>'pessoa'=p.id where p.colecao='pessoas' and p.dados->>'email'='novo@x.com') x",
+  ) || 'null',
 );
 ok('uma pessoa e um estágio novos', +conta('estagiarios') === +n0[0] + 1 && +conta('pessoas') === +n0[1] + 1);
 ok(
   'dados pessoais certos',
-  f && f.p.nome === 'Dora <b>Teste</b>' && f.p.nascimento === '2000-10-10' && f.p.telefone === '51988887777' && f.p.cep === '92010000' && f.p.urgTel === '5134701234' && f.p.cidade === 'Canoas',
+  f &&
+    f.p.nome === 'Dora <b>Teste</b>' &&
+    f.p.nascimento === '2000-10-10' &&
+    f.p.telefone === '51988887777' &&
+    f.p.cep === '92010000' &&
+    f.p.urgTel === '5134701234' &&
+    f.p.cidade === 'Canoas',
   f?.p,
 );
 ok(
   'dados do estágio certos',
-  f && f.e.status === 'Ativo' && f.e.tipo === 'Estágio específico' && f.e.clinica === 'Canoas' && f.e.meta === 100 && f.e.semanal === 6 && f.e.inicio === '2027-03-10' && f.e.fim === '2027-06-30' && !f.e.conferido,
+  f &&
+    f.e.status === 'Ativo' &&
+    f.e.tipo === 'Estágio específico' &&
+    f.e.clinica === 'Canoas' &&
+    f.e.meta === 100 &&
+    f.e.semanal === 6 &&
+    f.e.inicio === '2027-03-10' &&
+    f.e.fim === '2027-06-30' &&
+    !f.e.conferido,
   f?.e,
 );
 ok('aceite gravado', sql("select count(*) from aceites where email='novo@x.com'") === '1');
@@ -147,7 +169,8 @@ ok('abrir o link de novo só entra no sistema', /Minha agenda/.test(await txt(p,
 // Injeção de campos que o formulário não tem
 const t2 = conv('mau@x.com');
 const base = { ...f.p, ...f.e, docs: ['Seguro'] };
-for (const k of ['email', 'pessoa', 'conferido', 'mudou', 'encerrado', 'obs', 'status', 'novoInicio', 'novoFim', 'novoMeta', 'novoSemanal', 'novoDias']) delete base[k];
+for (const k of ['email', 'pessoa', 'conferido', 'mudou', 'encerrado', 'obs', 'status', 'novoInicio', 'novoFim', 'novoMeta', 'novoSemanal', 'novoDias'])
+  delete base[k];
 const r2 = rpc('mau@x.com', 'convite_concluir', {
   p_token: t2,
   p_dados: { ...base, nome: 'Mau', status: 'Concluído', email: 'adm@x.com', pessoa: 'e1', conferido: '2026-12-28' },
@@ -164,10 +187,19 @@ const m = JSON.parse(
 ok('campos forçados por fora não valem', !m || (m.email === 'mau@x.com' && m.status === 'Ativo' && !m.conf && m.pessoa !== 'e1'), [r2, m]);
 // Convite por link: espera autorização
 const l = rpc('adm@x.com', 'convite_criar', { p_email: null }).data.token,
-  q = rpc('viaLink@x.com'.toLowerCase(), 'convite_concluir', { p_token: l, p_dados: { ...base, nome: 'Via Link' }, p_versao: 1, p_confirma: true, p_aceita: true, p_manual: '2026-12-01' });
+  q = rpc('viaLink@x.com'.toLowerCase(), 'convite_concluir', {
+    p_token: l,
+    p_dados: { ...base, nome: 'Via Link' },
+    p_versao: 1,
+    p_confirma: true,
+    p_aceita: true,
+    p_manual: '2026-12-01',
+  });
 ok(
   'por link copiado, o acesso espera autorização',
-  sql("select e.dados->>'status' from registros p join registros e on e.colecao='estagiarios' and e.dados->>'pessoa'=p.id where p.dados->>'nome'='Via Link'") !== 'Ativo',
+  sql(
+    "select e.dados->>'status' from registros p join registros e on e.colecao='estagiarios' and e.dados->>'pessoa'=p.id where p.dados->>'nome'='Via Link'",
+  ) !== 'Ativo',
   [q, sql("select e.dados->>'status' from registros e where e.colecao='estagiarios'")],
 );
 

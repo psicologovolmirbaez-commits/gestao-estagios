@@ -8,7 +8,7 @@ import path from 'node:path';
 const AQUI = import.meta.dirname;
 const DENO = process.env.DENO || [path.join(AQUI, '../node_modules/.bin/deno')].find(existsSync) || 'deno';
 const portaLivre = () =>
-  new Promise((f) => {
+  new Promise(f => {
     const s = net.createServer().listen(0, '127.0.0.1', () => {
       const { port } = s.address();
       s.close(() => f(port));
@@ -34,8 +34,8 @@ export async function ligaServidor(site, rpc) {
   };
   const filho = spawn(DENO, ['run', '-A', arquivo], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let saida = '';
-  for (const x of [filho.stdout, filho.stderr]) x.on('data', (d) => (saida += d));
-  filho.on('error', (e) => (saida += e.message));
+  for (const x of [filho.stdout, filho.stderr]) x.on('data', d => (saida += d));
+  filho.on('error', e => (saida += e.message));
   const local = {
     url: `http://127.0.0.1:${porta}`,
     drive: {},
@@ -53,7 +53,7 @@ export async function ligaServidor(site, rpc) {
         }
         if (a.acao === 'ler') return (json({ ok: true, dados: local.drive[a.id] }), true);
         if (a.acao === 'email') local.emails.push(a);
-        if (a.acao === 'lixeira') a.ids.forEach((i) => delete local.drive[i]);
+        if (a.acao === 'lixeira') a.ids.forEach(i => delete local.drive[i]);
         return (json({ ok: true }), true);
       }
       if (!u.startsWith('/rest/v1/rpc/')) return false;
@@ -76,7 +76,7 @@ export async function ligaServidor(site, rpc) {
     ))
   ) {
     if (filho.exitCode !== null || Date.now() > fim) throw new Error('A função "servidor" não ligou: ' + saida);
-    await new Promise((f) => setTimeout(f, 200));
+    await new Promise(f => setTimeout(f, 200));
   }
   return local;
 }
