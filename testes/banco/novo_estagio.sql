@@ -38,7 +38,7 @@ select t.ok('ficha nova com os dados da pessoa e sem os do estágio', t.dado('es
 select t.ok('a anterior não muda', t.dado('estagiarios','e3') @> '{"status":"Concluído","tipo":"Estágio básico","encerrado":"2026-07-10","obs":"anotação do Volmir"}');
 select t.ok('o convite vai para o e-mail da ficha', convite_criar('e3@x.com')->>'email' = 'e3@x.com');
 select t.recusa('dois abertos', $$select estagiario_novo_estagio('e3','e3c','Estágio básico','Canoas')$$, 'outro estágio em aberto');
-select t.recusa('reabrir o antigo', $$select estagiario_salvar('e3', t.dado('estagiarios','e3') || '{"status":"Ativo"}', t.versao('estagiarios','e3'))$$, 'outro estágio em aberto');
+select t.recusa('reabrir o antigo', $$select estagiario_reabrir('e3', t.versao('estagiarios','e3'))$$, 'outro estágio em aberto');
 select t.recusa('marcar atendimento antes de o aluno concluir', $$select atendimento_salvar('n1', t.at('{"clinica":"Cachoeirinha","paciente":"p4","estagiario":"e3b"}'), null)$$, 'ativos');
 
 select t.como('e3@x.com') \g /dev/null

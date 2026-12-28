@@ -59,10 +59,12 @@ window.telaDoHistorico = h => {
     const l = linhas.sort((x, y) => tem(y.k, y.l, y.a, y.d) - tem(x.k, x.l, x.a, x.d)), resto = l.slice(3);
     return dl(l.slice(0, 3)) + (resto.length ? `<details><summary>${resto.length === 1 ? 'Mais 1 campo alterado' : `Mais ${resto.length} campos alterados`}</summary>${dl(resto)}</details>` : '');
   }
+  // Só na linha do encerramento, e enquanto o estágio continua encerrado.
+  const SAIU = ['Concluído', 'Afastado'], encerrou = r => r.colecao === 'estagiarios' && r.acao === 'alterou' && r.antes?.status === 'Ativo' && SAIU.includes(r.depois?.status) && h.D().estagiarios.some(e => e.id === r.registro && SAIU.includes(e.status));
   const linha = r => {
     const x = r.depois || r.antes || {}, c = r.colecao, q = ['atendimentos', 'relatorios'].includes(c) && x.estagiario ? (c === 'relatorios' ? ', de ' : ', com ') + h.nm('estagiarios', x.estagiario) : '';
     const cad = S[c]?.n || ONDE[c] || c, ps = pals.filter(p => p.colecoes.includes(c)), dia = quando(r.quando);
-    return `<tr><td><span class="hq">${dia}</span><small class="hj">${dia}, por ${marca(r.quem)}</small></td><td class="hq">${marca(r.quem)}</td><td><b>${marca(nome(r))}</b><br><small>${marcaNome(cad, ps)}${marca(q)}</small></td><td>${mudou(r)}${r.acao === 'excluiu' && S[c] && !h.D()[c].some(y => y.id === r.registro) ? `<button data-recupera="${+r.id}">Recuperar</button>` : ''}</td></tr>`;
+    return `<tr><td><span class="hq">${dia}</span><small class="hj">${dia}, por ${marca(r.quem)}</small></td><td class="hq">${marca(r.quem)}</td><td><b>${marca(nome(r))}</b><br><small>${marcaNome(cad, ps)}${marca(q)}</small></td><td>${mudou(r)}${r.acao === 'excluiu' && S[c] && !h.D()[c].some(y => y.id === r.registro) ? `<button data-recupera="${+r.id}">Recuperar</button>` : ''}${encerrou(r) ? `<button data-reabre="${esc(r.registro)}">Reabrir estágio</button>` : ''}</td></tr>`;
   };
   const lista = () => {
     if (erro) return `<p class="err" role="alert">${esc(erro)}</p><p><button data-hist="de-novo">Tentar de novo</button></p>`;

@@ -91,7 +91,8 @@ select t.recusa('encerrar duas vezes', $$select estagiario_encerrar('s1', t.vers
 select t.ok('e o que já aconteceu continua com o nome dele', t.dado('atendimentos','spassado')->>'estagiario' = 's1' and t.dado('reunioes','srp')->'presentes' ? 's1' and estagiario_saida('s1')->'itens' = '[]');
 select t.ok('corrige a situação e a data de quem já saiu', estagiario_salvar('s1', t.dado('estagiarios','s1') || '{"status":"Afastado","encerrado":"2026-05-01"}', t.versao('estagiarios','s1'))->'dados' @> '{"status":"Afastado","encerrado":"2026-05-01"}');
 select t.recusa('mas não apaga a data', $$select estagiario_salvar('s1', t.dado('estagiarios','s1') || '{"encerrado":""}', t.versao('estagiarios','s1'))$$, 'Confira a data');
-select t.ok('voltar para Ativo apaga o término real', estagiario_salvar('s1', t.dado('estagiarios','s1') || '{"status":"Ativo"}', t.versao('estagiarios','s1'))->'dados' @> '{"status":"Ativo","encerrado":"","fim":"2026-12-01"}');
+select t.recusa('pela ficha não se volta para Ativo', $$select estagiario_salvar('s1', t.dado('estagiarios','s1') || '{"status":"Ativo"}', t.versao('estagiarios','s1'))$$, 'use "Reabrir estágio"');
+select t.ok('reabrir apaga o término real', estagiario_reabrir('s1', t.versao('estagiarios','s1'), estagiario_reabertura('s1')->>'marca')->'dados' @> '{"status":"Ativo","encerrado":"","fim":"2026-12-01"}');
 select t.fora($f$insert into t.cadastro values ('estagiarios','w3', t.es('{"email":"w3@x.com","status":"Aguardando autorização"}')), ('horas','wh', '{"estagiario":"w3","horas":2}')$f$) \g /dev/null
 select t.recusa('recusar cadastro com histórico', $$select estagiario_recusar('w3')$$, 'tem histórico');
 select t.fora($f$delete from registros where id in ('w3','wh','sh')$f$) \g /dev/null

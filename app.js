@@ -285,9 +285,37 @@ $('dlg2').addEventListener('submit',async e=>{
  e.preventDefault();const b=e.submitter,s=saida,f=new FormData(e.target),x=s&&D.estagiarios.find(y=>y.id===s.id);if(!x||!b)return;
  const vai={p_marca:s.marca,p_cancelar:f.getAll('cancelar')},n=k=>k?` ${k===1?'1 atendimento cancelado':k+' atendimentos cancelados'}.`:'';b.disabled=true;
  try{
-  if(s.tipo==='encerrar'){const r=demo?noDemo('estagiarios',x.id,{...x,status:f.get('sit'),encerrado:f.get('data')}):await servico().encerrar(s.id,s.versao,f.get('sit'),f.get('data'),vai);fecha();toast('Estágio encerrado.'+n(r?.cancelados))}
+  if(s.tipo==='encerrar'){const r=demo?noDemo('estagiarios',x.id,{...x,status:f.get('sit'),encerrado:f.get('data')}):await servico().encerrar(s.id,s.versao,f.get('sit'),f.get('data'),vai);fecha();toast('Estágio encerrado.'+n(r?.cancelados),()=>abreReabre(x.id));if(view==='historico')HIST.le(true)}
   else{const[canc,desfaz]=await exclui('estagiarios',s.id,x,s.versao,vai);fecha();toast('Excluído.'+n(canc),()=>desfeita(desfaz))}
  }catch(er){if(saida===s)abreSaida(s.id,s.tipo,s.versao,er?.m||FALHA,{sit:f.get('sit'),data:f.get('data')})}
+});
+// Reabrir um estágio encerrado por engano. O banco diz o que pode voltar para a agenda e por que o resto não pode; a tela mostra e pede a confirmação.
+let reab=null;
+const origemEv=i=>i.colecao==='reunioes'?'Reunião '+(i.tipo||'').toLowerCase():i.colecao==='supervisoes'?(i.situacao==='Pedida'?'Pedido de supervisão':'Supervisão confirmada'):i.cancelado?'Atendimento cancelado':'Em conjunto, ficou com o psicólogo';
+const textoReabre=n=>n?'Reabrir e devolver '+n:'Reabrir estágio';
+async function abreReabre(id,versao=serv?.versao('estagiarios',id),erro='',tirados=[]){
+ const x=D.estagiarios.find(e=>e.id===id);if(!x)return;const eu=reab={id,versao},fim=b=>`<div class="act"><button type="button" class="r" data-volta>Voltar</button>${b}</div>${X.replace('data-fecha="1"','data-volta')}`;
+ const mostra=h=>{$('dlg2').innerHTML=`<form id="freabre" class="saida"><h2 id="dt2">Reabrir estágio</h2>${h}</form>`;if(!$('dlg2').open)$('dlg2').showModal();$('dlg2').scrollTop=0};
+ if(!$('dlg2').open)mostra('<p role="status">Conferindo a agenda…</p>'+fim(''));
+ let r={itens:[]};if(!demo)try{r=await servico().reabertura(id)}catch(e){if(reab===eu&&$('dlg2').open)mostra(`<p class="err" role="alert">${esc(e?.m||'Não foi possível conferir a agenda. Verifique a conexão e tente de novo.')}</p>`+fim(''));return}
+ if(reab!==eu||!$('dlg2').open)return;eu.marca=r.marca??null;
+ const chave=i=>i.colecao+'/'+i.id,pode=r.itens.filter(i=>!i.motivo),nao=r.itens.filter(i=>i.motivo),marcados=pode.filter(i=>!tirados.includes(chave(i))).length;
+ mostra(`<p><b>${esc(x.nome)}</b> volta a ficar “Ativo” e recupera o acesso ao sistema.${x.encerrado?` A data de término, ${fd(x.encerrado)}, é apagada.`:''}</p><p class="guarda">Use só para corrigir um encerramento feito por engano. Para outro estágio da mesma pessoa, use “Novo estágio”.</p>`
+  +(r.itens.length?'':'<p>Nenhum compromisso mudou com o encerramento.</p>')
+  +(pode.length?`<section><h3>${pode.length===1?'Pode voltar':'Podem voltar'} (${pode.length})</h3><p>O horário continua livre. Desmarque o que não deve voltar.</p><ul>${pode.map(i=>`<li class="dev"><span>${nomeEv(i)}<small>${esc(origemEv(i))}</small></span><label><input type="checkbox" name="devolver" value="${esc(chave(i))}" ${tirados.includes(chave(i))?'':'checked'}>Devolver</label></li>`).join('')}</ul></section>`:'')
+  +(nao.length?`<section><h3>${nao.length===1?'Não pode voltar':'Não podem voltar'} (${nao.length})</h3><p>${nao.length===1?'Continua como está':'Continuam como estão'}. Se precisar, remarque pela agenda.</p><ul>${nao.map(i=>`<li class="dev"><span>${nomeEv(i)}<small>${esc(i.motivo)}</small></span></li>`).join('')}</ul></section>`:'')
+  +`<p class="err" id="ferro2" role="alert" ${erro?'':'hidden'}>${esc(erro)}</p>`+fim(`<button class="pri" id="reabre">${textoReabre(marcados)}</button>`));
+ if(erro)$('ferro2').scrollIntoView({block:'nearest'});
+}
+$('dlg2').addEventListener('change',e=>{if(e.target.name==='devolver')$('reabre').textContent=textoReabre(e.target.form.querySelectorAll('[name=devolver]:checked').length)});
+$('dlg2').addEventListener('close',()=>{reab=null});
+$('dlg2').addEventListener('submit',async e=>{
+ if(e.target.id!=='freabre')return;e.preventDefault();
+ const s=reab,b=e.submitter,x=s&&D.estagiarios.find(y=>y.id===s.id),l=[...e.target.querySelectorAll('[name=devolver]')];if(!x||!b)return;b.disabled=true;
+ try{
+  const n=demo?(noDemo('estagiarios',x.id,{...x,status:'Ativo',encerrado:''}),0):await servico().reabrir(s.id,s.versao,s.marca,l.filter(i=>i.checked).map(i=>i.value));
+  fecha();toast('Estágio reaberto.'+(n?` ${n===1?'1 compromisso voltou':n+' compromissos voltaram'} para a agenda.`:''));if(view==='historico')HIST.le(true);
+ }catch(er){if(reab===s)abreReabre(s.id,s.versao,er?.m||FALHA,l.filter(i=>!i.checked).map(i=>i.value))}
 });
 // Desfaz uma exclusão e avisa o que não coube mais na agenda.
 async function desfeita(desfaz){try{const k=(await desfaz())?.sem_horario;if(k)toast(`Exclusão desfeita. ${k===1?'1 compromisso não voltou, porque o horário foi ocupado':k+' compromissos não voltaram, porque os horários foram ocupados'}.`)}catch(e){toast(e?.m||FALHA)}}
@@ -318,7 +346,7 @@ function abre(c,id,vals){
  const s=S[c],x=id?vals||D[c].find(y=>y.id===id):{...Object.fromEntries(s.f.filter(f=>f.k).map(f=>[f.k,f.k==='clinica'?clin:typeof f.d==='function'?f.d():f.d])),...vals};if(!x)return;
  ed={c,id:id||null,versao:id?serv?.versao(c,id):null,base:id?D[c].find(y=>y.id===id)||{}:Object.fromEntries(s.f.filter(f=>f.soEd).map(f=>[f.k,f.d]))};ver=null;
  const saiu=c==='estagiarios'&&FORA.includes(ed.base.status),gs=[];for(let f of s.f){if(f.soEd&&!id||f.k==='encerrado'&&!saiu)continue;
-  if(c==='estagiarios'&&f.k==='status')f={...f,o:saiu?['Ativo',...FORA]:id&&ed.base.status!=='Ativo'?[ed.base.status||'Aguardando autorização','Ativo']:['Ativo'],h:saiu?'<span id="volta" role="status"></span>':id?'Para mudar, feche e use “Encerrar estágio”.':''};
+  if(c==='estagiarios'&&f.k==='status')f={...f,o:saiu?FORA:id&&ed.base.status!=='Ativo'?[ed.base.status||'Aguardando autorização','Ativo']:['Ativo'],h:saiu?'Se o encerramento foi engano, feche e use “Reabrir estágio”.':id?'Para mudar, feche e use “Encerrar estágio”.':''};
   if(f.g||!gs.length)gs.push([f.g||'',[]]);if(f.k)gs.at(-1)[1].push(f)}
  const ps=[...new Set([RESP,...D.pacientes.map(p=>p.psicologo),...D.atendimentos.map(p=>p.psicologo)].filter(Boolean))];
  $('dlg').innerHTML=`<form id="form" autocomplete="off"><h2 id="dt" style="margin-bottom:18px">${id?'Editar':s.a} ${s.s}</h2>${!id&&view==='semana'&&EVENTO[c]?`<div class="seg ev2" role="group" aria-label="Tipo de evento">${Object.entries(EVENTO).map(([k,n])=>`<button type="button" data-troca="${k}" aria-pressed="${k===c}">${n}</button>`).join('')}</div>`:''}<datalist id="psis">${ps.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>${gs.map(([g,fs])=>`<fieldset>${g?`<legend>${g}</legend>`:''}${fs.map(f=>campo(f,x[f.k],x.clinica)).join('')}</fieldset>`).join('')}${c==='supervisoes'?'<p class="guarda av" id="c_termino" role="status" hidden></p>':''}<p class="err" id="ferro" role="alert" hidden></p><div class="act">${id?'<button type="button" class="bad" id="exc">Excluir</button>':''}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">Salvar</button></div>${X}</form>`;
@@ -413,7 +441,7 @@ function ficha(c,id){
  if(c==='supervisoes'&&passaFim(x))m=`<p class="guarda av">${passaFim(x)}</p>`;
  if(c==='supervisoes'&&x.situacao==='Pedida')m+=`<form id="fresp" data-id="${esc(id)}"><label class="f">Recado para o estagiário <span class="op">(opcional)</span><textarea name="resposta" maxlength="500">${esc(x.resposta)}</textarea></label><p class="err" id="ferro" role="alert" hidden></p><div class="bar"><button class="pri" value="Confirmada">Confirmar</button><button class="bad" value="Recusada">Recusar</button></div></form>`;
  if(c==='pacientes')m=(x.transferencias.length?`<h3>Transferências entre as clínicas</h3><ul class="ver">${x.transferencias.map(t=>`<li>${fd(t.data)}, de ${esc(t.de)} para ${esc(t.para)}</li>`).join('')}</ul>`:'')+(marcados(x).length?lst('Ainda marcados na outra clínica','atendimentos',marcados(x)):'')+lst('Atendimentos','atendimentos',ordem('atendimentos',D.atendimentos.filter(p=>p.paciente===id)));
- $('dlg').innerHTML=`<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2>${c==='estagiarios'?fichaTempo(x):''}<dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)&&!(c==='atendimentos'&&f.k==='situacao')&&!(f.k==='ampliada'&&!x.ampliada)).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c==='pacientes'&&x.status==='Em tratamento'?`<button data-transf="${esc(id)}">Transferir de clínica</button>`:''}${c==='estagiarios'&&x.status==='Ativo'?`<button data-encerra="${esc(id)}">Encerrar estágio</button>`:''}${c==='estagiarios'&&podeNovo(x)?`<button data-novoest="${esc(id)}">Novo estágio</button>`:''}<button class="${m.includes('id="fresp"')?'':'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${X}</div>`;
+ $('dlg').innerHTML=`<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2>${c==='estagiarios'?fichaTempo(x):''}<dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)&&!(c==='atendimentos'&&f.k==='situacao')&&!(f.k==='ampliada'&&!x.ampliada)).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c==='pacientes'&&x.status==='Em tratamento'?`<button data-transf="${esc(id)}">Transferir de clínica</button>`:''}${c==='estagiarios'&&x.status==='Ativo'?`<button data-encerra="${esc(id)}">Encerrar estágio</button>`:''}${c==='estagiarios'&&FORA.includes(x.status)?`<button data-reabre="${esc(id)}">Reabrir estágio</button>`:''}${c==='estagiarios'&&podeNovo(x)?`<button data-novoest="${esc(id)}">Novo estágio</button>`:''}<button class="${m.includes('id="fresp"')?'':'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${X}</div>`;
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
 // Ninguém fica em dois atendimentos ao mesmo tempo, em nenhuma das clínicas. Na mesma clínica, começar no minuto em que outro termina vale. Entre clínicas, precisa sobrar TROCA minutos. Cancelado não ocupa horário.
@@ -489,7 +517,6 @@ $('dlg').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==
  catch(x){if(sobe)ass.delete(sobe.id).catch(()=>{});if($('ferro')){$('ferro').textContent=x?.m||FALHA;$('ferro').hidden=false;b.disabled=false;b.textContent='Salvar'}}});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='c_clinica'){const v=le();for(const f of S[ed.c].f)if(f.t==='ref'||f.t==='multi'){const h=$('c_'+f.k),n=document.createElement('div');const keep=[].concat(v[f.k]||[]).filter(i=>{const x=D[f.r].find(x=>x.id===i);return x&&(!x.clinica||x.clinica===v.clinica)});n.innerHTML=campo(f,f.t==='ref'?keep[0]||'':keep,v.clinica);(f.t==='ref'?h.closest('label'):h).replaceWith(n.firstElementChild)}}
  if(e.target.id==='c_paciente'&&ed.c==='atendimentos'){const p=D.pacientes.find(x=>x.id===e.target.value);if(p){if(!$('c_clinica').value){$('c_clinica').value=p.clinica;$('c_clinica').dispatchEvent(new Event('change',{bubbles:true}))}$('c_psicologo').value=p.psicologo||RESP}}
- if(e.target.id==='c_status'&&$('volta')){const v=e.target.value==='Ativo';$('volta').textContent=v?'O término real é apagado. Os compromissos cancelados não voltam sozinhos: marque de novo.':'';$('c_encerrado').closest('.f').hidden=v}
  if(ed){veParticipa();veTermino();if(e.target.id!=='c_situacao')veSituacao()}});
 // Clicar em qualquer ponto da linha de uma tabela aciona o botão dela. Links e botões da linha seguem com a própria ação.
 document.addEventListener('click',async e=>{let b=e.target.closest('button,a,summary,label,select,tr.abre,[data-novodia]');if(b?.matches('tr.abre'))b=getSelection().toString()?null:b.querySelector('.link');if(!b||b.matches('a,summary,label,select'))return;const d=b.dataset;if(await E2.clique(b))return;
@@ -507,6 +534,7 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
  else if(d.edit)abre(d.edit,d.id);
  else if(d.transf)formTransf(d.transf);
  else if(d.encerra)abreSaida(d.encerra,'encerrar',ed?.id===d.encerra?ed.versao:saida?.versao);
+ else if(d.reabre)abreReabre(d.reabre);
  else if(d.novoest)formNovoEstagio(d.novoest);
  else if(d.corrige)formCorrige(d.corrige);
  else if(d.confere||d.confereh||d.libera){b.disabled=true;const p=()=>$(d.confere?'ftmsg':'fhmsg');try{await(d.confere?confere(d.confere,null,ver?.versao):d.libera?confereHoras(d.est,[d.libera],false):confereHoras(d.confereh,D.horas.filter(h=>h.estagiario===d.confereh&&hvers[h.id]!==undefined&&!h.conferido).map(h=>h.id),true))}catch(e){b.disabled=false;const m=e?.m||FALHA;if(p()){p().textContent=m;p().hidden=false}else toast(m)}}

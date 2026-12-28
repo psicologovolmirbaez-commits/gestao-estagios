@@ -1,6 +1,6 @@
 'use strict';
 // Serviços do administrador: cada função chama uma do banco e atualiza os dados que a tela já tem.
-// Aqui não há regra nenhuma. Quem confere é o banco (supabase/21_servicos_agenda.sql, 22_servicos_cadastros.sql e 29_pessoa_e_estagio.sql), e o aviso dele chega à tela em "m".
+// Aqui não há regra nenhuma. Quem confere é o banco (supabase/21_servicos_agenda.sql, 22_servicos_cadastros.sql, 29_pessoa_e_estagio.sql e 31_reabrir_estagio.sql), e o aviso dele chega à tela em "m".
 window.criarServicos = ({ rpc, dados }) => {
   const SALVAR = { estagiarios: 'estagiario_salvar', faculdades: 'faculdade_salvar', pacientes: 'paciente_salvar', atendimentos: 'atendimento_salvar', supervisoes: 'supervisao_salvar', reunioes: 'reuniao_salvar', estudos: 'estudo_salvar' };
   const AGENDA = ['atendimentos', 'supervisoes', 'reunioes'];
@@ -25,6 +25,14 @@ window.criarServicos = ({ rpc, dados }) => {
       return r.saida;
     },
     saida: p_id => rpc('estagiario_saida', { p_id }),
+    // O que pode voltar para a agenda se o estágio for reaberto. "p_devolver" traz os escolhidos, em "colecao/id".
+    reabertura: p_id => rpc('estagiario_reabertura', { p_id }),
+    reabrir: async (id, p_versao, p_marca, p_devolver) => {
+      const r = await chama('estagiarios', 'estagiario_reabrir', { p_id: id, p_versao, p_marca, p_devolver });
+      dados.guardar('estagiarios', id, r);
+      if (p_devolver.length) await dados.recarregar(AGENDA).catch(() => {});
+      return r.voltaram;
+    },
     situacao: (id, p_situacao) => grava('atendimentos', id, 'atendimento_situacao', { p_situacao }),
     responder: (id, p_situacao, p_resposta) => grava('supervisoes', id, 'supervisao_responder', { p_situacao, p_resposta }),
     transferir: (id, p_clinica, p_data) => grava('pacientes', id, 'paciente_transferir', { p_clinica, p_data }),
