@@ -76,9 +76,9 @@ const IC={dados:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3.500-6 8-6s8 2 8 6
 IC.agenda=IC.semana;IC.supervisoes='M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 19c0-5 12-5 12 0M16 5h5v5M21 5l-5 5';
 const ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const SUB={estagiarios:'Fichas, horas cumpridas e contato de urgência',faculdades:'Lista do cadastro, portal e contato da coordenação',pacientes:'Clínica, encarregado e situação de cada um',atendimentos:'Agenda, situação e encarregados',supervisoes:'Encontros para revisar atendimentos com o estágio específico',reunioes:'Encontros semanais e mensais de cada clínica',estudos:'Livros, vídeos e links para a turma'};
-function pintaTema(){const e=document.documentElement.dataset.tema==='escuro';$('tema').innerHTML=ico(e?'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1':'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z')+`<span>${e?'Tema claro':'Tema escuro'}</span>`;$('tema').setAttribute('aria-label',e?'Usar tema claro':'Usar tema escuro');$('tema').title=e?'Tema claro':'Tema escuro'}
+function pintaTema(){const a=document.documentElement.dataset.tema||'claro';$('tema').innerHTML=[['claro','Claro','M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1'],['escuro','Escuro','M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z']].map(([k,n,i])=>`<button data-tema="${k}" aria-pressed="${k===a}" title="Tema ${n.toLowerCase()}">${ico(i)}<span>${n}</span></button>`).join('')}
 // No computador, o menu pode ficar só com os ícones. No celular, há uma barra embaixo e o menu completo abre em "Mais".
-const MENU=[['Agenda',[['semana','Semana'],['atendimentos'],['supervisoes'],['reunioes']]],['Pessoas',[['estagiarios'],['pacientes'],['faculdades']]],['Acompanhamento',[['relatorios','Relatórios'],['estudos']]],['Administração',[['convites','Convites'],['historico','Histórico']]]],BARRA=['semana','estagiarios','pacientes','relatorios'];
+const MENU=[['Agenda',[['semana','Calendário'],['atendimentos'],['supervisoes'],['reunioes']]],['Pessoas',[['estagiarios'],['pacientes'],['faculdades']]],['Acompanhamento',[['relatorios','Relatórios'],['estudos']]],['Administração',[['convites','Convites'],['historico','Histórico']]]],BARRA=['semana','estagiarios','pacientes','relatorios'];
 const MENU_EST=[['',[['agenda','Minha agenda'],['meus','Meus relatórios'],['horas','Minhas horas'],['estudos'],['dados','Meus dados'],['manual','Manual']]]],BARRA_EST=['agenda','meus','horas','estudos'],CURTO={agenda:'Agenda',meus:'Relatórios',horas:'Horas'};
 function pintaMenu(){
  const g=adm?MENU:MENU_EST,b=adm?BARRA:BARRA_EST,nome=([k,n])=>n||S[k].n,at=k=>k===view?'aria-current="page"':'';
@@ -86,11 +86,18 @@ function pintaMenu(){
  $('barra').innerHTML=b.map(k=>`<a href="#${k}" ${at(k)}><i>${ico(IC[k])}</i>${CURTO[k]||nome(g.flatMap(x=>x[1]).find(i=>i[0]===k))}</a>`).join('')+`<button id="abremenu" class="${b.includes(view)?'':'on'}" aria-expanded="false" aria-controls="lado"><i>${ico('M5 7h14M5 12h14M5 17h14')}</i>Mais</button>`;
 }
 function pintaRecolhe(){const m=document.documentElement.dataset.menu==='min',t=m?'Expandir o menu':'Minimizar o menu',b=$('recolhe');b.setAttribute('aria-expanded',!m);b.setAttribute('aria-label',t);b.title=t}
+// A tela é refeita uma vez só, já na largura final. O deslize usa transform no conteúdo e largura apenas no menu, para não pesar.
+function moveMenu(de){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const l=$('lado'),c=$('corpo'),t=$('tema'),o={duration:180,easing:'ease-out'};for(const e of[l,c,t])e.getAnimations().forEach(a=>a.cancel());
+ const para=l.offsetWidth;if(de===para)return;
+ l.animate([{width:de+'px'},{width:para+'px'}],o);c.animate([{transform:`translateX(${de-para}px)`},{transform:'none'}],o);t.animate([{opacity:0},{opacity:1}],o);
+}
 function menuCel(abre){const l=$('lado');if(l.classList.contains('aberto')===abre)return;l.classList.toggle('aberto',abre);$('veu').hidden=!abre;$('corpo').inert=abre;$('abremenu')?.setAttribute('aria-expanded',abre);if(abre)l.querySelector('nav a:not(.nabarra)')?.focus();else $('abremenu')?.focus()}
 $('veu').addEventListener('click',()=>menuCel(false));addEventListener('keydown',e=>{if(e.key==='Escape')menuCel(false)});
 function topo(){
  const P=port(),h=new Date().getHours(),sm=view==='semana'&&!P;document.body.classList.toggle('fixa',!P&&['semana','agenda'].includes(view));
- $('ti').innerHTML=P?'Portal de Estudos':sm?`<span class="so-g">${h<5||h>17?'Boa noite':h<12?'Bom dia':'Boa tarde'}, Volmir</span><span class="so-p">Semana</span>`:EXT[view]?EXT[view][0]:S[view].n;
+ $('ti').innerHTML=P?'Portal de Estudos':sm?`<span class="so-g">${h<5||h>17?'Boa noite':h<12?'Bom dia':'Boa tarde'}, Volmir</span><span class="so-p">Calendário</span>`:EXT[view]?EXT[view][0]:S[view].n;
  $('sub').textContent=EXT[view]&&!P?EXT[view][1]:P?'Livros, vídeos e links escolhidos por Volmir Baez':sm?'Clínicas de Cachoeirinha e Canoas':SUB[view];
  $('clin').hidden=P||['estudos','faculdades','convites','historico','agenda','meus','horas','dados','manual'].includes(view);$('nav').hidden=$('barra').hidden=prev;$('vp').hidden=!prev;
  $('clin').innerHTML=['',...CL].map(c=>`<button data-clin="${c}" aria-pressed="${c===clin}">${c?`<span class="cl ${c}"><i class="pt"></i>${c}</span>`:'As duas'}</button>`).join('');
@@ -520,8 +527,8 @@ $('dlg').addEventListener('change',e=>{if(e.target.id==='c_clinica'){const v=le(
  if(ed){veParticipa();veTermino();if(e.target.id!=='c_situacao')veSituacao()}});
 // Clicar em qualquer ponto da linha de uma tabela aciona o botão dela. Links e botões da linha seguem com a própria ação.
 document.addEventListener('click',async e=>{let b=e.target.closest('button,a,summary,label,select,tr.abre,[data-novodia]');if(b?.matches('tr.abre'))b=getSelection().toString()?null:b.querySelector('.link');if(!b||b.matches('a,summary,label,select'))return;const d=b.dataset;if(await E2.clique(b))return;
- if(b.id==='tema'){const r=document.documentElement;if(r.dataset.tema)delete r.dataset.tema;else r.dataset.tema='escuro';try{localStorage.tema=r.dataset.tema||''}catch(_){}pintaTema()}
- else if(b.id==='recolhe'){const r=document.documentElement;if(r.dataset.menu)delete r.dataset.menu;else r.dataset.menu='min';try{localStorage.menu=r.dataset.menu||''}catch(_){}pintaRecolhe()}
+ if(b.dataset.tema){const r=document.documentElement;if(b.dataset.tema==='escuro')r.dataset.tema='escuro';else delete r.dataset.tema;try{localStorage.tema=r.dataset.tema||''}catch(_){}pintaTema();$('tema').querySelector('[aria-pressed=true]').focus()}
+ else if(b.id==='recolhe'){const r=document.documentElement,de=$('lado').offsetWidth;if(r.dataset.menu)delete r.dataset.menu;else r.dataset.menu='min';moveMenu(de);try{localStorage.menu=r.dataset.menu||''}catch(_){}pintaRecolhe()}
  else if(b.id==='abremenu')menuCel(true);
  else if('assu' in d){const x=$('v').querySelector('.chips').scrollLeft;assu=d.assu;pinta();const c=$('v').querySelector('.chips');c.scrollLeft=x;const n=c.querySelector('[aria-pressed=true]');n.focus({preventScroll:true});n.scrollIntoView({block:'nearest',inline:'nearest'})}
  else if(b.id==='filtra')b.setAttribute('aria-expanded',b.closest('.filt').classList.toggle('aberto'));
