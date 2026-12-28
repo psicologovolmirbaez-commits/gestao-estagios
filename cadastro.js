@@ -180,10 +180,10 @@ window.telasDeEntrada = (() => {
     e.semanal.setCustomValidity(tempo?.k === 'semanal' ? tempo.m : '');
     e.inicio.avisa(''); e.fim.avisa(tempo?.k === 'fim' ? tempo.m : '');
   }
-  // Com "antes", mostra só o que mudou, lado a lado. Devolve se a pessoa confirmou.
-  function confirmaTempo(t, antes, nota) {
+  // Com "antes", mostra só o que mudou, lado a lado. "feitas" são as horas cumpridas, para o aviso. Devolve se a pessoa confirmou.
+  function confirmaTempo(t, antes, nota, feitas) {
     return new Promise(fim => {
-      const d = document.createElement('dialog'), aviso = avisoTempo(t);
+      const d = document.createElement('dialog'), aviso = avisoTempo(t, feitas);
       const linhas = antes ? mudaram(antes, t).map(k => `<tr><td>${ROT[k]}</td><td>${esc(tempoTxt(k, antes))}</td><td><b>${esc(tempoTxt(k, t))}</b></td></tr>`) : TEMPO.map(k => `<tr><td>${ROT[k]}</td><td><b>${esc(tempoTxt(k, t, true))}</b></td></tr>`);
       d.setAttribute('aria-labelledby', 'dtempo');
       d.innerHTML = `<form method="dialog" class="saida"><h2 id="dtempo">${antes ? 'Confirmar a mudança' : 'Confira datas e horas'}</h2><p>Compare com o termo de compromisso ou com o que a faculdade pede.</p><table class="cmp">${antes ? '<thead><tr><th></th><th>Antes</th><th>Depois</th></tr></thead>' : ''}<tbody>${linhas.join('')}</tbody></table>${aviso ? `<p class="guarda av"><b>Confira a carga horária.</b> ${esc(aviso)}</p>` : ''}${nota ? `<p class="guarda">${esc(nota)}</p>` : ''}<div class="act"><button class="r" value="">Corrigir</button><button class="pri" value="sim">${antes ? 'Confirmar mudança' : 'Está certo'}</button></div></form>`;
@@ -299,7 +299,7 @@ window.telasDeEntrada = (() => {
   }
   // ---------- "Meus dados": o estagiário muda o contato e informa datas e horas, que o administrador confere ----------
   const CONTATO = ['telefone', 'cep', 'cidade', 'bairro', 'endereco', 'numero', 'complemento'], URGENCIA = ['urgNome', 'urgPar', 'urgTel'];
-  function meusDados(caixa, d, itens, enviar, enviarTempo) {
+  function meusDados(caixa, d, itens, enviar, enviarTempo, feitas) {
     const lim = limiteDe(d.ampliada);
     const campos = l => l.map(k => campo({ ...CAMPOS_FICHA.find(f => f.k === k), ...(k === 'bairro' && { w: 0 }), ...(k === 'semanal' && { hc: dicaSemanal(d.ampliada) }) })).join('');
     caixa.innerHTML = `<div class="md"><form novalidate autocomplete="on"><fieldset><legend>Contato</legend>${campos(CONTATO)}</fieldset><fieldset><legend>Contato de emergência</legend>${campos(URGENCIA)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar contato</button></div></form><form novalidate id="ftempo"><fieldset><legend>Datas e horas do estágio</legend><p class="w sit" role="status"></p><p class="w limite"><b>Seu limite: até ${lim.dia} h por dia e ${lim.semana} h por semana.</b> ${d.ampliada ? 'Volmir Baez liberou a exceção da lei para o seu curso.' : 'É o que a lei permite. Se o seu curso prevê 40 h em período sem aulas, fale com Volmir Baez.'}</p>${campos(TEMPO)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar datas e horas</button></div></form><section class="ficha"><h2>Dados do estágio</h2><p>Se algo aqui estiver errado, fale com Volmir Baez.</p><dl>${itens.filter(x => x[1]).map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section></div>`;
@@ -329,7 +329,7 @@ window.telasDeEntrada = (() => {
       if (x) return x.reportValidity();
       if (!mudaram(informado(), t).length) { et.textContent = 'Nada mudou em datas e horas.'; et.hidden = false; return; }
       const volta = d.conferido && !mudaram(vale(), t).length;
-      if (!await confirmaTempo(t, informado(), !d.conferido ? 'Volmir Baez confere depois. Seu acesso não muda.' : volta ? 'Você volta aos números já conferidos, e o pedido de mudança é retirado.' : 'Volmir Baez recebe a mudança para conferir. Até lá, seu acesso não muda e continuam valendo os números já conferidos.')) return;
+      if (!await confirmaTempo(t, informado(), !d.conferido ? 'Volmir Baez confere depois. Seu acesso não muda.' : volta ? 'Você volta aos números já conferidos, e o pedido de mudança é retirado.' : 'Volmir Baez recebe a mudança para conferir. Até lá, seu acesso não muda e continuam valendo os números já conferidos.', feitas)) return;
       ot.disabled = true; ot.textContent = 'Salvando…';
       try { Object.assign(d, await enviarTempo(t)); situacao(); }
       catch (y) { et.textContent = y?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'; et.hidden = false; }

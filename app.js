@@ -58,7 +58,8 @@ const nmPapel=i=>{const e=D.estagiarios.find(x=>x.id===i);return nm('estagiarios
 const estagiosDe=x=>D.estagiarios.filter(e=>e.pessoa===x.pessoa).sort((a,b)=>(a.inicio||'9').localeCompare(b.inicio||'9'));
 const ordemDe=x=>{const l=estagiosDe(x);return l.length>1?`${l.findIndex(e=>e.id===x.id)+1}º estágio`:''};
 const contaEstudo=i=>D.faculdades.find(f=>f.id===D.estagiarios.find(e=>e.id===i)?.faculdade)?.estudo;
-const horas=i=>D.horas.filter(h=>h.estagiario===i&&(h.atividade!==ESTUDO||contaEstudo(i))).reduce((s,h)=>s+(+h.horas||0),0)+D.atendimentos.filter(a=>a.estagiario===i&&a.situacao==='Realizado').reduce((s,a)=>s+(+a.duracao||0)/60,0);
+// Com "dia", só as horas daquela data.
+const horas=(i,dia)=>D.horas.filter(h=>h.estagiario===i&&(!dia||h.data===dia)&&(h.atividade!==ESTUDO||contaEstudo(i))).reduce((s,h)=>s+(+h.horas||0),0)+D.atendimentos.filter(a=>a.estagiario===i&&(!dia||a.data===dia)&&a.situacao==='Realizado').reduce((s,a)=>s+(+a.duracao||0)/60,0);
 const clinDe=(c,x)=>c==='horas'?D.estagiarios.find(e=>e.id===x.estagiario)?.clinica:x.clinica;
 const da=c=>D[c].filter(x=>!clin||['estudos','faculdades'].includes(c)||clinDe(c,x)===clin);
 const val=(c,k,x)=>{const f=[...S[c].f,...S[c].so||[]].find(f=>f.k===k),v=x[k];if(!f)return'';if(f.t==='ref')return f.papel?v?nmPapel(v):'Só o psicólogo':nm(f.r,v);if(f.t==='marca')return c==='atendimentos'&&!x.estagiario?'':v?'Sim':'Não';if(f.n)return pontua(f.n,v||'');if(f.t==='date')return fd(v);if(f.t==='dias')return(v||[]).map(d=>f.o?d:d.slice(0,3)).join(', ');if(f.t==='multi')return(v||[]).map(i=>nm(f.r,i)).join(', ');if(f.t==='file')return v?.nome||'';if(k==='horas')return fh(+v||0);if(k==='duracao')return v?fh(v/60):'';if(['meta','semanal','novoMeta','novoSemanal'].includes(k))return v?fh(+v):'';return v??''};
@@ -390,7 +391,7 @@ function avisoTempos(){
 function fichaTempo(x){
  if(x.status!=='Ativo')return'';const id=esc(x.id);
  if(!porConferir(x))return'';
- const n=informado(x),muda=!!x.novoInicio,v=(k,o)=>esc(val('estagiarios',k,o)||'Não informado'),cheio=n.inicio&&n.fim&&n.meta&&n.semanal,av=avisoTempo(n);
+ const n=informado(x),muda=!!x.novoInicio,v=(k,o)=>esc(val('estagiarios',k,o)||'Não informado'),cheio=n.inicio&&n.fim&&n.meta&&n.semanal,av=avisoTempo(n,{total:horas(x.id),hoje:horas(x.id,iso(new Date))});
  return `<section class="cf"><h3>Datas e horas para conferir</h3><p class="none">${muda?`O aluno mudou em ${fd(x.mudou)}. A última conferência foi em ${fd(x.conferido)}.`:x.mudou?`O aluno informou em ${fd(x.mudou)}.`:'Ainda não foram conferidas.'}</p><table class="cmp">${muda?'<thead><tr><th></th><th>Conferido</th><th>Informado agora</th></tr></thead>':''}<tbody>${TEMPO.map(k=>{const r=S.estagiarios.f.find(f=>f.k===k).l,igual=v(k,x)===v(k,n);return `<tr><td>${r}</td>${muda?`<td>${v(k,x)}</td>`:''}<td>${muda&&igual?'Sem mudança':`<b>${v(k,n)}</b>`}</td></tr>`}).join('')}</tbody></table>${av?`<p class="guarda av"><b>Confira a carga horária.</b> ${esc(av)}</p>`:''}<p class="err" id="ftmsg" role="alert" hidden></p><div class="bar">${cheio?`<button class="pri" data-confere="${id}">Marcar como conferido</button>`:''}<button data-corrige="${id}">${cheio?'Corrigir':'Preencher'}</button></div></section>`;
 }
 // "Corrigir" abre só estes campos, com o que o aluno informou. Salvar já deixa conferido.

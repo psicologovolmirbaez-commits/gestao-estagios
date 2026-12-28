@@ -11,7 +11,7 @@ window.telasDeEstagio = h => {
   const nota = n => n === null || n === undefined ? '' : (+n).toLocaleString('pt-BR');
   const op = (l, v, vazio) => (vazio ? `<option value="">${vazio}</option>` : '') + l.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(b)}</option>`; }).join('');
   const falha = x => x?.m || 'Não foi possível concluir. Verifique a internet e tente de novo.';
-  let estagio = '', sis = null, rel = null, hor = null, dados = null, sema = null, conv = null, pol, ligada = false, erro = '', sit = '', tipo = '', ativos = '', busca = '', vez = 0;
+  let estagio = '', sis = null, rel = null, hor = null, dados = null, feitas, sema = null, conv = null, pol, ligada = false, erro = '', sit = '', tipo = '', ativos = '', busca = '', vez = 0;
 
   const abreDlg = html => { h.limpaDlg(); $('dlg').innerHTML = html.replace(/<\/(form|div)>$/, h.X + '$&'); if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0; };
   const acoes = (ok, extra = '') => `<p class="err" id="ferro" role="alert" hidden></p><div class="act">${extra}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">${ok}</button></div>`;
@@ -34,7 +34,7 @@ window.telasDeEstagio = h => {
     try {
       if (view === 'convites') { const r = await Promise.all([sis.convites(), sis.politica(), sis.entradaLigada()]); if (n !== vez) return; [conv, pol, ligada] = r; }
       else if (view === 'horas') { const r = await sis.horas(); if (n !== vez) return; hor = r; }
-      else if (view === 'dados') { dados = null; const r = await sis.meusDados(); if (n !== vez) return; dados = r; }
+      else if (view === 'dados') { dados = null; const r = await Promise.all([sis.meusDados(), sis.horas(), sis.semana(hoje())]); if (n !== vez) return; [dados, hor] = r; feitas = cumpridas(hor, r[2]); }
       else if (view === 'agenda') { const r = await ag.abrir(sis, () => n === vez, () => h.pinta()); if (n !== vez) return; sema = r; estagio = r.tipo; }
       else if (view === 'meus') { const r = await Promise.all([sis.relatorios(), estagio || sis.semana(h.iso(h.inicioDaSemana())).then(s => s.tipo)]); if (n !== vez) return; [rel, estagio] = r; }
       else { const r = await sis.relatorios(); if (n !== vez) return; rel = r; }
@@ -110,12 +110,17 @@ window.telasDeEstagio = h => {
     }, 'Enviando…');
   }
 
+  // Horas cumpridas até agora e as de hoje, para o aviso da carga horária. A semana traz os atendimentos de hoje.
+  function cumpridas(r, semana) {
+    const vale = r.registros.filter(x => r.estudo !== false || x.atividade !== ESTUDO), soma = l => l.reduce((s, x) => s + +x.horas, 0);
+    return { total: (+r.atendimentos || 0) + soma(vale), hoje: soma(vale.filter(x => x.data === hoje())) + semana.atendimentos.filter(a => a.data === hoje() && a.situacao === 'Realizado').reduce((s, a) => s + (+a.duracao || 0) / 60, 0) };
+  }
   // ---------- Estagiário: meus dados. O formulário fica em cadastro.js ----------
   function telaDados() {
     const p = espera(dados); if (p) return p;
     const d = dados;
     // O formulário só pode ser montado depois que a página recebe a caixa dele.
-    queueMicrotask(() => { const cx = $('md'); if (cx && !cx.firstChild) telasDeEntrada.meusDados(cx, d, [['Nome', d.nome], ['E-mail de acesso', d.email], ['Data de nascimento', h.fd(d.nascimento)], ['Instituição de ensino', d.faculdade], ['Semestre', d.semestre], ['Modalidade do curso', d.modalidade], ['Tipo de estágio', d.tipo], ['Clínica', d.clinica]], async f => { await sis.meusDadosSalvar(f); Object.assign(d, f); toast('Dados salvos.'); }, async t => { const r = await sis.meuTempoSalvar(t); toast('Datas e horas salvas.'); return r; }); });
+    queueMicrotask(() => { const cx = $('md'); if (cx && !cx.firstChild) telasDeEntrada.meusDados(cx, d, [['Nome', d.nome], ['E-mail de acesso', d.email], ['Data de nascimento', h.fd(d.nascimento)], ['Instituição de ensino', d.faculdade], ['Semestre', d.semestre], ['Modalidade do curso', d.modalidade], ['Tipo de estágio', d.tipo], ['Clínica', d.clinica]], async f => { await sis.meusDadosSalvar(f); Object.assign(d, f); toast('Dados salvos.'); }, async t => { const r = await sis.meuTempoSalvar(t); toast('Datas e horas salvas.'); return r; }, feitas); });
     return '<div id="md"></div>';
   }
 

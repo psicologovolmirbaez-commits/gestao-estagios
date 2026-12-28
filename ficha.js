@@ -111,13 +111,23 @@ window.diasDoEstagio = (inicio, fim, dias) => {
 };
 // Avisa quando a carga horária não combina com o período. Não impede de salvar: há férias, feriados e estágios fora do comum.
 // Sem dias marcados, a conta é pela proporção de semanas, e o aviso diz que é aproximada.
-window.avisoTempo = ({ inicio, fim, meta, semanal, dias }) => {
+// O excesso só avisa quando passa de 20% da carga total e também de 30 h, folga para feriados e faltas.
+// "feitas" traz as horas cumpridas, { total, hoje }. Com o estágio em andamento, a conta soma essas horas aos dias que restam,
+// e assim mudar os dias da semana não mexe no que já passou. Sem "feitas", como no cadastro, vale o período inteiro.
+window.avisoTempo = ({ inicio, fim, meta, semanal, dias }, feitas) => {
   if (!inicio || !fim || !+meta || !+semanal || fim <= inicio) return '';
-  const n = diasDoEstagio(inicio, fim, dias.length ? dias : DIAS_SEMANA), cabem = n * semanal / (dias.length || 7);
-  if (cabem >= meta - 0.01 && cabem <= meta * 2) return '';
-  const falta = dias.length ? meta - cabem : Math.max(1, Math.round(meta - cabem));
-  const conta = dias.length ? `O período tem ${contaDias(n)} de estágio, que somam ${fh(cabem)}` : `Com ${fh(semanal)} por semana, o período soma cerca de ${fh(Math.round(cabem))}`;
-  return `${conta}. ${cabem < meta ? `${falta < 2 ? 'Falta' : 'Faltam'} ${dias.length ? '' : 'cerca de '}${fh(falta)} para a carga total de ${fh(meta)}.` : `É mais que o dobro da carga total de ${fh(meta)}.`}${dias.length ? '' : ' Marque os dias do estágio para uma conta exata.'}`;
+  const hoje = new Date().toLocaleDateString('sv-SE'), anda = !!feitas && inicio < hoje, conta = dias.length ? dias : DIAS_SEMANA, porDia = semanal / conta.length;
+  let n = diasDoEstagio(anda ? hoje : inicio, fim, conta), cabem = n * porDia;
+  // As horas de hoje já estão nas cumpridas: hoje só soma o que falta para completar o dia.
+  if (anda && feitas.hoje > 0 && fim >= hoje && diasDoEstagio(hoje, hoje, conta)) { cabem -= Math.min(feitas.hoje, porDia); if (feitas.hoje >= porDia) n--; }
+  const total = cabem + (anda ? feitas.total : 0);
+  if (total >= meta - 0.01 && total <= +meta + Math.max(30, meta * 0.2) + 0.01) return '';
+  const cerca = dias.length ? '' : 'cerca de ', arred = x => dias.length ? x : Math.round(x), falta = dias.length ? meta - total : Math.max(1, Math.round(meta - total));
+  const soma = !anda ? dias.length ? `O período tem ${contaDias(n)} de estágio, que somam ${fh(cabem)}` : `Com ${fh(semanal)} por semana, o período soma cerca de ${fh(arred(cabem))}`
+    : !n ? `São ${fh(feitas.total)} cumpridas, e não restam dias de estágio até o término`
+    : `São ${fh(feitas.total)} cumpridas e mais ${cerca}${fh(arred(cabem))} ${dias.length ? n === 1 ? 'no dia que resta' : `nos ${n} dias que restam` : 'até o término'}`;
+  const passa = `${anda && n ? `, ${cerca}${fh(arred(total))} ao todo` : ''}. São ${cerca}${fh(arred(total - meta))} a mais que a carga total de ${fh(meta)}. Veja se o término e a carga semanal estão certos.`;
+  return `${soma}${total < meta ? `. ${falta < 2 ? 'Falta' : 'Faltam'} ${cerca}${fh(falta)} para a carga total de ${fh(meta)}.${anda ? ' Horas ainda não registradas não entram na conta.' : ''}` : passa}${dias.length ? '' : ' Marque os dias do estágio para uma conta exata.'}`;
 };
 // Avisa quando um compromisso cai depois do término previsto. Não impede: o estágio pode ser prorrogado.
 window.avisoTermino = (fim, data) => fim && data > fim ? `Esta data passa do término previsto do estágio, ${fim.split('-').reverse().join('/')}.` : '';
