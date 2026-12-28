@@ -28,12 +28,6 @@ window.telasDeEntrada = (() => {
   // ---------- Cadastro por convite, em etapas ----------
   const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   const rotulo = f => f.l + (f.op ? ` <span class="op">(${f.op})</span>` : '');
-  // Aceita o número com ou sem parênteses, espaço, hífen e +55. Devolve "(51) 99999-9999", ou vazio se não valer.
-  function telefone(v) {
-    let n = /^[\d\s()+.-]*$/.test(v) ? v.replace(/\D/g, '') : '';
-    if (n.length === 13 && n.startsWith('55')) n = n.slice(2);
-    return /^[1-9]{2}9\d{8}$/.test(n) ? `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}` : '';
-  }
   // Compara nomes sem acento, espaço, hífen nem apóstrofo.
   const chave = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
   const naLista = (lista, v) => lista.find(x => chave(x) === chave(v)) || '';
@@ -75,11 +69,9 @@ window.telasDeEntrada = (() => {
     const dica = e.cep.parentElement.querySelector('em'), padrao = dica.textContent;
     let ultimo = '';
     dica.setAttribute('role', 'status');
-    e.cep.inputMode = 'numeric'; e.cep.maxLength = 10;
     e.cep.addEventListener('input', async () => {
       const n = e.cep.value.replace(/\D/g, '');
       if (n.length !== 8) { ultimo = ''; dica.textContent = padrao; return; }
-      e.cep.value = n.slice(0, 5) + '-' + n.slice(5);
       if (n === ultimo) return;
       ultimo = n; dica.textContent = 'Buscando o endereço…';
       let r = null;
@@ -148,14 +140,12 @@ window.telasDeEntrada = (() => {
 
   // Telefones, CEP e cidade: ajuda ao digitar e devolve a função que confere os quatro campos.
   function ligaContato(form) {
-    const e = form.elements, tels = [e.telefone, e.urgTel];
+    const e = form.elements, numeros = CAMPOS_FICHA.filter(f => f.n).map(f => ligaNumero(e[f.k], f.n));
     combo(e.cidade, CIDADES_RS); buscaCep(e);
-    tels.forEach(x => x.addEventListener('change', () => { x.value = telefone(x.value) || x.value; }));
     return () => {
-      e.cep.setCustomValidity(e.cep.value && !/^\d{5}-?\d{3}$/.test(e.cep.value) ? 'O CEP tem 8 números, no formato 00000-000.' : '');
+      numeros.forEach(confere => confere());
       e.cidade.value = naLista(CIDADES_RS, e.cidade.value) || e.cidade.value.trim();
       e.cidade.setCustomValidity(e.cidade.value && !/\p{L}{2}/u.test(e.cidade.value) ? 'Escreva o nome da cidade.' : '');
-      tels.forEach(x => { const t = telefone(x.value); if (t) x.value = t; x.setCustomValidity(x.value && !t ? 'Informe o DDD e os 9 dígitos, como (51) 99999-9999.' : ''); });
     };
   }
   const invalido = area => [...area.querySelectorAll('input,select,textarea')].find(x => {
@@ -167,7 +157,8 @@ window.telasDeEntrada = (() => {
     for (const [k, v] of Object.entries(ficha)) {
       const x = form.elements[k];
       if (!x || v === '' || v === null || Array.isArray(v)) continue;
-      x.value = v;
+      const f = CAMPOS_FICHA.find(f => f.k === k);
+      x.value = f?.n ? pontua(f.n, v) : v;
       if (x.type === 'date') x.dispatchEvent(new Event('input'));
     }
   }
@@ -272,7 +263,7 @@ window.telasDeEntrada = (() => {
       const d = {}, fd = new FormData(form);
       for (const f of CAMPOS_FICHA) {
         if (!f.k || f.adm || e[f.k].disabled) continue;
-        d[f.k] = f.t === 'dias' ? fd.getAll(f.k) : f.t === 'number' && fd.get(f.k) !== '' ? +fd.get(f.k) : fd.get(f.k).trim();
+        d[f.k] = f.t === 'dias' ? fd.getAll(f.k) : f.t === 'number' && fd.get(f.k) !== '' ? +fd.get(f.k) : f.n ? limpaNumero(f.n, fd.get(f.k)) : fd.get(f.k).trim();
       }
       ok.disabled = true; ok.textContent = 'Enviando…';
       try { await enviar({ ...d, aceita: e.aceita.checked, manual: e.manual.checked }); }
@@ -291,7 +282,7 @@ window.telasDeEntrada = (() => {
       const x = invalido(form);
       if (x) return x.reportValidity();
       ok.disabled = true; ok.textContent = 'Salvando…';
-      try { await enviar(Object.fromEntries([...CONTATO, ...URGENCIA].map(k => [k, form.elements[k].value.trim()]))); }
+      try { await enviar(Object.fromEntries([...CONTATO, ...URGENCIA].map(k => { const n = CAMPOS_FICHA.find(f => f.k === k).n, v = form.elements[k].value; return [k, n ? limpaNumero(n, v) : v.trim()]; }))); }
       catch (y) { er.textContent = y?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'; er.hidden = false; }
       ok.disabled = false; ok.textContent = 'Salvar contato';
     };

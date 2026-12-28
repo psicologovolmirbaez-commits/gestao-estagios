@@ -1,6 +1,7 @@
 'use strict';
 // Campos da ficha do estagiário. Servem ao cadastro por convite e à tela do administrador.
 // g: título de um bloco; passo: começa uma etapa do cadastro; adm: só na tela do administrador; hc: dica no cadastro.
+// n: telefone, CEP ou ramal, que têm máscara e ficam gravados só com os números.
 // op: não obrigatório no cadastro, com o texto que aparece ao lado do nome do campo.
 // Horários da supervisão, de meia em meia hora, das 7h às 22h.
 const HORARIOS = Array.from({ length: 31 }, (_, i) => String(7 + (i >> 1)).padStart(2, '0') + (i % 2 ? ':30' : ':00'));
@@ -9,8 +10,8 @@ window.CAMPOS_FICHA = [
   { k: 'nome', l: 'Nome completo', t: 'text', w: 1, req: 1, ac: 'name' },
   { k: 'email', l: 'E-mail', t: 'email', adm: 1, h: 'Com o e-mail da conta Google, o estagiário ativo entra no sistema.' },
   { k: 'nascimento', l: 'Data de nascimento', t: 'date', ac: 'bday', hc: 'Idade mínima de 18 anos' },
-  { k: 'telefone', l: 'Telefone ou WhatsApp', t: 'tel', ac: 'tel-national', hc: 'Ex.: (51) 99999-9999' },
-  { k: 'cep', l: 'CEP', t: 'text', ac: 'postal-code', op: 'opcional', hc: 'Preenche rua, bairro e cidade.' },
+  { k: 'telefone', l: 'Telefone ou WhatsApp', t: 'tel', n: 'telefone', ac: 'tel-national', hc: 'Celular ou fixo, com DDD' },
+  { k: 'cep', l: 'CEP', t: 'text', n: 'cep', ac: 'postal-code', op: 'opcional', hc: 'Preenche rua, bairro e cidade.' },
   { k: 'cidade', l: 'Cidade', t: 'text', sug: CIDADES_RS, hc: 'De outro estado, inclua a sigla. Ex.: Florianópolis - SC' },
   { k: 'endereco', l: 'Endereço', t: 'text', w: 1, ac: 'address-line1', hc: 'Rua ou avenida' },
   { k: 'numero', l: 'Número', t: 'text', hc: 'Se não houver, escreva S/N.' },
@@ -19,7 +20,7 @@ window.CAMPOS_FICHA = [
   { g: 'Contato de emergência' },
   { k: 'urgNome', l: 'Nome do contato', t: 'text', w: 1 },
   { k: 'urgPar', l: 'Parentesco ou vínculo', t: 'sel', o: ['Mãe', 'Pai', 'Cônjuge ou companheiro(a)', 'Filho(a)', 'Irmão ou irmã', 'Avó ou avô', 'Tio(a)', 'Primo(a)', 'Amigo(a)', 'Outro'] },
-  { k: 'urgTel', l: 'Telefone ou WhatsApp do contato', t: 'tel', hc: 'Ex.: (51) 99999-9999' },
+  { k: 'urgTel', l: 'Telefone ou WhatsApp do contato', t: 'tel', n: 'telefone', hc: 'Celular ou fixo, com DDD' },
   { g: 'Dados acadêmicos', passo: 'Faculdade e estágio' },
   { k: 'faculdade', l: 'Instituição de ensino', t: 'ref', r: 'faculdades', w: 1, req: 1, hc: 'Se a sua não aparecer, peça ao Volmir para incluir.' },
   { k: 'semestre', l: 'Semestre', t: 'sel', o: Array.from({ length: 12 }, (_, i) => i + 1 + 'º') },
@@ -45,6 +46,44 @@ window.CAMPOS_FICHA = [
   { g: 'Informações complementares' },
   { k: 'info', l: 'Algo importante para organizar o estágio', t: 'area', w: 1, op: 'opcional', hc: 'Não inclua dados de saúde nem de pacientes.' },
 ];
+// Só os números de um telefone, CEP ou ramal, ou vazio se não valer. Tira o +55 e o zero antes do DDD, e nunca supõe o DDD.
+// Mudou a regra aqui, mude também em supabase/25_telefone_cep.sql.
+const FONE = /^(1[1-9]|2[12478]|3[1-578]|4[1-9]|5[1345]|6[1-9]|7[134579]|8[1-9]|9[1-9])([2-9]\d{7}|9\d{8})$/;
+window.limpaNumero = (tipo, v) => {
+  const n = v.replace(/\D/g, '');
+  if (tipo === 'cep') return n.length === 8 ? n : '';
+  if (tipo === 'ramal') return n.length <= 6 ? n : '';
+  if (tipo === 'telefone0800' && /^0800\d{7}$/.test(n)) return n;
+  const f = n.replace(/^(55|0)(?=\d{10,11}$)/, '');
+  return FONE.test(f) ? f : '';
+};
+// Pontua os números, mesmo incompletos.
+window.pontua = (tipo, n) => tipo === 'ramal' ? n : tipo === 'cep' ? n.replace(/^(\d{5})(\d)/, '$1-$2')
+  : n.startsWith('0800') ? n.replace(/^(\d{4})(\d{1,3})(\d*)$/, (_, a, b, c) => [a, b, c].filter(Boolean).join(' '))
+  : n.startsWith('0') || n.length < 3 ? n
+  : `(${n.slice(0, 2)}) ` + (n.length < 7 ? n.slice(2) : n.slice(2, n.length > 10 ? 7 : 6) + '-' + n.slice(n.length > 10 ? 7 : 6));
+const AVISO_NUMERO = { telefone: 'Informe o DDD e o número, como (51) 99999-9999 ou (51) 3333-3333.', telefone0800: 'Informe o DDD e o número, ou um 0800.', cep: 'O CEP tem 8 números, no formato 00000-000.', ramal: 'O ramal tem até 6 números.' };
+// Máscara: pontua enquanto a pessoa digita e, ao colar, aproveita o número que vier com +55, zero ou texto junto.
+window.ligaNumero = (x, tipo) => {
+  const max = { cep: 8, ramal: 6 }[tipo] || 11;
+  x.inputMode = x.type === 'tel' ? 'tel' : 'numeric';
+  const confere = () => x.setCustomValidity(x.value.trim() && !limpaNumero(tipo, x.value) ? AVISO_NUMERO[tipo] : '');
+  x.addEventListener('input', ev => {
+    const n = x.value.replace(/\D/g, ''), digitou = /^(insertText|insertCompositionText|delete)/.test(ev.inputType || ''), bom = limpaNumero(tipo, x.value);
+    // Quem começa com "+" ainda vai digitar o 55: a pontuação espera o fim.
+    if (!digitou) { if (bom) x.value = pontua(tipo, bom); }
+    else if (!x.value.startsWith('+')) {
+      const fim = x.selectionStart === x.value.length, antes = x.value.slice(0, x.selectionStart).replace(/\D/g, '').length;
+      x.value = pontua(tipo, n.slice(0, n.startsWith('0') && max === 11 && !n.startsWith('0800') ? 12 : max));
+      let p = x.value.length;
+      if (!fim) for (p = 0; p < x.value.length && x.value.slice(0, p).replace(/\D/g, '').length < antes;) p++;
+      x.setSelectionRange(p, p);
+    }
+    confere();
+  });
+  x.addEventListener('change', () => { const n = limpaNumero(tipo, x.value); if (n) x.value = pontua(tipo, n); confere(); });
+  return confere;
+};
 // Confere datas e horas do estágio. Devolve o campo com problema e o aviso, ou null. Campo vazio não é conferido aqui.
 window.confereTempo = ({ inicio, fim, meta, semanal }) => {
   if (inicio && fim && fim <= inicio) return { k: 'fim', m: 'O término precisa ser depois do início.' };
