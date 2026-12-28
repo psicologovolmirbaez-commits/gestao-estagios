@@ -46,6 +46,8 @@ window.CAMPOS_FICHA = [
   { g: 'Informações complementares' },
   { k: 'info', l: 'Algo importante para organizar o estágio', t: 'area', w: 1, op: 'opcional', hc: 'Não inclua dados de saúde nem de pacientes.' },
 ];
+// Campos que são da pessoa, e não do estágio. No banco ficam no cadastro "pessoas" (supabase/29_pessoa_e_estagio.sql).
+window.CAMPOS_DA_PESSOA = window.CAMPOS_FICHA.slice(0, window.CAMPOS_FICHA.findIndex(f => f.k === 'faculdade')).filter(f => f.k).map(f => f.k);
 // Só os números de um telefone, CEP ou ramal, ou vazio se não valer. Tira o +55 e o zero antes do DDD, e nunca supõe o DDD.
 // Mudou a regra aqui, mude também em supabase/25_telefone_cep.sql.
 const FONE = /^(1[1-9]|2[12478]|3[1-578]|4[1-9]|5[1345]|6[1-9]|7[134579]|8[1-9]|9[1-9])([2-9]\d{7}|9\d{8})$/;

@@ -55,9 +55,8 @@ const nm=(c,i)=>i?(D[c].find(x=>x.id===i)?S[c].nome(D[c].find(x=>x.id===i)):HIST
 const papel=e=>/básico/i.test(e?.tipo||'')?'acompanha':'atende';
 const nmPapel=i=>{const e=D.estagiarios.find(x=>x.id===i);return nm('estagiarios',i)+(e?' ('+papel(e)+')':'')};
 // Há faculdades que não contam estudo e relatórios: essas horas ficam registradas, mas fora do total.
-// Cada ficha é um estágio. As da mesma pessoa têm o mesmo código, que é o id da primeira. O banco usa a mesma regra em privado.pessoa.
-const pessoa=x=>x.pessoa||x.id;
-const estagiosDe=x=>D.estagiarios.filter(e=>pessoa(e)===pessoa(x)).sort((a,b)=>(a.id===pessoa(a)?0:1)-(b.id===pessoa(b)?0:1)||(a.inicio||'9').localeCompare(b.inicio||'9'));
+// Cada ficha é um estágio com os dados da pessoa, que pode ter mais de um.
+const estagiosDe=x=>D.estagiarios.filter(e=>e.pessoa===x.pessoa).sort((a,b)=>(a.inicio||'9').localeCompare(b.inicio||'9'));
 const ordemDe=x=>{const l=estagiosDe(x);return l.length>1?`${l.findIndex(e=>e.id===x.id)+1}º estágio`:''};
 const contaEstudo=i=>D.faculdades.find(f=>f.id===D.estagiarios.find(e=>e.id===i)?.faculdade)?.estudo;
 const horas=i=>D.horas.filter(h=>h.estagiario===i&&(h.atividade!==ESTUDO||contaEstudo(i))).reduce((s,h)=>s+(+h.horas||0),0)+D.atendimentos.filter(a=>a.estagiario===i&&a.situacao==='Realizado').reduce((s,a)=>s+(+a.duracao||0)/60,0);
@@ -251,9 +250,9 @@ function toast(t,fn){clearTimeout(tt);$('toast').innerHTML=`<span>${esc(t)}</spa
 // Toda gravação passa pelos serviços do banco, que conferem as regras. "versao" é a do cadastro quando a tela o abriu (nula quando é novo). No exemplo, nada sai da memória.
 // Cadastro vazio, com todos os campos, como o banco grava. Só o exemplo precisa dele aqui.
 const branco=c=>({...Object.fromEntries([...S[c].f,...S[c].so||[]].filter(f=>f.k).map(f=>[f.k,['dias','multi'].includes(f.t)?[]:f.t==='marca'?true:f.t==='file'?null:''])),...c==='pacientes'&&{transferencias:[]}});
-const noDemo=(c,id,b)=>{D[c]=[...D[c].filter(y=>y.id!==id),...b?[{...branco(c),...b,id}]:[]];pinta()};
+const noDemo=(c,id,b)=>{D[c]=[...D[c].filter(y=>y.id!==id),...b?[{...branco(c),...c==='estagiarios'&&{pessoa:id},...b,id}]:[]];pinta()};
 const servico=()=>{if(bloq()||!serv)throw 0;return serv};
-async function salva(c,id,x,versao=null){const{id:_,...b}=x;return demo?noDemo(c,id,b):c==='estagiarios'?servico().salvarEstagiario(id,b,versao,D.estagiarios.some(e=>e.id!==id&&pessoa(e)===pessoa({...b,id}))):servico().salvar(c,id,b,versao)}
+async function salva(c,id,x,versao=null){const{id:_,...b}=x;return demo?noDemo(c,id,b):c==='estagiarios'?servico().salvarEstagiario(id,b,versao,D.estagiarios.some(e=>e.id!==id&&e.pessoa===b.pessoa)):servico().salvar(c,id,b,versao)}
 // Excluir um paciente desmarca o que ele ainda tem pela frente. Realizados e faltas ficam, porque contam nas horas e no histórico.
 const aDesmarcar=id=>D.atendimentos.filter(a=>a.paciente===id&&situacao(a)==='Agendado').map(a=>({...a}));
 // Saída do estagiário, em um modal próprio por cima do que estiver aberto. O banco diz o que muda e tem a palavra final; a tela mostra e pede a confirmação.
@@ -397,7 +396,7 @@ $('dlg2').addEventListener('submit',async e=>{
  if(e.target.id!=='fnovo')return;e.preventDefault();
  const x=D.estagiarios.find(y=>y.id===e.target.dataset.id),f=new FormData(e.target),b=e.submitter,id='i'+crypto.randomUUID();if(!x||!b)return;b.disabled=true;
  try{
-  if(demo)noDemo('estagiarios',id,{...x,encerrado:'',inicio:'',fim:'',meta:'',semanal:'',dias:[],obs:'',tipo:f.get('tipo'),clinica:f.get('clinica'),status:'Aguardando o aluno',pessoa:pessoa(x)});else await servico().novoEstagio(x.id,id,f.get('tipo'),f.get('clinica'));
+  if(demo)noDemo('estagiarios',id,{...x,encerrado:'',inicio:'',fim:'',meta:'',semanal:'',dias:[],obs:'',tipo:f.get('tipo'),clinica:f.get('clinica'),status:'Aguardando o aluno'});else await servico().novoEstagio(x.id,id,f.get('tipo'),f.get('clinica'));
   const nome=x.nome.split(' ')[0];b.textContent='Enviando o convite…';const foi=!demo&&await conexao.use('sistema').then(s=>s.convidar({email:x.email})).then(r=>r.enviado,()=>false);
   fecha();toast(foi?`Estágio aberto. ${nome} recebeu o convite por e-mail.`:`Estágio aberto, mas o convite não saiu. Avise ${nome} para entrar com a conta ${x.email}.`);
  }catch(er){if($('ferro2')){$('ferro2').textContent=er?.m||FALHA;$('ferro2').hidden=false;b.disabled=false}}
@@ -441,7 +440,7 @@ function conflito(id,x,c='atendimentos'){
 }
 // O e-mail liga a conta Google à ficha, então só pode estar em uma. O banco confere de novo (supabase/20_email_unico.sql).
 const norm=t=>(t||'').trim().toLowerCase();
-const emailRepetido=(id,x)=>{const m=e=>norm(e.email),y=m(x)&&D.estagiarios.find(e=>e.id!==id&&m(e)===m(x)&&(!id||pessoa(e)!==pessoa({...x,id})));return y?{m:`Este e-mail já está na ficha de ${y.nome}.`}:null};
+const emailRepetido=(id,x)=>{const m=e=>norm(e.email),y=m(x)&&D.estagiarios.find(e=>e.id!==id&&m(e)===m(x)&&(!id||e.pessoa!==x.pessoa));return y?{m:`Este e-mail já está na ficha de ${y.nome}.`}:null};
 // O atendimento nunca vem antes do início do tratamento (o mesmo dia vale).
 const antes=(data,inicio)=>data<inicio;
 function confereInicio(c,id,x){
@@ -544,7 +543,7 @@ addEventListener('hashchange',rota);
 // histórico e cópia de segurança
 let serv=null,seg=null,copia=null;
 // Só a cópia do formato atual é restaurada. Mudou o formato dos cadastros no banco, aumente o número.
-const VERSAO_COPIA=2;
+const VERSAO_COPIA=3;
 const COPIA=`<section class="copia"><div><h2>Cópia de segurança</h2><p>Contém dados pessoais: guarde em local seguro. Arquivos em PDF, Word e vídeo não entram, e a restauração traz só os cadastros.</p></div><div class="bar"><button id="copiar">Baixar cópia</button><button id="escolhe">Restaurar</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section>`;
 const HIST=telaDoHistorico({$,esc,S,val,nm,iso,D:()=>D,copia:()=>COPIA,aberto:()=>view==='historico'&&!demo&&!port()&&!erro&&pronto.size>=alvo().length});
 async function recupera(id,b){
@@ -559,7 +558,7 @@ async function baixaCopia(b){
 async function leCopia(t){
  const f=t.files[0];t.value='';if(!f||!seg)return;
  try{
-  const j=JSON.parse(await f.text()),V=[...COLS,'config'],r=j.registros;
+  const j=JSON.parse(await f.text()),V=['pessoas',...COLS,'config'],r=j.registros;
   if(j.formato==='gestao-de-estagios'&&j.versao!==VERSAO_COPIA){copia=null;return toast('Esta cópia é de outra versão do sistema e não pode ser restaurada.')}
   if(j.formato!=='gestao-de-estagios'||!Array.isArray(r)||!r.every(x=>x&&V.includes(x.colecao)&&/^[A-Za-z0-9_-]{1,80}$/.test(x.id)&&x.dados&&typeof x.dados==='object'&&!Array.isArray(x.dados)))throw 0;
   const at=new Map((await seg.copia()).map(x=>[x.colecao+'/'+x.id,x.dados])),ord=o=>Array.isArray(o)?o.map(ord):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,ord(o[k])])):o,eq=(a,b)=>JSON.stringify(ord(a))===JSON.stringify(ord(b));
@@ -574,7 +573,7 @@ async function restauraCopia(b){
 
 function exemplo(){
  const s0=segunda(0),dia=n=>{const d=new Date(s0);d.setDate(d.getDate()+n);return iso(d)},E=vazio();
- E.estagiarios=[['e1','Ana Exemplo','Cachoeirinha',0,['Segunda','Quarta'],'5º',80],['e2','Bruno Modelo','Cachoeirinha',1,['Quarta','Sexta'],'9º',120],['e3','Carla Fictícia','Canoas',1,['Terça','Quinta'],'8º',120],['e4','Diego Teste','Canoas',1,['Terça','Sexta'],'9º',120]].map(([id,nome,clinica,t,dias,semestre,meta])=>({id,nome,clinica,tipo:TIPO[t],dias,semestre,meta,status:'Ativo',faculdade:'f1',email:id+'@exemplo.com',telefone:'51900000100',endereco:'Rua Exemplo, 100',urgNome:'Contato Exemplo',urgTel:'5130000199',urgPar:'Mãe'}));
+ E.estagiarios=[['e1','Ana Exemplo','Cachoeirinha',0,['Segunda','Quarta'],'5º',80],['e2','Bruno Modelo','Cachoeirinha',1,['Quarta','Sexta'],'9º',120],['e3','Carla Fictícia','Canoas',1,['Terça','Quinta'],'8º',120],['e4','Diego Teste','Canoas',1,['Terça','Sexta'],'9º',120]].map(([id,nome,clinica,t,dias,semestre,meta])=>({id,nome,clinica,tipo:TIPO[t],dias,semestre,meta,pessoa:id,status:'Ativo',faculdade:'f1',email:id+'@exemplo.com',telefone:'51900000100',endereco:'Rua Exemplo, 100',urgNome:'Contato Exemplo',urgTel:'5130000199',urgPar:'Mãe'}));
  E.faculdades=[{id:'f1',nome:'Faculdade Exemplo'}];
  E.pacientes=[['p1','Paciente A. S.','Cachoeirinha','e1'],['p2','Paciente B. M.','Cachoeirinha','e2'],['p3','Paciente C. R.','Canoas','e3'],['p4','Paciente D. L.','Canoas','e4']].map(([id,nome,clinica,estagiario])=>({id,nome,clinica,estagiario,psicologo:RESP,status:'Em tratamento',inicio:dia(-30)}));
  E.atendimentos=[[0,'09:30',0,1],[1,'10:00',2,1],[1,'14:00',3,2],[2,'10:00',0,1],[2,'15:00',1,0],[3,'09:00',2,0],[4,'11:00',1,0],[4,'14:30',3,0]].map(([n,hora,p,s],i)=>({id:'a'+i,data:dia(n),hora,paciente:E.pacientes[p].id,clinica:E.pacientes[p].clinica,estagiario:E.pacientes[p].estagiario,psicologo:RESP,duracao:50,situacao:SIT[s]}));

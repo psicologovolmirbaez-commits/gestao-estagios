@@ -1,6 +1,6 @@
 'use strict';
 // Serviços do administrador: cada função chama uma do banco e atualiza os dados que a tela já tem.
-// Aqui não há regra nenhuma. Quem confere é o banco (supabase/21_servicos_agenda.sql e 22_servicos_cadastros.sql), e o aviso dele chega à tela em "m".
+// Aqui não há regra nenhuma. Quem confere é o banco (supabase/21_servicos_agenda.sql, 22_servicos_cadastros.sql e 29_pessoa_e_estagio.sql), e o aviso dele chega à tela em "m".
 window.criarServicos = ({ rpc, dados }) => {
   const SALVAR = { estagiarios: 'estagiario_salvar', faculdades: 'faculdade_salvar', pacientes: 'paciente_salvar', atendimentos: 'atendimento_salvar', supervisoes: 'supervisao_salvar', reunioes: 'reuniao_salvar', estudos: 'estudo_salvar' };
   const AGENDA = ['atendimentos', 'supervisoes', 'reunioes'];
@@ -11,7 +11,7 @@ window.criarServicos = ({ rpc, dados }) => {
   return {
     versao: dados.versao,
     salvar: (c, id, p_dados, p_versao) => grava(c, id, SALVAR[c], { p_dados, p_versao }),
-    // Nome e contato valem para todas as fichas da pessoa, por isso a lista é buscada de novo quando há mais de uma.
+    // Nome e contato são da pessoa e aparecem em todos os estágios dela, por isso a lista é buscada de novo quando há mais de um.
     salvarEstagiario: async (id, p_dados, p_versao, varias) => { await grava('estagiarios', id, 'estagiario_salvar', { p_dados, p_versao }); if (varias) await dados.recarregar(['estagiarios']).catch(() => {}); },
     novoEstagio: (p_de, id, p_tipo, p_clinica) => grava('estagiarios', id, 'estagiario_novo_estagio', { p_de, p_tipo, p_clinica }),
     // Sem p_dados, aceita o que o aluno informou.

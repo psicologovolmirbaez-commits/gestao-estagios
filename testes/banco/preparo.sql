@@ -22,13 +22,18 @@ create function t.at(o jsonb default '{}') returns jsonb language sql as $$
   select '{"clinica":"Canoas","paciente":"p1","estagiario":"e1","data":"2040-01-10","hora":"10:00","duracao":50,"psicologo":"Volmir Baez","participa":true,"situacao":"Agendado","obs":""}'::jsonb || o $$;
 create function t.su(o jsonb default '{}') returns jsonb language sql as $$
   select '{"clinica":"Canoas","estagiario":"e1","data":"2040-02-10","hora":"10:00","duracao":50,"forma":"Presencial","situacao":"Confirmada","obs":"","resposta":""}'::jsonb || o $$;
-create function t.dado(c text, i text) returns jsonb language sql security definer as $$ select dados from public.registros where colecao = c and id = i $$;
-create function t.versao(c text, i text) returns timestamptz language sql security definer as $$ select atualizado_em from public.registros where colecao = c and id = i $$;
+-- De um estagiário, a ficha inteira: o estágio com os dados da pessoa.
+create function t.dado(c text, i text) returns jsonb language sql security definer as $$ select dados from public.registros where colecao = c and id = i and c <> 'estagiarios' union all select dados from privado.fichas where c = 'estagiarios' and id = i $$;
+create function t.versao(c text, i text) returns timestamptz language sql security definer as $$ select privado.versao_de(c, i) $$;
 
 create function t.modelo(c text) returns jsonb language sql security definer as $$ select privado.modelo(c) $$;
 -- Inclui cadastros por fora, completando com vazio os campos que o teste não informa. O banco recusa cadastro incompleto.
+-- Um estagiário vira dois cadastros: a pessoa, com o mesmo código do estágio, e o estágio.
 create view t.cadastro as select colecao, id, dados from public.registros;
 create function t.completa() returns trigger language plpgsql security definer as $$ begin
+  if new.colecao = 'estagiarios' then
+    insert into public.registros (colecao, id, dados) values ('pessoas', new.id, privado.modelo('pessoas') || privado.so_campos(new.dados, privado.campos_da_pessoa()));
+    new.dados := (new.dados - privado.campos_da_pessoa()) || jsonb_build_object('pessoa', new.id); end if;
   insert into public.registros (colecao, id, dados) values (new.colecao, new.id, privado.modelo(new.colecao) || new.dados); return new; end $$;
 create trigger completa instead of insert on t.cadastro for each row execute function t.completa();
 

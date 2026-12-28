@@ -152,11 +152,13 @@ select t.recusa('histórico inexistente', $$select historico_recuperar(-1)$$, 'n
 select jsonb_agg(t.cp(colecao, id, dados)) as copia from registros \gset
 select t.ok('a cópia do próprio sistema restaura inteira', (copia_restaurar(:'copia')->>'total')::int = jsonb_array_length(:'copia'));
 select t.recusa('cópia de formato antigo', $$select copia_restaurar(jsonb_build_array(t.cp('pacientes','c1', t.dado('pacientes','p1') - 'transferencias')))$$, 'outra versão do sistema');
-select t.recusa('cópia com valor que não vale mais', $$select copia_restaurar(jsonb_build_array(t.cp('estagiarios','e1', t.dado('estagiarios','e1') || '{"semanal":44}')))$$, '40 horas');
+select t.recusa('cópia com valor que não vale mais', $$select copia_restaurar(jsonb_build_array(t.cp('estagiarios','e1', (t.dado('estagiarios','e1') - array(select jsonb_object_keys(t.modelo('pessoas')))) || '{"semanal":44}')))$$, '40 horas');
 select t.recusa('coleção desconhecida', $$select copia_restaurar(jsonb_build_array(t.cp('invasor','x','{}')))$$, 'não reconhece');
 select t.recusa('um erro impede tudo', $$select copia_restaurar(jsonb_build_array(t.cp('pacientes','c1',t.modelo('pacientes')||t.pa()), t.cp('pacientes','c2',t.modelo('pacientes')||t.pa('{"nome":"Ruim","inicio":"ontem"}'))))$$, 'Problema em "Ruim", de pacientes');
 select t.ok('e nada fica pela metade', t.dado('pacientes','c1') is null);
-select t.recusa('e-mail que já está em outra ficha', $$select copia_restaurar(jsonb_build_array(t.cp('estagiarios','c1',t.modelo('estagiarios')||t.es('{"email":"e1@x.com"}'))))$$, 'e-mail de "Nova"');
+select t.recusa('e-mail que já está em outra ficha', $$select copia_restaurar(jsonb_build_array(t.cp('pessoas','c1',t.modelo('pessoas')||'{"nome":"Nova","email":"e1@x.com"}')))$$, 'e-mail de "Nova"');
+select t.recusa('estágio de quem não está na cópia nem no sistema', $$select copia_restaurar(jsonb_build_array(t.cp('estagiarios','c1',t.modelo('estagiarios')||'{"pessoa":"sumiu","status":"Ativo","clinica":"Canoas","tipo":"Estágio básico","faculdade":"f0"}')))$$, '"Pessoa"');
+select t.ok('pessoa e estágio voltam em qualquer ordem', copia_restaurar(jsonb_build_array(t.cp('estagiarios','c3',t.modelo('estagiarios')||'{"pessoa":"c3","status":"Ativo","clinica":"Canoas","tipo":"Estágio básico","faculdade":"f0"}'), t.cp('pessoas','c3',t.modelo('pessoas')||'{"nome":"Cópia"}')))->>'total' = '2' and t.dado('estagiarios','c3')->>'nome' = 'Cópia');
 select t.ok('choque volta contado', copia_restaurar(jsonb_build_array(t.cp('atendimentos','c1',t.modelo('atendimentos')||t.at()))) = '{"total":1,"choques":1}');
 select t.ok('atendimento de paciente já excluído também volta', copia_restaurar(jsonb_build_array(t.cp('atendimentos','c2',t.modelo('atendimentos')||t.at('{"paciente":"sumiu","data":"2026-01-02"}')))) is not null);
 select t.ok('o histórico registra quem gravou', not exists (select 1 from historico where quem = 'adm@x.com' and quando is null) and (select quem from historico where registro = 'c2' limit 1) = 'adm@x.com');

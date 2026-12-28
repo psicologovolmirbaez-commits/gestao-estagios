@@ -169,14 +169,24 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
   const cache = {}, versoes = {}, ouvintes = {}; // versoes: o "atualizado_em" de cada linha, para o banco notar que ela mudou em outro aparelho
   const foto = (id, dados) => ({ id, exists: dados !== undefined, data: () => dados });
   const avisar = c => (ouvintes[c] || []).forEach(o => o());
-  async function carregar(c) {
-    const linhas = {}, vs = {};
+  async function buscar(c) {
+    const l = [];
     for (let de = 0; ; de += 1000) {
       const { data, error } = await sb.from('registros').select('id,dados,atualizado_em').eq('colecao', c).order('id').range(de, de + 999);
       if (error) throw error;
-      for (const l of data) { linhas[l.id] = l.dados; vs[l.id] = l.atualizado_em; }
-      if (data.length < 1000) break;
+      l.push(...data);
+      if (data.length < 1000) return l;
     }
+  }
+  // As telas mostram cada estágio com os dados da pessoa. É a mesma junção de privado.fichas no banco, inclusive na versão.
+  async function buscarFichas() {
+    const [estagios, pessoas] = await Promise.all([buscar('estagiarios'), buscar('pessoas')]), de = new Map(pessoas.map(p => [p.id, p]));
+    // Um estágio incluído entre as duas leituras fica para a próxima.
+    return estagios.filter(e => de.has(e.dados.pessoa)).map(e => { const p = de.get(e.dados.pessoa); return { id: e.id, dados: { ...p.dados, ...e.dados }, atualizado_em: Date.parse(p.atualizado_em) > Date.parse(e.atualizado_em) ? p.atualizado_em : e.atualizado_em }; });
+  }
+  async function carregar(c) {
+    const linhas = {}, vs = {};
+    for (const l of await (c === 'estagiarios' ? buscarFichas() : buscar(c))) { linhas[l.id] = l.dados; vs[l.id] = l.atualizado_em; }
     cache[c] = linhas; versoes[c] = vs; avisar(c);
   }
   function ouvir(c, fn, erro) { (ouvintes[c] ||= []).push(fn); carregar(c).catch(e => erro?.(e)); }

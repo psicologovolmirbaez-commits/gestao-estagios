@@ -4,14 +4,15 @@ create function t.fi(o jsonb default '{}') returns jsonb language sql as $$ sele
   "urgNome":"Mãe","urgPar":"Mãe","urgTel":"51988880002","faculdade":"f1","semestre":"9º","modalidade":"EAD","clinica":"Canoas","tipo":"Estágio básico","inicio":"2027-01-04","fim":"2027-06-30","meta":120,"semanal":12,
   "dias":["Terça"],"supDia":"Sexta","supHora":"14:00","supDia2":"","supHora2":"","supForma":"Presencial","docs":["Seguro"],"docsOutros":"","pendencias":"","info":""}'::jsonb || o $$;
 create function t.concluir(o jsonb default '{}') returns void language sql as $$ select novo_estagio_concluir(t.fi(o), 1, true, true, '2026-12-25') $$;
-create function t.gente(e text) returns bigint language sql security definer as $$ select count(*) from public.registros where colecao = 'estagiarios' and dados->>'email' = e $$;
+create function t.gente(e text) returns bigint language sql security definer as $$ select count(*) from public.registros where colecao = 'pessoas' and dados->>'email' = e $$;
 create function t.aceites(e text) returns text language sql security definer as $$ select string_agg(estagiario, ',' order by id) from public.aceites where email = e $$;
 create function t.convites(e text) returns text language sql security definer as $$ select string_agg(coalesce(estagiario, 'aberto'), ',') from public.convites where email = e and cancelado_em is null $$;
 grant execute on all functions in schema t to authenticated, anon;
 insert into t.cadastro values ('faculdades','f1','{"nome":"F1"}'),
   ('horas','h1','{"estagiario":"e3","data":"2026-05-01","horas":80,"atividade":"Observação da rotina"}'),
   ('atendimentos','a1','{"estagiario":"e3","paciente":"p1","clinica":"Canoas","data":"2026-05-04","hora":"10:00","duracao":50,"psicologo":"Volmir Baez","participa":true,"situacao":"Realizado"}');
-update registros set dados = dados || '{"faculdade":"f0","semestre":"5º","modalidade":"Presencial","telefone":"51966660001","obs":"anotação do Volmir","inicio":"2026-03-02","encerrado":"2026-07-10"}' where id = 'e3';
+update registros set dados = dados || '{"faculdade":"f0","semestre":"5º","modalidade":"Presencial","obs":"anotação do Volmir","inicio":"2026-03-02","encerrado":"2026-07-10"}' where colecao = 'estagiarios' and id = 'e3';
+update registros set dados = dados || '{"telefone":"51966660001"}' where colecao = 'pessoas' and id = 'e3';
 insert into aceites (email, estagiario, versao, confirmou_envio, aceitou_politica) values ('e3@x.com','e3',1,true,true);
 insert into relatorios (estagiario, tipo, titulo, periodo, situacao) values ('e3','Semanal','Antigo','maio','Aprovado');
 
@@ -28,7 +29,7 @@ select t.recusa('estágio ainda ativo', $$select estagiario_novo_estagio('e1','x
 select t.recusa('tipo inválido', $$select estagiario_novo_estagio('e3','x','Outro','Canoas')$$, 'Tipo de estágio');
 select t.recusa('sem clínica', $$select estagiario_novo_estagio('e3','x','Estágio básico','')$$, 'Clínica');
 select t.recusa('segunda ficha solta com o mesmo e-mail', $$select estagiario_salvar('x', '{"nome":"X","email":" E3@x.com","status":"Ativo","clinica":"Canoas","tipo":"Estágio básico","faculdade":"f0"}', null)$$, 'e-mail');
-select t.recusa('nem encerrada, por fora', $$select t.fora('insert into t.cadastro values (''estagiarios'',''x'',''{"email":"E3@x.com","status":"Concluído"}'')')$$, 'outra pessoa');
+select t.recusa('nem encerrada, por fora', $$select t.fora('insert into t.cadastro values (''estagiarios'',''x'',''{"email":"E3@x.com","status":"Concluído"}'')')$$, 'registros_email_unico');
 select t.recusa('situação de espera só pelo serviço', $$select estagiario_salvar('e3', t.dado('estagiarios','e3') || '{"status":"Aguardando o aluno"}', t.versao('estagiarios','e3'))$$, 'use "Novo estágio"');
 select t.recusa('convite para quem já fez estágio', $$select convite_criar('e3@x.com')$$, 'use "Novo estágio"');
 select t.recusa('convite para quem tem estágio aberto', $$select convite_criar('e1@x.com')$$, 'Já existe uma ficha');
@@ -79,7 +80,8 @@ select t.como('e1@x.com') \g /dev/null
 select t.ok('outro estagiário só vê os dele', meus_dados()->>'email' = 'e1@x.com');
 select t.como('adm@x.com') \g /dev/null
 select t.recusa('administrador não usa "Meus dados"', $$select meus_dados()$$, 'sem acesso');
-select t.ok('o histórico diz quem mudou', (select quem from historico where registro = 'e3b' and depois->>'telefone' = '51977770001' order by id limit 1) = 'e3@x.com');
+select t.ok('o histórico diz quem mudou', (select quem from historico where colecao = 'pessoas' and registro = 'e3' and depois->>'telefone' = '51977770001') = 'e3@x.com');
+select t.ok('uma mudança de contato, uma linha no histórico', (select count(*) from historico where depois->>'telefone' = '51977770001' and antes->>'telefone' <> '51977770001') = 1);
 
 \echo --- Datas e horas: o aluno informa, o Volmir confere
 select t.ok('começa sem conferência', t.dado('estagiarios','e3b')->>'conferido' = '' and t.dado('estagiarios','e3b')->>'mudou' <> '');
@@ -154,8 +156,10 @@ select t.ok('liberado, o aluno corrige ou exclui', t.dado('horas', :'hb') is nul
 select t.como('adm@x.com') \g /dev/null
 
 \echo --- O Volmir continua no controle
+select t.versao('estagiarios','e3') as v3 \gset
 select t.ok('a tela não troca a pessoa', estagiario_salvar('e3b', t.dado('estagiarios','e3b') || '{"pessoa":"e1","email":"novo@x.com"}', t.versao('estagiarios','e3b'))->'dados'->>'pessoa' = 'e3');
-select t.ok('trocar o e-mail troca em todas', t.gente('novo@x.com') = 2);
+select t.ok('o e-mail muda na pessoa e vale nos dois estágios', t.gente('novo@x.com') = 1 and t.dado('estagiarios','e3')->>'email' = 'novo@x.com');
+select t.recusa('estágio aberto antes da mudança de contato está desatualizado', format($$select estagiario_salvar('e3', t.dado('estagiarios','e3'), %L)$$, :'v3'), 'mudou depois');
 select t.recusa('e-mail de outra pessoa', $$select estagiario_salvar('e3b', t.dado('estagiarios','e3b') || '{"email":"e1@x.com"}', t.versao('estagiarios','e3b'))$$, 'Já existe uma ficha');
 select t.recusa('versão antiga da ficha antiga', $$select estagiario_salvar('e3', t.dado('estagiarios','e3'), '2020-01-01')$$, 'mudou depois');
 select t.como('e3@x.com') \g /dev/null
@@ -175,8 +179,22 @@ select cadastro_excluir('estagiarios','e3c', t.versao('estagiarios','e3c')) \g /
 select t.ok('aberto por engano pode ser excluído', t.dado('estagiarios','e3c') is null);
 select exclusao_desfazer('estagiarios','e3c') \g /dev/null
 select t.ok('e volta ligado à pessoa', t.dado('estagiarios','e3c')->>'pessoa' = 'e3');
-select jsonb_agg(t.cp) as copia from (select jsonb_build_object('colecao', colecao, 'id', id, 'dados', dados) as cp from registros where colecao = 'estagiarios') t \gset
-select t.ok('a cópia restaura todas as fichas', (copia_restaurar(:'copia')->>'total')::int = 6 and t.dado('estagiarios','e3b')->>'pessoa' = 'e3');
+select t.recusa('nem por fora a pessoa tem dois estágios abertos', $$select t.fora('update registros set dados = dados || ''{"status":"Ativo","encerrado":""}'' where colecao = ''estagiarios'' and id = ''e3b''')$$, 'um_estagio_aberto');
+
+\echo --- A pessoa sai com o último estágio
+select estagiario_salvar('so1', '{"nome":"Só Um","email":"so1@x.com","telefone":"51966660009","status":"Ativo","clinica":"Canoas","tipo":"Estágio básico","faculdade":"f1"}' || jsonb_build_object('dias', '[]'::jsonb), null)->'dados'->>'pessoa' as so \gset
+select t.ok('ficha nova cria a pessoa e o estágio', t.dado('pessoas', :'so') @> '{"nome":"Só Um","telefone":"51966660009"}' and t.dado('estagiarios','so1')->>'nome' = 'Só Um');
+select cadastro_excluir('estagiarios','so1', t.versao('estagiarios','so1')) \g /dev/null
+select t.ok('excluir o único estágio exclui a pessoa', t.dado('pessoas', :'so') is null and t.gente('so1@x.com') = 0);
+select t.recusa('a pessoa sozinha não volta', format('select historico_recuperar(t.hist(''pessoas'', %L, ''excluiu''))', :'so'), 'Recupere o estágio');
+select exclusao_desfazer('estagiarios','so1') \g /dev/null
+select t.ok('desfazer devolve os dois', t.dado('estagiarios','so1') @> '{"nome":"Só Um","email":"so1@x.com"}');
+select cadastro_excluir('estagiarios','so1', t.versao('estagiarios','so1')) \g /dev/null
+select historico_recuperar(t.hist('estagiarios','so1','excluiu')) \g /dev/null
+select t.ok('recuperar pelo histórico também', t.dado('estagiarios','so1') @> '{"nome":"Só Um","telefone":"51966660009"}');
+select cadastro_excluir('estagiarios','so1', t.versao('estagiarios','so1')) \g /dev/null
+select jsonb_agg(t.cp) as copia from (select jsonb_build_object('colecao', colecao, 'id', id, 'dados', dados) as cp from registros where colecao in ('estagiarios','pessoas')) t \gset
+select t.ok('a cópia restaura todas as fichas', (copia_restaurar(:'copia')->>'total')::int = 10 and t.dado('estagiarios','e3b')->>'pessoa' = 'e3');
 
 \echo --- Convite continua igual
 select convite_criar('zero@x.com')->>'token' as tk \gset

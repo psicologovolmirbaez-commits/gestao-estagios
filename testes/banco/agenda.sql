@@ -6,10 +6,10 @@ set role authenticated;
 select t.recusa('e-mail repetido em outra ficha, com maiúsculas e espaço', $$select t.fora($f$insert into t.cadastro values ('estagiarios','e9','{"nome":"X","email":" E1@X.com "}')$f$)$$, 'registros_email_unico');
 select t.recusa('cadastro incompleto não entra nem por fora', $$select t.fora($f$insert into registros (colecao, id, dados) values ('pacientes','x','{"nome":"X"}')$f$)$$, 'formato atual');
 select t.recusa('nem com campo que não existe', $$select t.fora($f$update registros set dados = dados || '{"grupo":"A"}' where id = 'e1'$f$)$$, 'formato atual');
-select t.recusa('trocar o e-mail para um já usado', $$select t.fora($f$update registros set dados = dados || '{"email":"e1@x.com"}' where colecao='estagiarios' and id='e2'$f$)$$, 'registros_email_unico');
+select t.recusa('trocar o e-mail para um já usado', $$select t.fora($f$update registros set dados = dados || '{"email":"e1@x.com"}' where colecao='pessoas' and id='e2'$f$)$$, 'registros_email_unico');
 select t.fora($f$insert into t.cadastro values ('estagiarios','v1','{"nome":"Sem e-mail","email":""}'), ('estagiarios','v2','{"nome":"Sem e-mail 2","email":""}')$f$) \g /dev/null
 select t.ok('duas fichas sem e-mail são aceitas', true);
-select t.fora($f$delete from registros where colecao = 'estagiarios' and id in ('v1','v2')$f$) \g /dev/null
+select t.fora($f$delete from registros where colecao in ('estagiarios','pessoas') and id in ('v1','v2')$f$) \g /dev/null
 
 \echo --- Quem pode
 reset role; select t.como('e1@x.com') \g /dev/null

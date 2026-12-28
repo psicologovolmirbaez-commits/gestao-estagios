@@ -1,7 +1,7 @@
 -- Fim da compatibilidade com dados antigos: todo cadastro tem todos os campos do formato atual, e toda gravação confere todos eles.
 -- Converte o que já está gravado, na mesma transação. Se sobrar um cadastro fora das regras, nada é aplicado.
 -- O histórico guarda o que cada cadastro era e não muda. "Recuperar" segue as regras de hoje.
--- Rodar depois de 26_historico_busca.sql e antes de publicar o site que usa este formato.
+-- Rodar depois de 27_historico_campo_vazio.sql e antes de publicar o site que usa este formato.
 begin;
 
 -- ---------- Formato ----------

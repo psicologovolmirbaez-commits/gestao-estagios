@@ -1,15 +1,17 @@
 'use strict';
-// Histórico: pesquisa e lista das alterações. Quem procura é o banco (supabase/26_historico_busca.sql), em todo o histórico; aqui fica só a página aberta.
+// Histórico: pesquisa e lista das alterações. Quem procura é o banco (historico_buscar, em supabase/29_pessoa_e_estagio.sql), em todo o histórico; aqui fica só a página aberta.
 window.telaDoHistorico = h => {
   const { $, esc, S } = h, L = window.listas;
   // Campos que não têm formulário no app.js.
   const EXTRA = { relatorios: [['titulo', 'Título'], ['tipo', 'Tipo'], ['periodo', 'Período'], ['situacao', 'Situação'], ['nota', 'Nota'], ['comentario', 'Comentário'], ['colegas', 'Colegas do grupo']], convites: [['email', 'E-mail'], ['concluido_em', 'Cadastro concluído em'], ['cancelado_em', 'Cancelado em']], politicas: [], entrada: [['ligada', 'Entrada ligada']] };
-  const ONDE = { relatorios: 'Relatórios', convites: 'Convites', politicas: 'Política de uso', entrada: 'Convites', config: 'Horários de supervisão' };
+  const ONDE = { pessoas: 'Dados pessoais', relatorios: 'Relatórios', convites: 'Convites', politicas: 'Política de uso', entrada: 'Convites', config: 'Horários de supervisão' };
   const ACAO = { incluiu: 'Incluiu', alterou: 'Alterou', excluiu: 'Excluiu' };
   const PERIODOS = [['', 'Todas as datas'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias'], ['365', 'Últimos 12 meses']];
-  const campos = c => S[c] ? [...S[c].f, ...S[c].so || []].filter(f => f.k).map(f => [f.k, f.l]) : EXTRA[c] || [];
-  const TODAS = [...Object.keys(S), ...Object.keys(EXTRA)];
-  const dic = { campos: TODAS.flatMap(c => campos(c).map(([k, l]) => [c + '.' + k, l])), colecoes: [...TODAS, 'config'].map(c => [c, S[c] ? S[c].n + ' ' + S[c].s : ONDE[c]]) };
+  // No banco, a ficha do estagiário são dois cadastros: a pessoa e o estágio.
+  const daPessoa = new Set(window.CAMPOS_DA_PESSOA), tela = c => c === 'pessoas' ? 'estagiarios' : c;
+  const campos = c => S[tela(c)] ? [...S[tela(c)].f, ...S[tela(c)].so || []].filter(f => f.k && (tela(c) !== 'estagiarios' || daPessoa.has(f.k) === (c === 'pessoas'))).map(f => [f.k, f.l]) : EXTRA[c] || [];
+  const TODAS = ['pessoas', ...Object.keys(S), ...Object.keys(EXTRA)];
+  const dic = { campos: TODAS.flatMap(c => campos(c).map(([k, l]) => [c + '.' + k, l])), colecoes: [...TODAS, 'config'].map(c => [c, S[tela(c)] ? S[tela(c)].n + ' ' + S[tela(c)].s + (c === 'pessoas' ? ' ' + ONDE[c] : '') : ONDE[c]]) };
   const MUITO = 180; // texto maior que isto aparece cortado, com a opção de ver inteiro
 
   let api = null, texto = '', per = '', pals = [], pag = null, erro = '', lendo = false, vez = 0, espera, ancora = null, vista = '';
@@ -42,10 +44,10 @@ window.telaDoHistorico = h => {
     const [a = 0] = L.trechos(t, pals)[0] || [], de = Math.max(0, a - 60);
     return `${de ? '…' : ''}${marca(t.slice(de, de + MUITO))}${de + MUITO < t.length ? '…' : ''}`;
   };
-  const mostra = (c, k, x) => { if (S[c]) return String(h.val(c, k, x)); const v = x[k]; return k === 'nota' ? v === null || v === undefined ? '' : (+v).toLocaleString('pt-BR') : /_em$/.test(k) ? v ? quando(v) : '' : typeof v === 'boolean' ? v ? 'Sim' : 'Não' : String(v ?? ''); };
+  const mostra = (c, k, x) => { if (S[tela(c)]) return String(h.val(tela(c), k, x)); const v = x[k]; return k === 'nota' ? v === null || v === undefined ? '' : (+v).toLocaleString('pt-BR') : /_em$/.test(k) ? v ? quando(v) : '' : typeof v === 'boolean' ? v ? 'Sim' : 'Não' : String(v ?? ''); };
   const igual = (a, b) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '');
 
-  const nome = r => { const x = r.depois || r.antes || {}, c = r.colecao; if (c === 'relatorios') return x.titulo; if (c === 'convites') return x.email || 'Convite por link'; if (c === 'politicas') return 'Versão ' + x.versao; if (c === 'entrada') return 'Entrada dos estagiários ' + (x.ligada ? 'ligada' : 'desligada'); if (c === 'config') return 'Horários de supervisão'; try { return S[c].nome(x) || r.registro; } catch { return x.nome || r.registro; } };
+  const nome = r => { const x = r.depois || r.antes || {}, c = r.colecao; if (c === 'pessoas') return x.nome; if (c === 'estagiarios') return h.D().estagiarios.find(e => e.id === r.registro)?.nome || pag.nomes[r.registro] || r.registro; if (c === 'relatorios') return x.titulo; if (c === 'convites') return x.email || 'Convite por link'; if (c === 'politicas') return 'Versão ' + x.versao; if (c === 'entrada') return 'Entrada dos estagiários ' + (x.ligada ? 'ligada' : 'desligada'); if (c === 'config') return 'Horários de supervisão'; try { return S[c].nome(x) || r.registro; } catch { return x.nome || r.registro; } };
   function mudou(r) {
     const c = r.colecao, a = r.antes || {}, d = r.depois || {}, tem = (k, l, ...vs) => pals.some(p => p.campos.includes(c + '.' + k)) || vs.some(v => L.trechos(v, pals).length);
     const linhas = campos(c).filter(([k]) => !igual(a[k], d[k])).map(([k, l]) => ({ k, l, a: mostra(c, k, a), d: mostra(c, k, d) })).filter(x => x.a !== x.d);
