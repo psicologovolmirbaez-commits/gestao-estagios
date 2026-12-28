@@ -319,7 +319,7 @@ window.telasDeEntrada = (() => {
     const vale = () => Object.fromEntries(TEMPO.map(k => [k, d[k] ?? (k === 'dias' ? [] : '')]));
     const informado = () => d.novoInicio ? { inicio: d.novoInicio, fim: d.novoFim, meta: d.novoMeta, semanal: d.novoSemanal, dias: d.novoDias || [] } : vale();
     const emUso = () => mudaram(vale(), informado()).map(k => `${ROT[k].toLowerCase()}: ${tempoTxt(k, vale()).replace('Não', 'não')}`).join('; ');
-    const situacao = () => { ft.querySelector('.sit').innerHTML = d.novoInicio ? `<span class="tag t-av">Aguardando conferência</span> Você mudou em ${br(d.mudou)}. Até Volmir Baez conferir, vale o que já estava conferido (${esc(emUso())}).` : d.conferido ? `<span class="tag t-ok">Conferido</span> Volmir Baez conferiu em ${br(d.conferido)}.` : '<span class="tag t-av">A conferir</span> Volmir Baez ainda não conferiu. O que você informou já vale.'; };
+    const situacao = () => { ft.querySelector('.sit').innerHTML = d.novoInicio ? `<span class="tag t-av">Aguardando conferência</span> Você mudou em ${br(d.mudou)}. Até Volmir Baez conferir, vale o que já estava conferido (${esc(emUso())}).` : d.conferido ? `<span class="tag t-ok">Conferido</span> Volmir Baez conferiu em ${br(d.conferido)}.` : '<span class="tag t-av">A conferir</span> Você pode corrigir estes dados livremente até Volmir Baez conferir. Depois disso, cada mudança precisa da conferência dele.'; };
     datas(ft); preenche(ft, informado());
     ft.querySelectorAll('[name=dias]').forEach(x => { x.checked = informado().dias.includes(x.value); });
     situacao();
@@ -329,7 +329,7 @@ window.telasDeEntrada = (() => {
       if (x) return x.reportValidity();
       if (!mudaram(informado(), t).length) { mostraErro(et, 'Nada mudou em datas e horas.'); return; }
       const volta = d.conferido && !mudaram(vale(), t).length;
-      if (!await confirmaTempo(t, informado(), !d.conferido ? 'Volmir Baez confere depois. Seu acesso não muda.' : volta ? 'Você volta aos números já conferidos, e o pedido de mudança é retirado.' : 'A mudança só passa a valer depois que Volmir Baez conferir.', feitas)) return;
+      if (!await confirmaTempo(t, informado(), !d.conferido ? 'Ao confirmar, os novos dados já passam a valer. Volmir Baez vai conferi-los depois.' : volta ? 'Você volta aos números já conferidos, e o pedido de mudança é retirado.' : 'A mudança só passa a valer depois que Volmir Baez conferir.', feitas)) return;
       ot.disabled = true; ot.textContent = 'Salvando…';
       try { Object.assign(d, await enviarTempo(t)); situacao(); }
       catch (y) { mostraErro(et, y?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'); }
