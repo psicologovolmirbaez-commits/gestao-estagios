@@ -38,6 +38,9 @@ select t.ok('todas as palavras precisam aparecer', t.acha(t.p('larissa'), t.p('h
 select t.ok('ação e cadastro juntos', t.acha(t.p('excluiu', '{}', '{}', '{excluiu}'), t.p('paciente', '{atendimentos.paciente}', '{pacientes}')) = 'p1:excluiu');
 select t.ok('valor de antes e de depois', t.acha(t.p('enviado')) = 'k1:alterou' and t.acha(t.p('aprovado')) = 'k1:alterou');
 select t.ok('valor que não mudou não conta', t.acha(t.p('canoas')) = 'e1:incluiu');
+select t.fora($f$insert into historico (quando, quem, acao, colecao, registro, antes, depois) values ('2026-03-09 12:00-03','adm@x.com','alterou','faculdades','f1','{"nome":"UFX"}','{"nome":"UFX","coordTel":"","coordObs":"Recado"}')$f$) \g /dev/null
+select t.ok('campo gravado vazio não conta como alterado', t.acha(t.p('xyz', '{faculdades.coordTel}')) = '' and t.acha(t.p('recado')) = 'f1:alterou');
+select t.fora($f$delete from historico where registro = 'f1'$f$) \g /dev/null
 select t.ok('estagiário trocado aparece pelos dois nomes', t.acha(t.p('bruno')) = 'a1:alterou');
 select t.ok('data do atendimento', t.acha(t.p('2026-12-20')) = 'a1:incluiu a1:alterou');
 select t.ok('quem mudou', t.acha(t.p('larissa@x.com')) = 'e1:alterou');
