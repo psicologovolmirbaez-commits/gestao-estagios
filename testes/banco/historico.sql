@@ -16,7 +16,7 @@ insert into historico (quando, quem, acao, colecao, registro, antes, depois) val
  ('2026-03-06 12:00-03','adm@x.com','excluiu','pacientes','p1','{"nome":"Zuleica","pessoa":"segredo1"}',null),
  ('2026-03-07 12:00-03','adm@x.com','incluiu','reunioes','r1',null,'{"tipo":"Mensal","data":"2026-04-01","presentes":["e1"],"pauta":"100% dos casos"}'),
  ('2026-03-08 12:00-03','adm@x.com','alterou','relatorios','k1','{"titulo":"Semana 1","estagiario":"e1","situacao":"Enviado"}','{"titulo":"Semana 1","estagiario":"e1","situacao":"Aprovado"}');
-insert into registros (colecao, id, dados) values ('estagiarios','e1','{"nome":"Larissa Conceição"}'), ('estagiarios','e2','{"nome":"Bruno"}');
+insert into t.cadastro values ('estagiarios','e1','{"nome":"Larissa Conceição"}'), ('estagiarios','e2','{"nome":"Bruno"}');
 delete from historico where id > 8;
 
 \echo --- Quem pode

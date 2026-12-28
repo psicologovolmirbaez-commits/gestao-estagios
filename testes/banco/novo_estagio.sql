@@ -8,7 +8,7 @@ create function t.gente(e text) returns bigint language sql security definer as 
 create function t.aceites(e text) returns text language sql security definer as $$ select string_agg(estagiario, ',' order by id) from public.aceites where email = e $$;
 create function t.convites(e text) returns text language sql security definer as $$ select string_agg(coalesce(estagiario, 'aberto'), ',') from public.convites where email = e and cancelado_em is null $$;
 grant execute on all functions in schema t to authenticated, anon;
-insert into registros (colecao, id, dados) values ('faculdades','f0','{"nome":"F0"}'), ('faculdades','f1','{"nome":"F1"}'),
+insert into t.cadastro values ('faculdades','f1','{"nome":"F1"}'),
   ('horas','h1','{"estagiario":"e3","data":"2026-05-01","horas":80,"atividade":"Observação da rotina"}'),
   ('atendimentos','a1','{"estagiario":"e3","paciente":"p1","clinica":"Canoas","data":"2026-05-04","hora":"10:00","duracao":50,"psicologo":"Volmir Baez","participa":true,"situacao":"Realizado"}');
 update registros set dados = dados || '{"faculdade":"f0","semestre":"5º","modalidade":"Presencial","telefone":"51966660001","obs":"anotação do Volmir","inicio":"2026-03-02","encerrado":"2026-07-10"}' where id = 'e3';
@@ -28,7 +28,7 @@ select t.recusa('estágio ainda ativo', $$select estagiario_novo_estagio('e1','x
 select t.recusa('tipo inválido', $$select estagiario_novo_estagio('e3','x','Outro','Canoas')$$, 'Tipo de estágio');
 select t.recusa('sem clínica', $$select estagiario_novo_estagio('e3','x','Estágio básico','')$$, 'Clínica');
 select t.recusa('segunda ficha solta com o mesmo e-mail', $$select estagiario_salvar('x', '{"nome":"X","email":" E3@x.com","status":"Ativo","clinica":"Canoas","tipo":"Estágio básico","faculdade":"f0"}', null)$$, 'e-mail');
-select t.recusa('nem encerrada, por fora', $$select t.fora('insert into registros (colecao, id, dados) values (''estagiarios'',''x'',''{"email":"E3@x.com","status":"Concluído"}'')')$$, 'outra pessoa');
+select t.recusa('nem encerrada, por fora', $$select t.fora('insert into t.cadastro values (''estagiarios'',''x'',''{"email":"E3@x.com","status":"Concluído"}'')')$$, 'outra pessoa');
 select t.recusa('situação de espera só pelo serviço', $$select estagiario_salvar('e3', t.dado('estagiarios','e3') || '{"status":"Aguardando o aluno"}', t.versao('estagiarios','e3'))$$, 'use "Novo estágio"');
 select t.recusa('convite para quem já fez estágio', $$select convite_criar('e3@x.com')$$, 'use "Novo estágio"');
 select t.recusa('convite para quem tem estágio aberto', $$select convite_criar('e1@x.com')$$, 'Já existe uma ficha');

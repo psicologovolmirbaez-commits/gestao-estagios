@@ -214,7 +214,7 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
       };
       const [relatorios, convites, aceites, politicas, historico] = await Promise.all([
         tudo('relatorios', '*,relatorio_versoes(id,numero,nome,mime,tamanho,comentario,criada_em)'),
-        tudo('convites', 'id,email,estagiario,clinica,tipo,grupo,criado_em,expira_em,concluido_em,cancelado_em'),
+        tudo('convites', 'id,email,estagiario,criado_em,expira_em,concluido_em,cancelado_em'),
         tudo('aceites', '*'), tudo('politicas', '*', 'versao'), tudo('historico', '*')]);
       return { relatorios, convites, aceites, politicas, historico };
     },

@@ -3,9 +3,11 @@
 \echo --- E-mail único
 select t.como('adm@x.com') \g /dev/null
 set role authenticated;
-select t.recusa('e-mail repetido em outra ficha, com maiúsculas e espaço', $$select t.fora($f$insert into registros (colecao, id, dados) values ('estagiarios','e9','{"nome":"X","email":" E1@X.com "}')$f$)$$, 'registros_email_unico');
+select t.recusa('e-mail repetido em outra ficha, com maiúsculas e espaço', $$select t.fora($f$insert into t.cadastro values ('estagiarios','e9','{"nome":"X","email":" E1@X.com "}')$f$)$$, 'registros_email_unico');
+select t.recusa('cadastro incompleto não entra nem por fora', $$select t.fora($f$insert into registros (colecao, id, dados) values ('pacientes','x','{"nome":"X"}')$f$)$$, 'formato atual');
+select t.recusa('nem com campo que não existe', $$select t.fora($f$update registros set dados = dados || '{"grupo":"A"}' where id = 'e1'$f$)$$, 'formato atual');
 select t.recusa('trocar o e-mail para um já usado', $$select t.fora($f$update registros set dados = dados || '{"email":"e1@x.com"}' where colecao='estagiarios' and id='e2'$f$)$$, 'registros_email_unico');
-select t.fora($f$insert into registros (colecao, id, dados) values ('estagiarios','v1','{"nome":"Sem e-mail","email":""}'), ('estagiarios','v2','{"nome":"Sem e-mail 2","email":""}')$f$) \g /dev/null
+select t.fora($f$insert into t.cadastro values ('estagiarios','v1','{"nome":"Sem e-mail","email":""}'), ('estagiarios','v2','{"nome":"Sem e-mail 2","email":""}')$f$) \g /dev/null
 select t.ok('duas fichas sem e-mail são aceitas', true);
 select t.fora($f$delete from registros where colecao = 'estagiarios' and id in ('v1','v2')$f$) \g /dev/null
 
@@ -26,7 +28,6 @@ set role authenticated;
 select t.recusa('paciente inexistente', $$select atendimento_salvar('a1', t.at('{"paciente":"nada"}'), null)$$, 'paciente cadastrado');
 select t.recusa('paciente com alta', $$select atendimento_salvar('a1', t.at('{"paciente":"p3"}'), null)$$, 'em tratamento');
 select t.recusa('paciente de outra clínica', $$select atendimento_salvar('a1', t.at('{"paciente":"p4"}'), null)$$, 'paciente não é desta');
-select t.recusa('paciente sem início', $$select atendimento_salvar('a1', t.at('{"paciente":"p5"}'), null)$$, 'início do tratamento na ficha de P5');
 select t.recusa('antes do início do tratamento', $$select atendimento_salvar('a1', t.at('{"data":"2025-12-31"}'), null)$$, 'anterior ao início do tratamento, 01/01/2026');
 select t.recusa('estagiário inexistente', $$select atendimento_salvar('a1', t.at('{"estagiario":"nada"}'), null)$$, 'não está mais cadastrado');
 select t.recusa('estagiário que já concluiu', $$select atendimento_salvar('a1', t.at('{"estagiario":"e3"}'), null)$$, 'estagiários ativos');
@@ -61,13 +62,14 @@ select t.recusa('voltar de Cancelado confere o horário', $$select atendimento_s
 select t.ok('Faltou troca só a situação', atendimento_situacao('a1', 'Faltou')->'dados' = t.at('{"obs":"ok","situacao":"Faltou"}'));
 select t.recusa('situação de atendimento inexistente', $$select atendimento_situacao('nada', 'Faltou')$$, 'não existe mais');
 select t.fora($f$update registros set dados = dados || '{"status":"Alta"}' where colecao = 'pacientes' and id = 'p1'$f$) \g /dev/null
-select t.fora($f$update registros set dados = dados || '{"status":"Concluído"}' where colecao = 'estagiarios' and id = 'e1'$f$) \g /dev/null
+select t.fora($f$update registros set dados = dados || '{"status":"Concluído","encerrado":"2026-06-01"}' where colecao = 'estagiarios' and id = 'e1'$f$) \g /dev/null
 select t.ok('quem já estava no atendimento continua podendo', atendimento_salvar('a1', t.at('{"obs":"depois da alta"}'), t.versao('atendimentos','a1')) is not null);
 select t.fora($f$delete from registros where colecao = 'atendimentos' and id = 'a1'$f$) \g /dev/null
-select t.ok('desfazer a exclusão funciona, mesmo com alta', atendimento_salvar('a1', t.at(), null) is not null);
+select t.recusa('o que foi excluído não volta pelo formulário', $$select atendimento_salvar('a1', t.at(), null)$$, 'ativos|em tratamento');
+select t.ok('volta por desfazer, mesmo com alta', exclusao_desfazer('atendimentos', 'a1') is not null and t.dado('atendimentos','a1')->>'paciente' = 'p1');
 select t.recusa('mas um novo atendimento não', $$select atendimento_salvar('a7', t.at('{"data":"2040-05-01"}'), null)$$, 'ativos|em tratamento');
 select t.fora($f$update registros set dados = dados || '{"status":"Em tratamento"}' where colecao = 'pacientes' and id = 'p1'$f$) \g /dev/null
-select t.fora($f$update registros set dados = dados || '{"status":"Ativo"}' where colecao = 'estagiarios' and id = 'e1'$f$) \g /dev/null
+select t.fora($f$update registros set dados = dados || '{"status":"Ativo","encerrado":""}' where colecao = 'estagiarios' and id = 'e1'$f$) \g /dev/null
 
 \echo --- Supervisão
 select t.recusa('sem estagiário', $$select supervisao_salvar('s1', t.su('{"estagiario":""}'), null)$$, 'Escolha o estagiário');
@@ -76,7 +78,7 @@ select t.recusa('no horário de um atendimento', $$select supervisao_salvar('s1'
 select t.recusa('no horário de uma reunião', $$select supervisao_salvar('s1', t.su('{"data":"2040-03-01","hora":"14:59"}'), null)$$, 'na reunião semanal');
 select t.ok('confirmada em horário livre', supervisao_salvar('s1', t.su(), null)->'dados' = t.su());
 select t.recusa('atendimento no horário da supervisão', $$select atendimento_salvar('a8', t.at('{"data":"2040-02-10"}'), null)$$, 'na supervisão de Um');
-select t.fora($f$insert into registros (colecao, id, dados) values ('supervisoes','s2', t.su('{"situacao":"Pedida","hora":"15:00"}')), ('supervisoes','s3', t.su('{"situacao":"Pedida","hora":"10:20","estagiario":"e2"}')), ('supervisoes','s4', t.su('{"situacao":"Pedida","hora":"16:00","estagiario":"e2"}'))$f$) \g /dev/null
+select t.fora($f$insert into t.cadastro values ('supervisoes','s2', t.su('{"situacao":"Pedida","hora":"15:00"}')), ('supervisoes','s3', t.su('{"situacao":"Pedida","hora":"10:20","estagiario":"e2"}')), ('supervisoes','s4', t.su('{"situacao":"Pedida","hora":"16:00","estagiario":"e2"}'))$f$) \g /dev/null
 select t.recusa('confirmar pedido que ficou em choque', $$select supervisao_responder('s3', 'Confirmada', '')$$, 'Volmir Baez já está na supervisão de Um');
 select t.ok('recusar em choque funciona', supervisao_responder('s3', 'Recusada', ' outro dia ')->'dados'->>'resposta' = 'outro dia');
 select t.recusa('responder duas vezes', $$select supervisao_responder('s3', 'Confirmada', '')$$, 'já foi respondido');

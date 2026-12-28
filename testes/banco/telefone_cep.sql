@@ -1,6 +1,5 @@
 -- Telefone, CEP e ramal (SQL 25): texto, só com os números.
 \ir preparo.sql
-insert into registros (colecao, id, dados) values ('faculdades','f0','{"nome":"F0"}');
 
 \echo --- O que vale
 select t.ok(tipo || ': ' || v, privado.numero_valido(tipo, v) = r) from (values
@@ -20,7 +19,7 @@ select faculdade_salvar('f0', t.dado('faculdades','f0') || '{"coordTel":"0800123
 select t.ok('faculdade com 0800 e ramal', t.dado('faculdades','f0') @> '{"coordTel":"08001234567","coordRamal":"012"}');
 select t.recusa('ramal só com números', $$select faculdade_salvar('f0', t.dado('faculdades','f0') || '{"coordRamal":"sala 2"}', t.versao('faculdades','f0'))$$, 'Ramal');
 
-select t.recusa('restaurar uma cópia segue a mesma regra', $$select copia_restaurar('[{"colecao":"faculdades","id":"f0","dados":{"nome":"F0","coordTel":"abc"}}]')$$, 'Telefone');
+select t.recusa('restaurar uma cópia segue a mesma regra', $$select copia_restaurar(('[{"colecao":"faculdades","id":"f0","dados":'||(t.modelo('faculdades')||'{"nome":"F0","coordTel":"abc"}')::text||'}]')::jsonb)$$, 'Telefone');
 
 \echo --- O próprio aluno
 reset role; insert into aceites (email, estagiario, versao, confirmou_envio, aceitou_politica) values ('nova@x.com','n1',1,true,true);

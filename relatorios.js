@@ -33,7 +33,7 @@ window.telasDeEstagio = h => {
     const n = ++vez; erro = '';
     try {
       if (view === 'convites') { const r = await Promise.all([sis.convites(), sis.politica(), sis.entradaLigada()]); if (n !== vez) return; [conv, pol, ligada] = r; }
-      else if (view === 'horas') { const r = await sis.horas(); if (n !== vez) return; hor = r; for (const x of hor.registros) x.atividade = atividade(x.atividade); }
+      else if (view === 'horas') { const r = await sis.horas(); if (n !== vez) return; hor = r; }
       else if (view === 'dados') { dados = null; const r = await sis.meusDados(); if (n !== vez) return; dados = r; }
       else if (view === 'agenda') { const r = await ag.abrir(sis, () => n === vez, () => h.pinta()); if (n !== vez) return; sema = r; estagio = r.tipo; }
       else if (view === 'meus') { const r = await Promise.all([sis.relatorios(), estagio || sis.semana(h.iso(h.inicioDaSemana())).then(s => s.tipo)]); if (n !== vez) return; [rel, estagio] = r; }
@@ -204,7 +204,7 @@ window.telasDeEstagio = h => {
     }).join('');
     return `<div class="chips" role="group" aria-label="Situação">${[['', 'Todos'], ...Object.entries(NOMES)].map(([v, t]) => `<button data-rsit="${v}" aria-pressed="${v === sit}">${t}</button>`).join('')}</div>${html || `<p>${sit === 'avaliar' && !q && !tipo && !ativos ? 'Nenhum relatório espera avaliação.' : 'Nenhum relatório com estes filtros.'}</p>`}`;
   }
-  const ferrRecebidos = () => `<div class="filt"><input id="rbusca" type="search" placeholder="Buscar" aria-label="Buscar relatório ou estagiário" value="${esc(busca)}">${h.FILTRA}<select id="rativos" aria-label="Estágios">${op([['sim', 'Só estágios ativos'], ['nao', 'Só estágios não ativos']], ativos, 'Estágios: todos')}</select><select id="rtipo" aria-label="Tipo">${op([...new Set([...TIPOS, ...(rel || []).map(r => r.tipo)])], tipo, 'Tipo: todos')}</select></div>`;
+  const ferrRecebidos = () => `<div class="filt"><input id="rbusca" type="search" placeholder="Buscar" aria-label="Buscar relatório ou estagiário" value="${esc(busca)}">${h.FILTRA}<select id="rativos" aria-label="Estágios">${op([['sim', 'Só estágios ativos'], ['nao', 'Só estágios não ativos']], ativos, 'Estágios: todos')}</select><select id="rtipo" aria-label="Tipo">${op(TIPOS, tipo, 'Tipo: todos')}</select></div>`;
   // O último arquivo aberto fica na memória, para não ser baixado duas vezes.
   let ultimo = null, marca = Promise.resolve();
   const baixa = async v => { if (ultimo?.v !== v) ultimo = { v, blob: await sis.abrir(v) }; return ultimo.blob; };

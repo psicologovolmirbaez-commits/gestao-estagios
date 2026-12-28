@@ -100,5 +100,3 @@ window.avisoTempo = ({ inicio, fim, meta, semanal }) => {
 // Atividades do registro de horas. Mudou aqui, mude também em supabase/11_revisao.sql.
 window.ESTUDO = 'Estudo e relatórios';
 window.ATIVIDADES = ['Grupo de atendimento', 'Observação da rotina', 'Supervisão e reuniões', ESTUDO];
-// Nomes usados antes, que ainda podem vir de uma cópia de segurança. Os desconhecidos ficam como estão.
-window.atividade = a => ({ 'Supervisão': ATIVIDADES[2], 'Reunião': ATIVIDADES[2], 'Grupo terapêutico': ATIVIDADES[0], 'Observação': ATIVIDADES[1], 'Estudo': ESTUDO })[a] || a;

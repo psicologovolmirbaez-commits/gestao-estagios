@@ -6,7 +6,6 @@ create function t.re(o jsonb default '{}') returns jsonb language sql as $$ sele
 create function t.li(o jsonb default '{}') returns jsonb language sql as $$ select '{"titulo":"Livro","formato":"Livro","autor":"","abordagem":"TCC","para":"Todos","prazo":"","assunto":"Outro","link":"","obs":""}'::jsonb || o $$;
 create function t.cp(c text, i text, d jsonb) returns jsonb language sql as $$ select jsonb_build_object('colecao', c, 'id', i, 'dados', d) $$;
 grant usage on schema t to anon; grant execute on all functions in schema t to authenticated, anon;
-insert into registros (colecao, id, dados) values ('faculdades','f0','{"nome":"F0"}');
 insert into storage.objects (bucket_id, name) values ('materiais', 'arq1');
 
 \echo --- Gravação direta fechada
@@ -45,17 +44,14 @@ select t.recusa('dia fora da lista', $$select estagiario_salvar('n1', t.es('{"di
 select t.recusa('campo com tipo errado', $$select estagiario_salvar('n1', t.es('{"telefone":{"a":1}}'), null)$$, 'Telefone');
 select t.ok('grava, e campo desconhecido fica de fora', not (estagiario_salvar('n1', t.es('{"invasor":1,"meta":120,"semanal":20,"dias":["Segunda"]}'), null)->'dados') ? 'invasor');
 select t.recusa('tela desatualizada não sobrescreve', $$select estagiario_salvar('n1', t.es(), '2020-01-01')$$, 'mudou depois');
-select t.fora($f$insert into registros (colecao, id, dados) values ('estagiarios','velho','{"nome":"Velho","email":"v@x.com","status":"Ativo","clinica":"Canoas","tipo":"Estágio básico","semestre":"13º","semanal":44}')$f$) \g /dev/null
-select t.ok('ficha antiga, fora das regras de hoje, ainda pode ser editada', estagiario_salvar('velho', t.dado('estagiarios','velho') || '{"nome":"Velho 2","inicio":"","fim":"","meta":""}', t.versao('estagiarios','velho'))->'dados'->>'nome' = 'Velho 2');
-select t.recusa('mas quem muda as horas segue a regra', $$select estagiario_salvar('velho', t.dado('estagiarios','velho') || '{"semanal":45}', t.versao('estagiarios','velho'))$$, '40 horas');
-select t.fora($f$insert into registros (colecao, id, dados) values ('estagiarios','w1', t.es('{"email":"w1@x.com","status":"Aguardando autorização"}')), ('estagiarios','w2', t.es('{"email":"w2@x.com","status":"Aguardando autorização"}'))$f$) \g /dev/null
+select t.fora($f$insert into t.cadastro values ('estagiarios','w1', t.es('{"email":"w1@x.com","status":"Aguardando autorização"}')), ('estagiarios','w2', t.es('{"email":"w2@x.com","status":"Aguardando autorização"}'))$f$) \g /dev/null
 select t.ok('autoriza quem espera', estagiario_autorizar('w1')->'dados'->>'status' = 'Ativo');
 select t.recusa('não recusa quem já foi autorizado', $$select estagiario_recusar('w1')$$, 'não está mais esperando');
 select estagiario_recusar('w2') \g /dev/null
 select t.ok('recusa quem espera', t.dado('estagiarios','w2') is null);
 
 \echo --- Saída do estagiário
-select t.fora($f$insert into registros (colecao, id, dados) values
+select t.fora($f$insert into t.cadastro values
   ('estagiarios','s1', t.es('{"email":"s1@x.com"}')), ('estagiarios','s2', t.es('{"email":"s2@x.com"}')), ('pacientes','sp', t.pa()),
   ('atendimentos','sj1', t.at('{"paciente":"sp","estagiario":"s1","data":"2041-01-10"}')), ('atendimentos','sj2', t.at('{"paciente":"sp","estagiario":"s1","data":"2041-01-11"}')),
   ('atendimentos','ss', t.at('{"paciente":"sp","estagiario":"s1","data":"2041-01-12","participa":false}')), ('atendimentos','sc', t.at('{"paciente":"sp","estagiario":"s1","data":"2041-01-13","situacao":"Cancelado"}')),
@@ -77,11 +73,11 @@ select t.ok('em conjunto que o administrador escolheu é cancelado', t.dado('ate
 select t.ok('sem o psicólogo é cancelado', t.dado('atendimentos','ss')->>'situacao' = 'Cancelado');
 select t.ok('supervisão cancelada e reunião sem ele', t.dado('supervisoes','sv')->>'situacao' = 'Cancelada' and t.dado('reunioes','sr')->'presentes' = '["s2"]');
 select t.ok('a agenda de outro estagiário não muda', t.dado('atendimentos','so') @> '{"estagiario":"s2","situacao":"Agendado"}');
-select t.fora($f$insert into registros (colecao, id, dados) values ('atendimentos','socupa', t.at('{"paciente":"sp","estagiario":"","data":"2041-01-12"}'))$f$) \g /dev/null
+select t.fora($f$insert into t.cadastro values ('atendimentos','socupa', t.at('{"paciente":"sp","estagiario":"","data":"2041-01-12"}'))$f$) \g /dev/null
 select t.ok('desfazer devolve tudo o que ainda cabe', exclusao_desfazer('estagiarios', 's1') = '{"atendimentos":4,"sem_horario":1}' and t.dado('atendimentos','sj1')->>'estagiario' = 's1' and t.dado('supervisoes','sv')->>'situacao' = 'Confirmada' and t.dado('reunioes','sr')->'presentes' ? 's1');
-select t.fora($f$insert into registros (colecao, id, dados) values ('atendimentos','spassado', t.at('{"paciente":"sp","estagiario":"s1","data":"2026-01-10"}')), ('supervisoes','svp', t.su('{"estagiario":"s1","data":"2026-02-10"}')),
+select t.fora($f$insert into t.cadastro values ('atendimentos','spassado', t.at('{"paciente":"sp","estagiario":"s1","data":"2026-01-10"}')), ('supervisoes','svp', t.su('{"estagiario":"s1","data":"2026-02-10"}')),
   ('reunioes','srp', t.re('{"data":"2026-02-01","presentes":["s1"]}')), ('horas','sh', '{"estagiario":"s1","data":"2026-02-01","horas":2}')$f$),
-  t.fora($f$insert into relatorios (estagiario, tipo, titulo, periodo) values ('s1','Final','Relatório','2026')$f$) \g /dev/null
+  t.fora($f$insert into relatorios (estagiario, tipo, titulo, periodo) values ('s1','Relatório','Relatório','2026')$f$) \g /dev/null
 select t.ok('com histórico, avisa antes', estagiario_saida('s1')->'historico' = '["1 atendimento","1 supervisão","1 reunião","1 registro de horas","1 relatório"]');
 select t.recusa('e não exclui nem com a confirmação', $$select cadastro_excluir('estagiarios', 's1', t.versao('estagiarios','s1'), estagiario_saida('s1')->>'marca')$$, 'tem histórico .* não pode ser excluído');
 select t.fora($f$update registros set dados = dados || '{"inicio":"2026-01-05","fim":"2026-12-01"}', atualizado_em = clock_timestamp() where colecao = 'estagiarios' and id = 's1'$f$) \g /dev/null
@@ -96,9 +92,7 @@ select t.ok('e o que já aconteceu continua com o nome dele', t.dado('atendiment
 select t.ok('corrige a situação e a data de quem já saiu', estagiario_salvar('s1', t.dado('estagiarios','s1') || '{"status":"Afastado","encerrado":"2026-05-01"}', t.versao('estagiarios','s1'))->'dados' @> '{"status":"Afastado","encerrado":"2026-05-01"}');
 select t.recusa('mas não apaga a data', $$select estagiario_salvar('s1', t.dado('estagiarios','s1') || '{"encerrado":""}', t.versao('estagiarios','s1'))$$, 'Confira a data');
 select t.ok('voltar para Ativo apaga o término real', estagiario_salvar('s1', t.dado('estagiarios','s1') || '{"status":"Ativo"}', t.versao('estagiarios','s1'))->'dados' @> '{"status":"Ativo","encerrado":"","fim":"2026-12-01"}');
-select t.fora($f$update registros set dados = dados - 'encerrado' || '{"status":"Concluído"}', atualizado_em = clock_timestamp() where colecao = 'estagiarios' and id = 's1'$f$) \g /dev/null
-select t.ok('quem saiu antes de existir o término real ainda pode ser editado', estagiario_salvar('s1', t.dado('estagiarios','s1') || '{"nome":"Outro"}', t.versao('estagiarios','s1')) is not null);
-select t.fora($f$insert into registros (colecao, id, dados) values ('estagiarios','w3', t.es('{"email":"w3@x.com","status":"Aguardando autorização"}')), ('horas','wh', '{"estagiario":"w3","horas":2}')$f$) \g /dev/null
+select t.fora($f$insert into t.cadastro values ('estagiarios','w3', t.es('{"email":"w3@x.com","status":"Aguardando autorização"}')), ('horas','wh', '{"estagiario":"w3","horas":2}')$f$) \g /dev/null
 select t.recusa('recusar cadastro com histórico', $$select estagiario_recusar('w3')$$, 'tem histórico');
 select t.fora($f$delete from registros where id in ('w3','wh','sh')$f$) \g /dev/null
 
@@ -126,16 +120,17 @@ select t.recusa('desfazer duas vezes', $$select exclusao_desfazer('pacientes', '
 
 \echo --- Faculdade, reunião, estudo e horários de supervisão
 select t.recusa('portal sem https', $$select faculdade_salvar('f1', '{"nome":"F","portal":"javascript:alert(1)"}', null)$$, 'Link do portal');
-select t.ok('faculdade aceita estudo por padrão', (faculdade_salvar('f1', '{"nome":"F"}', null)->'dados'->'estudo') = 'true');
+select t.recusa('faculdade sem dizer se aceita estudo', $$select faculdade_salvar('f1', '{"nome":"F"}', null)$$, 'Aceita estudo');
+select t.ok('campos opcionais ficam vazios, não ausentes', faculdade_salvar('f1', '{"nome":"F","estudo":true}', null)->'dados' = privado_modelo.v || '{"nome":"F"}') from (select t.modelo('faculdades') v) privado_modelo;
 select t.recusa('faculdade com estagiários não é excluída', $$select cadastro_excluir('faculdades', 'f0', t.versao('faculdades','f0'))$$, 'porque tem [0-9]+ estagiário');
 select t.ok('faculdade sem estagiários pode ser excluída', cadastro_excluir('faculdades', 'f1', t.versao('faculdades','f1')) is not null and t.dado('faculdades','f1') is null);
 select t.recusa('reunião com quem já concluiu', $$select reuniao_salvar('n1', t.re('{"presentes":["e3"]}'), null)$$, 'ativos desta clínica');
 select t.recusa('reunião com quem é de outra clínica', $$select reuniao_salvar('n1', t.re('{"presentes":["e4"]}'), null)$$, 'ativos desta clínica');
 select t.recusa('reunião sem pauta', $$select reuniao_salvar('n1', t.re('{"pauta":""}'), null)$$, 'Pauta');
 select t.ok('grava a reunião', reuniao_salvar('n1', t.re(), null)->'dados' = t.re());
-select t.fora($f$update registros set dados = dados || '{"status":"Concluído"}' where colecao = 'estagiarios' and id = 'e1'$f$) \g /dev/null
+select t.fora($f$update registros set dados = dados || '{"status":"Concluído","encerrado":"2026-06-01"}' where colecao = 'estagiarios' and id = 'e1'$f$) \g /dev/null
 select t.ok('presente que concluiu depois continua', reuniao_salvar('n1', t.re('{"pauta":"Outra"}'), t.versao('reunioes','n1')) is not null);
-select t.fora($f$update registros set dados = dados || '{"status":"Ativo"}' where colecao = 'estagiarios' and id = 'e1'$f$) \g /dev/null
+select t.fora($f$update registros set dados = dados || '{"status":"Ativo","encerrado":""}' where colecao = 'estagiarios' and id = 'e1'$f$) \g /dev/null
 select t.recusa('arquivo que não foi enviado', $$select estudo_salvar('l1', t.li('{"arquivo":{"id":"nada","nome":"a.pdf","tipo":"application/pdf"}}'), null)$$, 'não chegou');
 select t.recusa('tipo de arquivo proibido', $$select estudo_salvar('l1', t.li('{"arquivo":{"id":"arq1","nome":"a.html","tipo":"text/html"}}'), null)$$, 'Confira o arquivo');
 select t.ok('material com arquivo', estudo_salvar('l1', t.li('{"arquivo":{"id":"arq1","nome":"a.pdf","tipo":"application/pdf"}}'), null)->'dados'->'arquivo'->>'id' = 'arq1');
@@ -156,10 +151,12 @@ select t.recusa('histórico inexistente', $$select historico_recuperar(-1)$$, 'n
 \echo --- Cópia de segurança
 select jsonb_agg(t.cp(colecao, id, dados)) as copia from registros \gset
 select t.ok('a cópia do próprio sistema restaura inteira', (copia_restaurar(:'copia')->>'total')::int = jsonb_array_length(:'copia'));
+select t.recusa('cópia de formato antigo', $$select copia_restaurar(jsonb_build_array(t.cp('pacientes','c1', t.dado('pacientes','p1') - 'transferencias')))$$, 'outra versão do sistema');
+select t.recusa('cópia com valor que não vale mais', $$select copia_restaurar(jsonb_build_array(t.cp('estagiarios','e1', t.dado('estagiarios','e1') || '{"semanal":44}')))$$, '40 horas');
 select t.recusa('coleção desconhecida', $$select copia_restaurar(jsonb_build_array(t.cp('invasor','x','{}')))$$, 'não reconhece');
-select t.recusa('um erro impede tudo', $$select copia_restaurar(jsonb_build_array(t.cp('pacientes','c1',t.pa()), t.cp('pacientes','c2',t.pa('{"nome":"Ruim","inicio":"ontem"}'))))$$, 'Problema em "Ruim", de pacientes');
+select t.recusa('um erro impede tudo', $$select copia_restaurar(jsonb_build_array(t.cp('pacientes','c1',t.modelo('pacientes')||t.pa()), t.cp('pacientes','c2',t.modelo('pacientes')||t.pa('{"nome":"Ruim","inicio":"ontem"}'))))$$, 'Problema em "Ruim", de pacientes');
 select t.ok('e nada fica pela metade', t.dado('pacientes','c1') is null);
-select t.recusa('e-mail que já está em outra ficha', $$select copia_restaurar(jsonb_build_array(t.cp('estagiarios','c1',t.es('{"email":"e1@x.com"}'))))$$, 'e-mail de "Nova"');
-select t.ok('choque volta contado', copia_restaurar(jsonb_build_array(t.cp('atendimentos','c1',t.at()))) = '{"total":1,"choques":1}');
-select t.ok('atendimento de paciente já excluído também volta', copia_restaurar(jsonb_build_array(t.cp('atendimentos','c2',t.at('{"paciente":"sumiu","data":"2026-01-02"}')))) is not null);
+select t.recusa('e-mail que já está em outra ficha', $$select copia_restaurar(jsonb_build_array(t.cp('estagiarios','c1',t.modelo('estagiarios')||t.es('{"email":"e1@x.com"}'))))$$, 'e-mail de "Nova"');
+select t.ok('choque volta contado', copia_restaurar(jsonb_build_array(t.cp('atendimentos','c1',t.modelo('atendimentos')||t.at()))) = '{"total":1,"choques":1}');
+select t.ok('atendimento de paciente já excluído também volta', copia_restaurar(jsonb_build_array(t.cp('atendimentos','c2',t.modelo('atendimentos')||t.at('{"paciente":"sumiu","data":"2026-01-02"}')))) is not null);
 select t.ok('o histórico registra quem gravou', not exists (select 1 from historico where quem = 'adm@x.com' and quando is null) and (select quem from historico where registro = 'c2' limit 1) = 'adm@x.com');
