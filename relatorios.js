@@ -121,7 +121,28 @@ window.telasDeEstagio = h => {
 
   // ---------- Estagiário: agenda, só para consulta. As visões ficam em agenda.js ----------
   const ag = window.agendaDoEstagiario({ ...h, ico });
-  const agenda = () => ag.tela(espera, sups().filter(s => s.situacao === 'Recusada' && s.data >= hoje()).map(s => `<div class="cfg"><div><b>Supervisão de ${h.fd(s.data)}, às ${esc(s.hora)}: recusada</b>${s.resposta ? `<p>${esc(s.resposta)}</p>` : ''}</div></div>`).join(''));
+  const agenda = () => ag.tela(espera, avisoSup());
+  // Avisos de supervisão, do mais ao menos importante. A cancelada só avisa quando não foi o próprio estagiário quem cancelou.
+  const AVISOS = [['Cancelada', 't-mal'], ['Recusada', 't-av'], ['Confirmada', 't-ok']], tomSup = s => AVISOS.find(a => a[0] === s.situacao)[1];
+  const comAviso = () => AVISOS.flatMap(([sit]) => sups().filter(s => s.situacao === sit && s.data >= hoje() && (sit !== 'Cancelada' || s.avisar)));
+  const desfeitas = () => comAviso().filter(s => s.situacao !== 'Confirmada');
+  // O "Entendi" fica só neste navegador. A chave leva a situação e o horário: se um deles mudar, o aviso volta.
+  let lidos = [];
+  const chave = s => [s.id, s.situacao, s.data, s.hora].join(' ');
+  const jaLidos = () => { try { return JSON.parse(localStorage.supLidas || '[]'); } catch (_) { return lidos; } };
+  const novas = () => { const l = jaLidos(); return comAviso().filter(s => !l.includes(chave(s))); };
+  const entendi = () => { lidos = comAviso().map(chave); try { localStorage.supLidas = JSON.stringify(lidos); } catch (_) { /* vale até fechar a página */ } h.pinta(); };
+  const itemAviso = s => `<li class="rec"><b>${diaCurto(s.data)}, às ${esc(s.hora)}</b><span class="tag ${tomSup(s)}">${s.situacao}</span>${s.resposta || s.situacao !== 'Confirmada' ? `<p>${esc(s.resposta) || 'Sem recado.'}</p>` : ''}</li>`;
+  // Uma linha só, com qualquer número de avisos: o mais importante primeiro e a cor dele.
+  function avisoSup() {
+    const l = novas(); if (!l.length) return '';
+    const s = l[0], sit = s.situacao.toLowerCase(), n = l.filter(x => x.situacao === s.situacao).length, resto = l.length - n;
+    return `<div class="avsup ${tomSup(s)}"><b>${l.length === 1 ? `Supervisão ${sit}: ${h.fd(s.data).slice(0, 5)}, ${esc(s.hora)}` : (n === 1 ? `1 supervisão ${sit}` : `${n} supervisões ${sit}s`) + (resto ? ` e mais ${resto} ${resto === 1 ? 'aviso' : 'avisos'}` : '')}</b><button class="link" data-supaviso="1">Ver<span class="vh"> os avisos</span></button></div>`;
+  }
+  function verAvisos() {
+    const l = novas(), pede = l.some(s => s.situacao !== 'Confirmada'); if (!l.length) return;
+    abreDlg(`<div><h2 id="dt">${l.length === 1 ? 'Supervisão ' + l[0].situacao.toLowerCase() : 'Avisos de supervisão'}</h2><ul class="ver">${l.map(itemAviso).join('')}</ul><p class="none">Até o dia passar, você encontra ${l.length === 1 ? 'este aviso' : 'estes avisos'} em “Pedir supervisão”.</p><div class="act">${pede ? '<button data-sup="1" data-entendi="1">Pedir outro horário</button>' : ''}<button class="pri r" data-entendi="1">Entendi</button></div></div>`);
+  }
 
   // ---------- Estagiário: supervisão ----------
   const sups = () => sema?.supervisoes || [];
@@ -129,7 +150,7 @@ window.telasDeEstagio = h => {
   const acaoAgenda = () => /específico/i.test(sema?.tipo || '') && sema.supervisoes ? '<button class="pri" data-sup="1">Pedir supervisão</button>' : '';
   function formSup() {
     const minhas = sups().filter(s => s.data >= hoje() && ['Pedida', 'Confirmada'].includes(s.situacao));
-    abreDlg(`<form class="largo"><h2 id="dt">Supervisão com o Volmir</h2>${minhas.length ? `<h3>Marcadas</h3><ul class="ver">${minhas.map(s => `<li>${diaCurto(s.data)}, às ${esc(s.hora)}, ${s.forma === 'On-line' ? 'on-line' : 'em ' + esc(s.clinica)} ${tag(s.situacao)} <button type="button" data-supcanc="${esc(s.id)}">Cancelar</button>${s.resposta ? `<p>${esc(s.resposta)}</p>` : ''}</li>`).join('')}</ul>` : ''}<h3>Novo pedido</h3><p>Só aparecem os dias e horários livres. O pedido vale depois que o Volmir confirmar.</p><fieldset><div class="f w" role="group" aria-label="Forma">Forma<div class="chk"><label><input type="radio" name="forma" value="Presencial" checked><span>Presencial<span id="supcli"></span></span></label><label><input type="radio" name="forma" value="On-line">On-line</label></div></div><div class="f w" id="supdias" role="group" aria-label="Dia" aria-live="polite"></div><div class="f w" id="suphoras" role="group" aria-label="Horário" aria-live="polite" hidden></div><p class="guarda av w" id="supfim" role="status" hidden></p><label class="f w">O que você quer revisar <span class="op">(opcional)</span><textarea name="obs" maxlength="500"></textarea><em>${SIGLAS}</em></label></fieldset>${acoes('Pedir supervisão')}</form>`);
+    abreDlg(`<form class="largo"><h2 id="dt">Supervisão com o Volmir</h2>${minhas.length ? `<h3>Marcadas</h3><ul class="ver">${minhas.map(s => `<li>${diaCurto(s.data)}, às ${esc(s.hora)}, ${s.forma === 'On-line' ? 'on-line' : 'em ' + esc(s.clinica)} ${tag(s.situacao)} <button type="button" data-supcanc="${esc(s.id)}">Cancelar</button>${s.resposta ? `<p>${esc(s.resposta)}</p>` : ''}</li>`).join('')}</ul>` : ''}${desfeitas().length ? `<h3>Canceladas e recusadas</h3><ul class="ver">${desfeitas().map(itemAviso).join('')}</ul>` : ''}<h3>Novo pedido</h3><p>Só aparecem os dias e horários livres. O pedido vale depois que o Volmir confirmar.</p><fieldset><div class="f w" role="group" aria-label="Forma">Forma<div class="chk"><label><input type="radio" name="forma" value="Presencial" checked><span>Presencial<span id="supcli"></span></span></label><label><input type="radio" name="forma" value="On-line">On-line</label></div></div><div class="f w" id="supdias" role="group" aria-label="Dia" aria-live="polite"></div><div class="f w" id="suphoras" role="group" aria-label="Horário" aria-live="polite" hidden></div><p class="guarda av w" id="supfim" role="status" hidden></p><label class="f w">O que você quer revisar <span class="op">(opcional)</span><textarea name="obs" maxlength="500"></textarea><em>${SIGLAS}</em></label></fieldset>${acoes('Pedir supervisão')}</form>`);
     const f = $('dlg').querySelector('form'), primeiro = hoje(); let de = primeiro, livres = null, pedido = 0, fim = '';
     const mais = n => { const [a, m, d] = de.split('-').map(Number); return h.iso(new Date(a, m - 1, d + n)); };
     const pintaFim = () => { const t = avisoTermino(fim, f.data?.value || ''); $('supfim').hidden = !t; $('supfim').textContent = t && t + ' Você pode pedir assim mesmo. Se o estágio foi prorrogado, atualize a data em “Meus dados”.'; };
@@ -294,6 +315,8 @@ window.telasDeEstagio = h => {
     if (d.rel) formEnvio(d.rel === 'novo' ? null : d.rel);
     else if (d.colegas) formColegas(d.colegas);
     else if (d.ag) ag.clique(b);
+    else if (d.supaviso) verAvisos();
+    else if (d.entendi) { entendi(); if (d.sup) formSup(); else { h.fecha(); $('v').querySelector('.agb h2')?.focus({ preventScroll: true }); } }
     else if (d.sup) formSup();
     else if (d.suph) tenta(async () => { sis ||= await conexao.use('sistema'); await formRegra(); b.disabled = false; });
     else if (d.supcanc) { if (confirma('Confirmar cancelamento')) tenta(async () => { await sis.supCancelar(d.supcanc); ag.vence(); h.fecha(); }, 'Supervisão cancelada.', 'agenda'); }
