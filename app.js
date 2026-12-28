@@ -202,15 +202,18 @@ function nomeCurto(e){
  return !igual(um)?um(e):!igual(dois)?dois(e):e.nome;
 }
 // Quem tem estágio no dia, pelos dias e pelo período da ficha. É previsão: não diz quem atende nem confirma presença.
-function previstos(l){
+// Com pouca altura ou em três colunas, a semana mostra só a contagem, e o clique abre os nomes daquele dia. Os dias abertos continuam abertos quando a tela é repintada.
+const estAbertos=new Set;
+function previstos(l,d){
  if(!l.length)return'';
+ const cs=clin?[clin]:CL.filter(c=>l.some(e=>e.clinica===c)),n=c=>l.filter(e=>e.clinica===c).length,ab=estAbertos.has(d);
  const nomes=c=>l.filter(e=>e.clinica===c).map((e,i,t)=>`<button data-ver="estagiarios" data-id="${esc(e.id)}" title="Abrir a ficha de ${esc(e.nome)}">${esc(nomeCurto(e))}${i<t.length-1?',':''}</button>`).join(' ');
- return `<div class="est" role="group" aria-label="Estagiários previstos"><span title="Previstos pelos dias e pelo período do estágio. Não confirma presença.">Estagiários${clin?':':''}</span> ${clin?`<span>${nomes(clin)}</span>`:CL.filter(c=>l.some(e=>e.clinica===c)).map(c=>`<div class="${c}" title="${c}"><i class="pt"></i><span><span class="vh">${c}: </span>${nomes(c)}</span></div>`).join('')}</div>`;
+ return `<div class="est ${ab?'ab':''}" role="group" aria-label="Estagiários previstos"><span class="et" title="Previstos pelos dias e pelo período do estágio. Não confirma presença.">Estagiários${clin?':':''}</span><button class="ec" data-ests="${d}" aria-expanded="${ab}" aria-label="Estagiários previstos: ${cs.map(c=>n(c)+' em '+c).join(', ')}" title="Mostrar ou esconder os nomes. É previsão, não confirma presença.">Estagiários ${cs.map(c=>`<span class="${c}"><i class="pt"></i>${n(c)}</span>`).join('')}</button> ${clin?`<span class="en">${nomes(clin)}</span>`:cs.map(c=>`<div class="${c}" title="${c}"><i class="pt"></i><span><span class="vh">${c}: </span>${nomes(c)}</span></div>`).join('')}</div>`;
 }
 function semana(){
  const ini=segunda(sem),ds=diasDe(ini).map(d=>d[1]),ats=da('atendimentos').filter(a=>ds.includes(a.data)),at=da('estagiarios').filter(e=>e.status==='Ativo');
  const evs=[...ats.map(a=>({...a,abre:'atendimentos',titulo:nm('pacientes',a.paciente),curto:a.estagiario?nm('estagiarios',a.estagiario).split(' ')[0]:'',quem:a.estagiario?nm('estagiarios',a.estagiario):a.psicologo,papel:a.estagiario?nmPapel(a.estagiario):''})),...da('reunioes').map(r=>({...r,abre:'reunioes',titulo:'Reunião '+r.tipo.toLowerCase(),quem:r.clinica})),...da('supervisoes').filter(valeSup).map(s=>({...s,situacao:'',sup:s.situacao,abre:'supervisoes',titulo:'Supervisão',curto:nm('estagiarios',s.estagiario).split(' ')[0],quem:nm('estagiarios',s.estagiario)+(s.forma==='On-line'?', on-line':'')}))];
- const rodape=(n,d)=>previstos(at.filter(e=>(e.dias||[]).includes(n)&&(!e.inicio||d>=e.inicio)&&(!e.fim||d<=e.fim)));
+ const rodape=(n,d)=>previstos(at.filter(e=>(e.dias||[]).includes(n)&&(!e.inicio||d>=e.inicio)&&(!e.fim||d<=e.fim)),d);
  const n=ats.length,f=ats.filter(a=>a.situacao==='Realizado').length;
  return barraSemana(ini,`${n} ${n===1?'atendimento':'atendimentos'}, ${f} ${f===1?'realizado':'realizados'}`)+avisoSup()+(COLS.every(c=>!D[c].length)?inicio():grade(ini,evs,rodape,true));
 }
@@ -544,6 +547,7 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
  else if('assu' in d){const x=$('v').querySelector('.chips').scrollLeft;assu=d.assu;pinta();const c=$('v').querySelector('.chips');c.scrollLeft=x;const n=c.querySelector('[aria-pressed=true]');n.focus({preventScroll:true});n.scrollIntoView({block:'nearest',inline:'nearest'})}
  else if(b.id==='filtra')b.setAttribute('aria-expanded',b.closest('.filt').classList.toggle('aberto'));
  else if('clin'in d){clin=d.clin;try{localStorage.clin=clin}catch(_){}topo();pinta()}
+ else if(d.ests){const a=!estAbertos.delete(d.ests);if(a)estAbertos.add(d.ests);b.setAttribute('aria-expanded',a);b.parentNode.classList.toggle('ab',a)}
  else if(d.novo||d.novodia){if(bloq())return toast('Os dados ainda não abriram. Tente de novo em instantes.');abre(d.novo||'atendimentos',null,d.novodia&&{data:d.novodia,hora:d.hora0||''})}
  else if('abredia' in d){const h='#'+view+(d.abredia?'/'+d.abredia:'');if(d.troco)location.replace(h);else location.hash=h}
  else if(d.troca)troca(d.troca);
