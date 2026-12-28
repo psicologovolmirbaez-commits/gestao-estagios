@@ -42,8 +42,8 @@ summary{cursor:pointer;min-height:32px;padding:4px 0;text-decoration:underline;t
 #nav a[aria-current]{background:var(--sel);color:var(--selt);font-weight:600}
 #pe{margin-top:auto;border-top:1px solid var(--hair);padding-top:var(--pe);display:grid;gap:var(--pe)}
 #lado{--pe:8px}
-#tema{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-#pe #tema button{justify-content:center;gap:7px;min-height:34px;padding:3px 6px;border-radius:7px;font-size:15px;color:var(--mut)}#tema svg{width:18px;height:18px}#pe #tema [aria-pressed=true]{background:var(--sel);color:var(--selt);font-weight:600}
+#tema{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-inline:10px;padding:2px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+#pe #tema button{justify-content:center;gap:6px;min-height:30px;padding:2px 4px;border-radius:7px;font-size:14px;color:var(--mut)}#tema svg{width:16px;height:16px}#pe #tema [aria-pressed=true]{background:var(--sel);color:var(--selt);font-weight:600}
 #barra,#veu{display:none}
 @media(min-width:901px){
 /* minimizar não tira os ícones do lugar: o menu estreita e os nomes somem. A largura anima em app.js (moveMenu) */
@@ -56,7 +56,7 @@ summary{cursor:pointer;min-height:32px;padding:4px 0;text-decoration:underline;t
 [data-menu=min] :is(.marca b,#nav a span,#pe>button span){opacity:0}[data-menu=min] .gr p{color:transparent}[data-menu=min] .gr+.gr p::before{opacity:1}
 [data-menu=min] .gr p{flex-basis:21px;min-height:13px}[data-menu=min] .gr:first-child p{flex-basis:8px;min-height:8px}[data-menu=min] .gr:first-child>a:first-child{margin-top:10px}
 @media(max-height:800px){.gr:first-child>a:first-child{margin-top:10px}[data-menu=min] .marca{padding-bottom:0}[data-menu=min] .marca>svg{opacity:0}[data-menu=min] #recolhe{top:4px}}
-[data-menu=min] #tema{grid-template-columns:1fr}[data-menu=min] #tema span{display:none}[data-menu=min] #pe #tema button{min-height:34px;padding:0}@media(max-height:800px){[data-menu=min] #pe #tema button{min-height:28px}}
+[data-menu=min] #tema{grid-template-columns:1fr;margin-inline:3px}[data-menu=min] #tema span{display:none}[data-menu=min] #pe #tema button{min-height:30px;padding:0}@media(max-height:800px){[data-menu=min] #pe #tema button{min-height:28px}}
 @media(prefers-reduced-motion:no-preference){.marca,.marca svg,.marca b,#recolhe,#nav a span,#pe>button span,.gr p,.gr p::before,.gr>a:first-child{transition:.18s ease-out;transition-property:opacity,color,transform,padding,margin,top,flex-basis,min-height}}}
 
 /* topo e conteúdo */
@@ -235,7 +235,7 @@ main{padding-block:16px 96px}#app:has(#acao button) main{padding-bottom:160px}
 #acao:has(button){position:fixed;z-index:2;inset:auto 0 calc(65px + env(safe-area-inset-bottom));padding:10px 16px;background:var(--bg)}#acao button{width:100%;min-height:48px}
 #veu{display:block;position:fixed;inset:0;z-index:4;background:light-dark(#1c214873,#080a1eb3)}
 #lado{display:none}#lado.aberto{display:block;position:fixed;z-index:5;inset:auto 0 0;height:auto;max-height:86dvh;background:var(--bg);border:0;border-radius:18px 18px 0 0;padding:14px 12px calc(16px + env(safe-area-inset-bottom))}
-.marca,.nabarra{display:none!important}.gr:not(:has(a:not(.nabarra))){display:none}#nav a,#pe button{min-height:46px;gap:14px}#pe{margin-top:8px}#pe{padding-top:14px;gap:8px}#pe #tema button{min-height:42px;font-size:16px}
+.marca,.nabarra{display:none!important}.gr:not(:has(a:not(.nabarra))){display:none}#nav a,#pe button{min-height:46px;gap:14px}#pe{margin-top:8px}#pe{padding-top:14px;gap:8px}#pe #tema button{min-height:40px;font-size:15px}
 .bar h2{font-size:19px}.bar:has([data-sem]) h2{flex:1 1 0}.filt{gap:10px}.filt input{flex:1 1 0}#filtra{display:grid;place-items:center;width:46px;padding:0}.filt:not(.aberto)>:not(input,#filtra){display:none}.filt.aberto>:not(input,#filtra){flex:1 1 100%}#filtra[aria-expanded=true]{background:var(--sel);color:var(--selt)}
 #toast{bottom:calc(134px + env(safe-area-inset-bottom))}
 #porta{background:var(--ceu1)}#porta>svg{width:max(100%,1237px);height:270px;right:min(0px,(100vw - 760px)/2)}#porta>div{width:auto;max-width:560px;justify-content:flex-start;padding-top:13vh}#porta>div>p{color:var(--ink)}#porta>.cad{max-width:none}}
