@@ -36,13 +36,13 @@ select t.recusa('e-mail malformado', $$select estagiario_salvar('n1', t.es('{"em
 select t.recusa('situação inventada', $$select estagiario_salvar('n1', t.es('{"status":"Chefe"}'), null)$$, 'Situação');
 select t.recusa('data inexistente', $$select estagiario_salvar('n1', t.es('{"inicio":"2026-02-30"}'), null)$$, 'Início');
 select t.recusa('término antes do início', $$select estagiario_salvar('n1', t.es('{"inicio":"2026-05-01","fim":"2026-04-01"}'), null)$$, 'término precisa');
-select t.recusa('mais de 40 horas por semana', $$select estagiario_salvar('n1', t.es('{"semanal":41}'), null)$$, '40 horas');
+select t.recusa('mais de 30 horas por semana', $$select estagiario_salvar('n1', t.es('{"semanal":31}'), null)$$, '30 horas');
 select t.recusa('semanal maior que a total', $$select estagiario_salvar('n1', t.es('{"semanal":30,"meta":20}'), null)$$, 'maior que a total');
 select t.recusa('faculdade inexistente', $$select estagiario_salvar('n1', t.es('{"faculdade":"nada"}'), null)$$, 'Instituição');
 select t.recusa('ficha sem faculdade', $$select estagiario_salvar('n1', t.es('{"faculdade":""}'), null)$$, 'Instituição');
 select t.recusa('dia fora da lista', $$select estagiario_salvar('n1', t.es('{"dias":["Domingo"]}'), null)$$, 'Dias');
 select t.recusa('campo com tipo errado', $$select estagiario_salvar('n1', t.es('{"telefone":{"a":1}}'), null)$$, 'Telefone');
-select t.ok('grava, e campo desconhecido fica de fora', not (estagiario_salvar('n1', t.es('{"invasor":1,"meta":120,"semanal":20,"dias":["Segunda"]}'), null)->'dados') ? 'invasor');
+select t.ok('grava, e campo desconhecido fica de fora', not (estagiario_salvar('n1', t.es('{"invasor":1,"meta":120,"semanal":6,"dias":["Segunda"]}'), null)->'dados') ? 'invasor');
 select t.recusa('tela desatualizada não sobrescreve', $$select estagiario_salvar('n1', t.es(), '2020-01-01')$$, 'mudou depois');
 select t.fora($f$insert into t.cadastro values ('estagiarios','w1', t.es('{"email":"w1@x.com","status":"Aguardando autorização"}')), ('estagiarios','w2', t.es('{"email":"w2@x.com","status":"Aguardando autorização"}'))$f$) \g /dev/null
 select t.ok('autoriza quem espera', estagiario_autorizar('w1')->'dados'->>'status' = 'Ativo');
@@ -152,7 +152,7 @@ select t.recusa('histórico inexistente', $$select historico_recuperar(-1)$$, 'n
 select jsonb_agg(t.cp(colecao, id, dados)) as copia from registros \gset
 select t.ok('a cópia do próprio sistema restaura inteira', (copia_restaurar(:'copia')->>'total')::int = jsonb_array_length(:'copia'));
 select t.recusa('cópia de formato antigo', $$select copia_restaurar(jsonb_build_array(t.cp('pacientes','c1', t.dado('pacientes','p1') - 'transferencias')))$$, 'outra versão do sistema');
-select t.recusa('cópia com valor que não vale mais', $$select copia_restaurar(jsonb_build_array(t.cp('estagiarios','e1', (t.dado('estagiarios','e1') - array(select jsonb_object_keys(t.modelo('pessoas')))) || '{"semanal":44}')))$$, '40 horas');
+select t.recusa('cópia com valor que não vale mais', $$select copia_restaurar(jsonb_build_array(t.cp('estagiarios','e1', (t.dado('estagiarios','e1') - array(select jsonb_object_keys(t.modelo('pessoas')))) || '{"semanal":44}')))$$, '30 horas');
 select t.recusa('coleção desconhecida', $$select copia_restaurar(jsonb_build_array(t.cp('invasor','x','{}')))$$, 'não reconhece');
 select t.recusa('um erro impede tudo', $$select copia_restaurar(jsonb_build_array(t.cp('pacientes','c1',t.modelo('pacientes')||t.pa()), t.cp('pacientes','c2',t.modelo('pacientes')||t.pa('{"nome":"Ruim","inicio":"ontem"}'))))$$, 'Problema em "Ruim", de pacientes');
 select t.ok('e nada fica pela metade', t.dado('pacientes','c1') is null);

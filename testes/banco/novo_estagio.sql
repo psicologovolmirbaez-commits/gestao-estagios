@@ -1,7 +1,7 @@
 -- Mais de um estágio da mesma pessoa e "Meus dados" (SQL 24).
 \ir preparo.sql
 create function t.fi(o jsonb default '{}') returns jsonb language sql as $$ select '{"nome":"Três da Silva","nascimento":"2000-01-02","telefone":"51988880001","cep":"","cidade":"Canoas","endereco":"Rua A","numero":"1","complemento":"Casa","bairro":"Centro",
-  "urgNome":"Mãe","urgPar":"Mãe","urgTel":"51988880002","faculdade":"f1","semestre":"9º","modalidade":"EAD","clinica":"Canoas","tipo":"Estágio básico","inicio":"2027-01-04","fim":"2027-06-30","meta":120,"semanal":12,
+  "urgNome":"Mãe","urgPar":"Mãe","urgTel":"51988880002","faculdade":"f1","semestre":"9º","modalidade":"EAD","clinica":"Canoas","tipo":"Estágio básico","inicio":"2027-01-04","fim":"2027-06-30","meta":120,"semanal":6,
   "dias":["Terça"],"supDia":"Sexta","supHora":"14:00","supDia2":"","supHora2":"","supForma":"Presencial","docs":["Seguro"],"docsOutros":"","pendencias":"","info":""}'::jsonb || o $$;
 create function t.concluir(o jsonb default '{}') returns void language sql as $$ select novo_estagio_concluir(t.fi(o), 1, true, true, '2026-12-25') $$;
 create function t.gente(e text) returns bigint language sql security definer as $$ select count(*) from public.registros where colecao = 'pessoas' and dados->>'email' = e $$;
@@ -53,7 +53,8 @@ select t.recusa('sem aceitar a política', $$select novo_estagio_concluir(t.fi()
 select t.recusa('política de outra versão', $$select novo_estagio_concluir(t.fi(), 9, true, true, '2026-12-25')$$, 'política foi atualizada');
 select t.recusa('telefone errado', $$select t.concluir('{"telefone":"123"}')$$, 'seu telefone');
 select t.recusa('término antes do início', $$select t.concluir('{"fim":"2026-01-01"}')$$, 'término');
-select t.recusa('mais de 40 horas por semana', $$select t.concluir('{"semanal":41}')$$, '40 horas');
+select t.recusa('mais de 30 horas por semana', $$select t.concluir('{"semanal":31}')$$, '30 horas');
+select t.recusa('mais de 6 horas por dia', $$select t.concluir('{"semanal":6.5}')$$, '6 h 30 min por dia');
 select t.concluir('{"email":"outro@x.com","status":"Concluído","obs":"invadi","pessoa":"e1","encerrado":"2020-01-01"}') \g /dev/null
 select t.ok('tipo e clínica continuam os do Volmir', t.dado('estagiarios','e3b') @> '{"tipo":"Estágio específico","clinica":"Cachoeirinha"}');
 select t.ok('e-mail, situação, observações e pessoa não vêm do aluno', t.dado('estagiarios','e3b') @> '{"email":"e3@x.com","status":"Ativo","obs":"","pessoa":"e3","encerrado":""}');
@@ -117,7 +118,7 @@ select t.ok('aceitar passa a valer', t.dado('estagiarios','e3b') @> '{"meta":80,
 select t.como('e3@x.com') \g /dev/null
 select meu_tempo_salvar(t.fi('{"meta":800}')) \g /dev/null
 select t.como('adm@x.com') \g /dev/null
-select t.recusa('correção com erro', $$select estagiario_conferir('e3b', t.fi('{"semanal":50}'), t.versao('estagiarios','e3b'))$$, '40 horas');
+select t.recusa('correção com erro', $$select estagiario_conferir('e3b', t.fi('{"semanal":50}'), t.versao('estagiarios','e3b'))$$, '30 horas');
 select estagiario_conferir('e3b', t.fi('{"meta":120,"tipo":"Estágio básico","email":"x@x.com"}'), t.versao('estagiarios','e3b')) \g /dev/null
 select t.ok('corrigir já deixa conferido e só muda datas e horas', t.dado('estagiarios','e3b') @> '{"meta":120,"novoMeta":"","tipo":"Estágio específico","email":"e3@x.com"}');
 select t.como('e3@x.com') \g /dev/null

@@ -49,7 +49,6 @@ let adm=true,prev=false,ass=null,assu='',real=vazio(),D=real,demo=false,db=null,
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dt=s=>{const[a,m,d]=String(s).split('-').map(Number);return new Date(a,m-1,d)};
 const fd=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.split('-').reverse().join('/'):'';
-const fh=n=>{const m=Math.round(n*60),a=m/60|0,b=m%60;return[a||!b?a.toLocaleString('pt-BR')+' h':'',b?b+' min':''].filter(Boolean).join(' ')};
 const nm=(c,i)=>i?(D[c].find(x=>x.id===i)?S[c].nome(D[c].find(x=>x.id===i)):HIST.nomeDe(i)?HIST.nomeDe(i)+' (excluído)':'Cadastro excluído'):'';
 // No básico o estagiário acompanha o atendimento; no específico, atende.
 const papel=e=>/básico/i.test(e?.tipo||'')?'acompanha':'atende';

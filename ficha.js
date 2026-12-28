@@ -31,7 +31,7 @@ window.CAMPOS_FICHA = [
   { k: 'inicio', l: 'Início', t: 'date' },
   { k: 'fim', l: 'Término previsto', t: 'date' },
   { k: 'meta', l: 'Carga horária total', t: 'number', step: '0.5', hc: 'Em horas, como pede a faculdade' },
-  { k: 'semanal', l: 'Carga horária semanal', t: 'number', step: '0.5', hc: 'Em horas, até 40 e sem passar da total' },
+  { k: 'semanal', l: 'Carga horária semanal', t: 'number', step: '0.5', hc: 'Em horas, até 30, com no máximo 6 por dia' },
   { k: 'dias', l: 'Dias do estágio', t: 'dias', w: 1, op: 'se souber' },
   { g: 'Supervisão', passo: 'Supervisão e documentos' },
   { k: 'supDia', l: 'Dia da supervisão', t: 'sel', o: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'] },
@@ -86,18 +86,35 @@ window.ligaNumero = (x, tipo) => {
   x.addEventListener('change', () => { const n = limpaNumero(tipo, x.value); if (n) x.value = pontua(tipo, n); confere(); });
   return confere;
 };
+// Horas por extenso: 1.5 vira "1 h 30 min".
+window.fh = n => { const m = Math.round(n * 60), a = m / 60 | 0, b = m % 60; return [a || !b ? a.toLocaleString('pt-BR') + ' h' : '', b ? b + ' min' : ''].filter(Boolean).join(' '); };
+// Limites da Lei 11.788, art. 10, em horas. Mudou aqui, mude também em supabase/30_limite_horas.sql.
+window.LIMITE = { dia: 6, semana: 30 };
+const contaDias = n => n === 1 ? '1 dia' : n + ' dias';
 // Confere datas e horas do estágio. Devolve o campo com problema e o aviso, ou null. Campo vazio não é conferido aqui.
-window.confereTempo = ({ inicio, fim, meta, semanal }) => {
+window.confereTempo = ({ inicio, fim, meta, semanal, dias }) => {
   if (inicio && fim && fim <= inicio) return { k: 'fim', m: 'O término precisa ser depois do início.' };
-  if (+semanal > 40) return { k: 'semanal', m: 'A carga horária semanal não pode passar de 40 horas.' };
+  if (+semanal > LIMITE.semana) return { k: 'semanal', m: `A carga horária semanal não pode passar de ${LIMITE.semana} horas.` };
+  if (dias.length && +semanal > LIMITE.dia * dias.length) return { k: 'semanal', m: `Com ${fh(semanal)} em ${contaDias(dias.length)}, são ${fh(semanal / dias.length)} por dia, e o limite é de ${LIMITE.dia} h. Marque mais dias ou diminua a carga semanal.` };
   if (+meta && +semanal > +meta) return { k: 'semanal', m: 'A carga horária semanal não pode ser maior que a total.' };
   return null;
 };
-// Avisa quando a carga horária não combina com o período. Não impede de salvar: há férias e estágios fora do comum.
-window.avisoTempo = ({ inicio, fim, meta, semanal }) => {
+// Quantos dias do estágio caem no período, contando o primeiro e o último.
+const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+window.diasDoEstagio = (inicio, fim, dias) => {
+  let n = 0;
+  for (const d = new Date(inicio + 'T00:00Z'), f = new Date(fim + 'T00:00Z'); d <= f; d.setUTCDate(d.getUTCDate() + 1)) if (dias.includes(DIAS_SEMANA[d.getUTCDay()])) n++;
+  return n;
+};
+// Avisa quando a carga horária não combina com o período. Não impede de salvar: há férias, feriados e estágios fora do comum.
+// Sem dias marcados, a conta é pela proporção de semanas, e o aviso diz que é aproximada.
+window.avisoTempo = ({ inicio, fim, meta, semanal, dias }) => {
   if (!inicio || !fim || !+meta || !+semanal || fim <= inicio) return '';
-  const tem = Math.ceil((Date.parse(fim) - Date.parse(inicio)) / 6048e5), leva = Math.ceil(meta / semanal), n = x => x.toLocaleString('pt-BR'), s = x => n(x) + (x === 1 ? ' semana' : ' semanas'), hr = x => n(+x) + (+x === 1 ? ' hora' : ' horas');
-  return leva > tem || leva * 2 < tem ? `Com ${hr(semanal)} por semana, ${hr(meta)} levam ${s(leva)}. O período tem ${n(tem)}.` : '';
+  const n = diasDoEstagio(inicio, fim, dias.length ? dias : DIAS_SEMANA), cabem = n * semanal / (dias.length || 7);
+  if (cabem >= meta - 0.01 && cabem <= meta * 2) return '';
+  const falta = dias.length ? meta - cabem : Math.max(1, Math.round(meta - cabem));
+  const conta = dias.length ? `O período tem ${contaDias(n)} de estágio, que somam ${fh(cabem)}` : `Com ${fh(semanal)} por semana, o período soma cerca de ${fh(Math.round(cabem))}`;
+  return `${conta}. ${cabem < meta ? `${falta < 2 ? 'Falta' : 'Faltam'} ${dias.length ? '' : 'cerca de '}${fh(falta)} para a carga total de ${fh(meta)}.` : `É mais que o dobro da carga total de ${fh(meta)}.`}${dias.length ? '' : ' Marque os dias do estágio para uma conta exata.'}`;
 };
 // Atividades do registro de horas. Mudou aqui, mude também em supabase/11_revisao.sql.
 window.ESTUDO = 'Estudo e relatórios';

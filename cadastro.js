@@ -173,8 +173,8 @@ window.telasDeEntrada = (() => {
     const f = new FormData(form), n = k => f.get(k) === '' ? '' : +f.get(k);
     return { inicio: f.get('inicio'), fim: f.get('fim'), meta: n('meta'), semanal: n('semanal'), dias: f.getAll('dias') };
   }
-  function confereDatas(e) {
-    const tempo = confereTempo({ inicio: e.inicio.value, fim: e.fim.value, meta: e.meta.value, semanal: e.semanal.value });
+  function confereDatas(form) {
+    const e = form.elements, tempo = confereTempo(leTempo(form));
     e.semanal.setCustomValidity(tempo?.k === 'semanal' ? tempo.m : '');
     e.inicio.avisa(''); e.fim.avisa(tempo?.k === 'fim' ? tempo.m : '');
   }
@@ -240,7 +240,7 @@ window.telasDeEntrada = (() => {
     const adulto = [limite.getFullYear(), limite.getMonth() + 1, limite.getDate()].map(x => String(x).padStart(2, '0')).join('-');
     function confere(n) {
       secs[n].querySelectorAll('[data-um]').forEach(g => g.querySelector('input').setCustomValidity(g.querySelector(':checked') ? '' : 'Escolha pelo menos uma opção.'));
-      confereDatas(e);
+      confereDatas(form);
       e.nascimento.avisa(e.nascimento.value > adulto ? 'É preciso ter 18 anos ou mais.' : '');
       confereContato();
       e.supDia2.setCustomValidity(e.supDia2.value && e.supDia2.value === e.supDia.value ? 'Escolha um dia diferente do primeiro.' : !e.supDia2.value && e.supHora2.value ? 'Escolha o dia deste horário.' : '');
@@ -296,7 +296,7 @@ window.telasDeEntrada = (() => {
     ft.querySelectorAll('[name=dias]').forEach(x => { x.checked = informado().dias.includes(x.value); });
     situacao();
     ft.onsubmit = async ev => {
-      ev.preventDefault(); et.hidden = true; confereDatas(ft.elements);
+      ev.preventDefault(); et.hidden = true; confereDatas(ft);
       const x = invalido(ft), t = leTempo(ft);
       if (x) return x.reportValidity();
       if (!mudaram(informado(), t).length) { et.textContent = 'Nada mudou em datas e horas.'; et.hidden = false; return; }
