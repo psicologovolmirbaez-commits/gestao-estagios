@@ -1,7 +1,7 @@
 // Situação do atendimento e conflitos da agenda. A comparação com o banco, por sorteio, fica em testes/regras.
 import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
-import { opcoesSit, pedidaPeloAluno, situacao, valeSup } from '../../regras/atendimento.js';
+import { opcoesDeSituacao, pedidaPeloAluno, situacao, supervisaoVale } from '../../regras/atendimento.js';
 import { confereAgenda, conflito } from '../../regras/conflito.js';
 
 mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-28T12:00:00-03:00') });
@@ -47,11 +47,11 @@ test('vira Realizado quando o horário termina, em São Paulo', () => {
   assert.equal(situacao({ ...x, hora: '11:00' }), 'Realizado');
   assert.equal(situacao({ ...x, hora: '11:01' }), 'Agendado');
   assert.equal(situacao({ ...x, hora: '08:00', situacao: 'Faltou' }), 'Faltou');
-  assert.deepEqual(opcoesSit({ ...x, hora: '15:00', situacao: 'Faltou' }), ['Agendado', 'Faltou', 'Cancelado']);
+  assert.deepEqual(opcoesDeSituacao({ ...x, hora: '15:00', situacao: 'Faltou' }), ['Agendado', 'Faltou', 'Cancelado']);
 });
 test('supervisões', () => {
-  assert.equal(valeSup({ situacao: 'Pedida' }), true);
-  assert.equal(valeSup({ situacao: 'Recusada' }), false);
+  assert.equal(supervisaoVale({ situacao: 'Pedida' }), true);
+  assert.equal(supervisaoVale({ situacao: 'Recusada' }), false);
   assert.equal(pedidaPeloAluno('s0f8fad5b-d9cb-469f-a165-70867728950e'), true);
   assert.equal(pedidaPeloAluno('i0f8fad5b-d9cb-469f-a165-70867728950e'), false);
 });

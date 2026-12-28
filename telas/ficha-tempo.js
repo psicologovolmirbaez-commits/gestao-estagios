@@ -1,0 +1,33 @@
+// Datas e horas que esperam a conferência: o aviso na lista e o quadro na ficha.
+import { CADASTROS, daClinica, horas, ordem, valorDe } from '../base/cadastros.js?v=64';
+import { dataBr, iso } from '../base/datas.js?v=64';
+import { esc } from '../base/dom.js?v=64';
+import { avisoTempo, informado, porConferir, TEMPO } from '../regras/tempo.js?v=64';
+
+export function avisoTempos() {
+  const l = ordem('estagiarios', daClinica('estagiarios').filter(porConferir));
+  if (!l.length) return '';
+  const b = (x, t, c) => `<button ${c} data-ver="estagiarios" data-id="${esc(x.id)}">${t}</button>`;
+  return l.length === 1
+    ? `<div class="cfg"><b>${esc(l[0].nome)} ${l[0].novoInicio ? 'mudou' : 'informou'} datas e horas do estágio</b>${b(l[0], 'Conferir', '')}</div>`
+    : `<div class="cfg"><div><b>Datas e horas para conferir em ${l.length} fichas</b><p>${l.map(x => b(x, esc(x.nome), 'class="link"')).join(' ')}</p></div></div>`;
+}
+export function fichaTempo(x) {
+  if (x.status !== 'Ativo') return '';
+  const id = esc(x.id);
+  if (!porConferir(x)) return '';
+  const n = informado(x),
+    muda = !!x.novoInicio,
+    v = (k, o) => esc(valorDe('estagiarios', k, o) || 'Não informado'),
+    cheio = n.inicio && n.fim && n.meta && n.semanal,
+    av = avisoTempo(n, { total: horas(x.id), hoje: horas(x.id, iso(new Date())) });
+  return `<section class="cf"><h3>Datas e horas para conferir</h3><p class="none">${muda ? `O aluno mudou em ${dataBr(x.mudou)}. A última conferência foi em ${dataBr(x.conferido)}.` : x.mudou ? `O aluno informou em ${dataBr(x.mudou)}.` : 'Ainda não foram conferidas.'}</p><table class="cmp">${muda ? '<thead><tr><th></th><th>Conferido</th><th>Informado agora</th></tr></thead>' : ''}<tbody>${TEMPO.map(
+    k => {
+      const r = CADASTROS.estagiarios.f.find(f => f.k === k).l,
+        igual = v(k, x) === v(k, n);
+      return `<tr><td>${r}</td>${muda ? `<td>${v(k, x)}</td>` : ''}<td>${muda && igual ? 'Sem mudança' : `<b>${v(k, n)}</b>`}</td></tr>`;
+    },
+  ).join(
+    '',
+  )}</tbody></table>${av ? `<p class="guarda av"><b>Confira a carga horária.</b> ${esc(av)}</p>` : ''}<p class="err" id="ftmsg" role="alert" hidden></p><div class="bar">${cheio ? `<button class="pri" data-confere="${id}">Marcar como conferido</button>` : ''}<button data-corrige="${id}">${cheio ? 'Corrigir' : 'Preencher'}</button></div></section>`;
+}

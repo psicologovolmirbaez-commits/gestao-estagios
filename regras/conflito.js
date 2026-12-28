@@ -1,6 +1,6 @@
 // Conflitos da agenda. Estas regras avisam antes de enviar. Quem decide é o banco: mudou aqui, mude também privado.choque.
 // "agenda" traz { dados, nome }: os cadastros e a função que devolve o nome de um deles.
-import { RESP } from './opcoes.js?v=64';
+import { PSICOLOGO } from './opcoes.js?v=64';
 
 // Ninguém fica em dois atendimentos ao mesmo tempo, em nenhuma das clínicas. Na mesma clínica, começar no minuto em que outro termina vale.
 // Entre clínicas, precisa sobrar TROCA minutos. Cancelado não ocupa horário.
@@ -12,7 +12,7 @@ const faixa = a => {
 };
 const hora = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
-const VOLMIR = ['psi:' + RESP.toLowerCase(), RESP];
+const VOLMIR = ['psi:' + PSICOLOGO.toLowerCase(), PSICOLOGO];
 // Com estagiário, o psicólogo só fica livre quando a marcação "participa" é retirada.
 const pessoas = (nome, a) => [
   ...(a.estagiario ? [[a.estagiario, nome('estagiarios', a.estagiario)]] : []),

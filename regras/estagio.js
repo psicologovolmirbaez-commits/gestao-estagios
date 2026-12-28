@@ -1,6 +1,6 @@
 // Regras do estagiário e dos estágios dele. Cada ficha é um estágio com os dados da pessoa, que pode ter mais de um.
 import { ESTUDO } from './campos.js?v=64';
-import { FORA } from './opcoes.js?v=64';
+import { ENCERRADOS } from './opcoes.js?v=64';
 
 // No básico o estagiário acompanha o atendimento; no específico, atende.
 export const papel = e => (/básico/i.test(e?.tipo || '') ? 'acompanha' : 'atende');
@@ -10,7 +10,7 @@ export const ordemDe = (estagiarios, x) => {
   return l.length > 1 ? `${l.findIndex(e => e.id === x.id) + 1}º estágio` : '';
 };
 // Só para quem já saiu e não tem outro estágio aberto.
-export const podeNovo = (estagiarios, x) => FORA.includes(x.status) && estagiosDe(estagiarios, x).every(e => FORA.includes(e.status));
+export const podeNovo = (estagiarios, x) => ENCERRADOS.includes(x.status) && estagiosDe(estagiarios, x).every(e => ENCERRADOS.includes(e.status));
 
 // Há faculdades que não contam estudo e relatórios: essas horas ficam registradas, mas fora do total.
 export const contaEstudo = (dados, id) => dados.faculdades.find(f => f.id === dados.estagiarios.find(e => e.id === id)?.faculdade)?.estudo;

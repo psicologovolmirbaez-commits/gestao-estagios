@@ -137,7 +137,7 @@ const db = {
     onSnapshot: (fn, erro) => ouvir(c, () => fn({ docs: Object.entries(cache[c]).map(([i, d]) => foto(i, d)), metadata: { fromCache: false } }), erro),
   }),
 };
-// A tela só lê a tabela. Toda gravação passa pelos serviços do banco (servicos.js).
+// A tela só lê a tabela. Toda gravação passa pelos serviços do banco (gestao.js).
 const servicos = criarServicos({
   rpc,
   dados: {

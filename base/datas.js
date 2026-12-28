@@ -2,11 +2,11 @@
 import { DIAS } from '../regras/opcoes.js?v=64';
 
 export const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-export const dt = s => {
+export const paraData = s => {
   const [a, m, d] = String(s).split('-').map(Number);
   return new Date(a, m - 1, d);
 };
-export const fd = s => (/^\d{4}-\d\d-\d\d$/.test(s || '') ? s.split('-').reverse().join('/') : '');
+export const dataBr = s => (/^\d{4}-\d\d-\d\d$/.test(s || '') ? s.split('-').reverse().join('/') : '');
 export const segunda = n => {
   const d = new Date();
   d.setHours(0, 0, 0, 0);

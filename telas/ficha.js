@@ -1,0 +1,183 @@
+// Ficha de um cadastro, só para ver, com as ações dela.
+import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=64';
+import { mostraErro } from '../base/campo.js?v=64';
+import { dataBr, iso } from '../base/datas.js?v=64';
+import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=64';
+import { estado } from '../base/estado.js?v=64';
+import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=64';
+import { ATIVIDADES, ESTUDO } from '../regras/campos.js?v=64';
+import { conflito } from '../regras/conflito.js?v=64';
+import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=64';
+import { ENCERRADOS } from '../regras/opcoes.js?v=64';
+import { fh } from '../regras/tempo.js?v=64';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=64';
+import { fichaTempo } from './ficha-tempo.js?v=64';
+import { avisoDoTermino } from './supervisao.js?v=64';
+
+// Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
+const versoesDe = l => Object.fromEntries(l.map(h => [h.id, estado.servicos?.versao('horas', h.id)]));
+export let versoesHoras = {};
+export async function confereHoras(id, ids, sim) {
+  const p = Object.fromEntries(ids.map(i => [i, versoesHoras[i]]));
+  if (estado.demo) ids.forEach(i => gravaNoExemplo('horas', i, { ...estado.dados.horas.find(h => h.id === i), conferido: sim ? iso(new Date()) : '' }));
+  else await servico().conferirHoras(id, p, sim);
+  const y = $('dlg').scrollTop;
+  abreFicha('estagiarios', id);
+  $('dlg').scrollTop = y;
+  toast(sim ? (ids.length === 1 ? '1 registro conferido.' : ids.length + ' registros conferidos.') : 'Registro liberado para o aluno corrigir.');
+}
+// Horas do estagiário para conferência: total, soma por atividade e cada registro feito por ele.
+function registrosDe(id, r) {
+  versoesHoras = versoesDe(r);
+  const soma = l => fh(l.reduce((s, h) => s + (+h.horas || 0), 0)),
+    sim = r.filter(h => h.conferido),
+    nao = r.filter(h => !h.conferido),
+    n = l => (l.length === 1 ? '1 registro' : l.length + ' registros');
+  const li = h =>
+      `<li><div class="lib"><span>${dataBr(h.data)}, <b>${fh(+h.horas)}</b>, ${esc(h.atividade)}</span>${h.conferido ? `<small>Conferido em ${dataBr(h.conferido)}</small><button class="link" data-libera="${esc(h.id)}" data-est="${esc(id)}">Liberar para correção</button>` : ''}</div>${h.obs ? `<p>${esc(h.obs)}</p>` : ''}</li>`,
+    ul = l => `<ul class="ver">${l.map(li).join('')}</ul>`;
+  return (
+    `<p>${!sim.length ? 'Nenhum registro do estagiário foi conferido ainda.' : nao.length ? `Dos registros do estagiário, ${soma(sim)} já conferidas e ${soma(nao)} para conferir.` : 'Todos os registros do estagiário foram conferidos.'}</p>` +
+    (nao.length
+      ? `<section class="cf"><h4>Para conferir</h4>${nao.length > 10 ? `<details><summary>${n(nao)}</summary>${ul(nao)}</details>` : ul(nao)}<p class="none">Depois da conferência, o aluno não altera nem exclui estes registros.</p><p class="err" id="fhmsg" role="alert" hidden></p><div class="bar"><button class="pri" data-confereh="${esc(id)}">Conferir ${n(nao)}</button></div></section>`
+      : '') +
+    (sim.length ? `<details><summary>${sim.length === 1 ? '1 registro conferido' : sim.length + ' registros conferidos'}</summary>${ul(sim)}</details>` : '')
+  );
+}
+function fichaHoras(id, x) {
+  const r = ordem(
+      'horas',
+      estado.dados.horas.filter(h => h.estagiario === id),
+    ),
+    t = horas(id),
+    m = +x.meta || 0,
+    conta = contaEstudo(estado.dados, id),
+    fora = conta ? 0 : r.filter(h => h.atividade === ESTUDO).reduce((s, h) => s + (+h.horas || 0), 0),
+    at = t + fora - r.reduce((s, h) => s + (+h.horas || 0), 0);
+  const por = ATIVIDADES.filter(a => conta || a !== ESTUDO).map(a => [a, r.filter(h => h.atividade === a).reduce((s, h) => s + (+h.horas || 0), 0)]);
+  if (at > 0.001) por.unshift(['Atendimentos da agenda', at]);
+  return `<h3>Horas</h3><div class="hr" style="grid-template-columns:minmax(0,1fr) auto">${m ? `<div class="tr"><i style="width:${Math.min(100, (t / m) * 100)}%"></i></div>` : '<div class="none">Sem total exigido na ficha</div>'}<span><b>${fh(t)}</b>${m ? ' de ' + fh(m) : ''}</span></div>${
+    t
+      ? `<p>${por
+          .filter(p => p[1])
+          .map(([a, n]) => `${a}: ${fh(n)}`)
+          .join(' · ')}</p>`
+      : ''
+  }${fora ? `<p>Fora do total: ${fh(fora)} de estudo e relatórios, que a faculdade não aceita.</p>` : ''}${r.length ? registrosDe(id, r) : '<p class="none">O estagiário ainda não registrou horas.</p>'}`;
+}
+// Os outros estágios da mesma pessoa, do mais novo para o mais antigo.
+function fichaEstagios(x) {
+  const l = estagiosDe(estado.dados.estagiarios, x);
+  if (l.length < 2) return '';
+  return `<h3>Estágios desta pessoa</h3><div class="eps">${l
+    .map((e, i) => {
+      const n = `${i + 1}º estágio, ${esc((e.tipo || '').replace('Estágio ', ''))}`,
+        h = horas(e.id);
+      return `<div><span>${e.id === x.id ? `<b>${n}</b>` : `<button class="link" data-ver="estagiarios" data-id="${esc(e.id)}">${n}</button>`}</span><small>${esc([e.clinica, e.inicio && (ENCERRADOS.includes(e.status) && e.encerrado ? `${dataBr(e.inicio)} a ${dataBr(e.encerrado)}` : 'desde ' + dataBr(e.inicio)), h && fh(h), e.status].filter(Boolean).join(' · '))}</small></div>`;
+    })
+    .reverse()
+    .join('')}</div>`;
+}
+export function abreFicha(c, id) {
+  const x = estado.dados[c].find(y => y.id === id);
+  if (!x) return;
+  estado.ficha = { c, id, versao: estado.servicos?.versao(c, id) };
+  estado.edicao = null;
+  const s = CADASTROS[c];
+  let m = '';
+  const lst = (t, cc, r) =>
+    `<h3>${t}</h3>${
+      r.length
+        ? r
+            .slice(0, 30)
+            .map(
+              y =>
+                `<div><button class="link" data-ver="${cc}" data-id="${esc(y.id)}">${esc(CADASTROS[cc].nome(y))}</button>${cc === 'atendimentos' ? ' ' + tag(y.situacao) : ''}</div>`,
+            )
+            .join('')
+        : '<p class="none">Nada registrado ainda.</p>'
+    }`;
+  if (c === 'estagiarios')
+    m =
+      fichaEstagios(x) +
+      fichaHoras(id, x) +
+      lst(
+        'Pacientes',
+        'pacientes',
+        ordem(
+          'pacientes',
+          estado.dados.pacientes.filter(p => estado.dados.atendimentos.some(a => a.paciente === p.id && a.estagiario === id)),
+        ),
+      ) +
+      lst(
+        'Atendimentos',
+        'atendimentos',
+        ordem(
+          'atendimentos',
+          estado.dados.atendimentos.filter(p => p.estagiario === id),
+        ),
+      );
+  if (c === 'atendimentos')
+    m = `<label class="f">Situação<select data-sit="${esc(id)}">${opcoesDeSituacao(x)
+      .map(o => `<option ${o === situacao(x) ? 'selected' : ''}>${o}</option>`)
+      .join('')}</select><em>Passa a Realizado sozinho quando o horário termina.</em></label><p id="ferro" role="status" hidden></p>`;
+  if (c === 'supervisoes' && avisoDoTermino(x)) m = `<p class="guarda av">${avisoDoTermino(x)}</p>`;
+  if (c === 'supervisoes' && x.situacao === 'Pedida')
+    m += `<form id="fresp" data-id="${esc(id)}"><label class="f">Recado para o estagiário <span class="op">(opcional)</span><textarea name="resposta" maxlength="500">${esc(x.resposta)}</textarea></label><p class="err" id="ferro" role="alert" hidden></p><div class="bar"><button class="pri" value="Confirmada">Confirmar</button><button class="bad" value="Recusada">Recusar</button></div></form>`;
+  if (c === 'pacientes')
+    m =
+      (x.transferencias.length
+        ? `<h3>Transferências entre as clínicas</h3><ul class="ver">${x.transferencias.map(t => `<li>${dataBr(t.data)}, de ${esc(t.de)} para ${esc(t.para)}</li>`).join('')}</ul>`
+        : '') +
+      (marcadosFora(x).length ? lst('Ainda marcados na outra clínica', 'atendimentos', marcadosFora(x)) : '') +
+      lst(
+        'Atendimentos',
+        'atendimentos',
+        ordem(
+          'atendimentos',
+          estado.dados.atendimentos.filter(p => p.paciente === id),
+        ),
+      );
+  $('dlg').innerHTML = `<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2>${c === 'estagiarios' ? fichaTempo(x) : ''}<dl>${s.f
+    .filter(f => f.k && !['nome', 'titulo'].includes(f.k) && !(c === 'atendimentos' && f.k === 'situacao') && !(f.k === 'ampliada' && !x.ampliada))
+    .map(f => {
+      const v = valorDe(c, f.k, x);
+      return v === ''
+        ? ''
+        : `<div><dt>${f.l}</dt><dd>${f.t === 'url' && /^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>` : f.k === 'clinica' ? tag(v) : esc(v)}</dd></div>`;
+    })
+    .join(
+      '',
+    )}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c === 'pacientes' && x.status === 'Em tratamento' ? `<button data-transf="${esc(id)}">Transferir de clínica</button>` : ''}${c === 'estagiarios' && x.status === 'Ativo' ? `<button data-encerra="${esc(id)}">Encerrar estágio</button>` : ''}${c === 'estagiarios' && ENCERRADOS.includes(x.status) ? `<button data-reabre="${esc(id)}">Reabrir estágio</button>` : ''}${c === 'estagiarios' && podeNovo(estado.dados.estagiarios, x) ? `<button data-novoest="${esc(id)}">Novo estágio</button>` : ''}<button class="${m.includes('id="fresp"') ? '' : 'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${BOTAO_FECHAR}</div>`;
+  if (!$('dlg').open) $('dlg').showModal();
+  $('dlg').scrollTop = 0;
+}
+// Situação trocada na ficha do atendimento: grava na hora e avisa ali mesmo.
+export async function mudaSit(t) {
+  const x = estado.dados.atendimentos.find(a => a.id === t.dataset.sit);
+  if (!x) return;
+  const novo = { ...x, situacao: t.value };
+  const diz = (m, erro) => {
+    const p = $('ferro');
+    if (!p) return;
+    p.textContent = m;
+    p.className = erro ? 'err' : '';
+    if (erro) mostraErro(p, m);
+    else p.hidden = false;
+  };
+  const cf = x.situacao === 'Cancelado' && conflito(agenda(), x.id, novo);
+  if (cf) {
+    t.value = x.situacao;
+    return diz(cf.m, 1);
+  }
+  t.disabled = true;
+  try {
+    if (estado.demo) gravaNoExemplo('atendimentos', x.id, novo);
+    else await servico().situacao(x.id, novo.situacao);
+    diz('Situação atualizada.');
+  } catch (e) {
+    t.value = x.situacao;
+    diz(e?.m || FALHA, 1);
+  }
+  t.disabled = false;
+}
