@@ -126,7 +126,7 @@ window.avisoTempo = ({ inicio, fim, meta, semanal, dias }, feitas) => {
   const soma = !anda ? dias.length ? `O período tem ${contaDias(n)} de estágio, que somam ${fh(cabem)}` : `Com ${fh(semanal)} por semana, o período soma cerca de ${fh(arred(cabem))}`
     : !n ? `São ${fh(feitas.total)} cumpridas, e não restam dias de estágio até o término`
     : `São ${fh(feitas.total)} cumpridas e mais ${cerca}${fh(arred(cabem))} ${dias.length ? n === 1 ? 'no dia que resta' : `nos ${n} dias que restam` : 'até o término'}`;
-  const passa = `${anda && n ? `, ${cerca}${fh(arred(total))} ao todo` : ''}. São ${cerca}${fh(arred(total - meta))} a mais que a carga total de ${fh(meta)}. Veja se o término e a carga semanal estão certos.`;
+  const passa = `. São ${cerca}${fh(arred(total - meta))} a mais que a carga total de ${fh(meta)}. Veja se o término e a carga semanal estão certos.`;
   return `${soma}${total < meta ? `. ${falta < 2 ? 'Falta' : 'Faltam'} ${cerca}${fh(falta)} para a carga total de ${fh(meta)}.${anda ? ' Horas ainda não registradas não entram na conta.' : ''}` : passa}${dias.length ? '' : ' Marque os dias do estágio para uma conta exata.'}`;
 };
 // Avisa quando um compromisso cai depois do término previsto. Não impede: o estágio pode ser prorrogado.

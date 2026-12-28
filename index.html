@@ -7,7 +7,7 @@
 <title>Gestão de Estágios</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <meta name="referrer" content="no-referrer">
-<script src="inicio.js?v=58"></script>
+<script src="inicio.js?v=59"></script>
 <style>
 :root{color-scheme:light;--bg:light-dark(#fff,#151936);--ink:light-dark(#1c2148,#eef0ff);--mut:light-dark(#5b6085,#aab0d6);--line:light-dark(#d6d8e8,#3a4070);--hair:light-dark(#e6e7f0,#2c3260);--campo:light-dark(#a9adc9,#535a8c);--soft:light-dark(#f4f3fa,#1f2447);--hoje:light-dark(#f8f8fd,#1a1f42);--sel:light-dark(#e6e8f7,#2b3268);--selt:light-dark(#2b3a9e,#d3dbff);--btn:light-dark(#2b3a9e,#a9b8ff);--btni:light-dark(#fff,#131736);--cac:light-dark(#1a4fa8,#a6cbff);--cacb:light-dark(#dbe9ff,#213c72);--cacp:light-dark(#2f6fd6,#7fb0ff);--can:light-dark(#a8321f,#ffb9a8);--canb:light-dark(#ffe1d9,#5c2a2c);--canp:light-dark(#dc4a30,#ff9680);--bad:light-dark(#b3261e,#ff9d94);--ok:light-dark(#0f5c3a,#8fd8bd);--okb:light-dark(#e1f3ec,#1d4440);--av:light-dark(#6b4a00,#ffe08a);--avb:light-dark(#fff0c2,#4d4220);
 --ceu1:light-dark(#ffc9b5,#1a1f4d);--ceu2:light-dark(#ffe9d6,#3a3a7c);--sol:light-dark(#fff6e2,#f4efd2);--m1:light-dark(#c9b4dc,#2f3170);--m2:light-dark(#aaa2d6,#262a61);--mata:light-dark(#2f7d64,#1d4a4a);--mata2:light-dark(#1f5f4f,#143738);--rio:light-dark(#3f74d8,#23408f);--rio2:light-dark(#6b9bee,#345bb8);--esp:light-dark(#fff,#cfdcff);--rocha:light-dark(#5a5490,#1c1f4c);--canoa:light-dark(#e2492f,#e8654d);--tit:light-dark(#1c2148,#fff);--pad:max(2.2vw,16px)}
@@ -176,6 +176,11 @@ button.ev:hover:not(:disabled){border-color:currentColor}
 
 /* formulários e fichas */
 dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);padding:0;width:min(780px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-shadow:0 24px 80px #0c0f2b66}
+@media(min-width:761px){dialog::-webkit-scrollbar{width:15px}
+dialog::-webkit-scrollbar-track{border-radius:8px;background:light-dark(#eeeef6,#262c55)}
+dialog::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:8px;background:light-dark(#8a8fb3,#6f77ab) padding-box}
+dialog::-webkit-scrollbar-button:single-button{display:block;height:24px;background:conic-gradient(from 135deg at top,light-dark(#8a8fb3,#6f77ab) 90deg,#0000 0) 50% 14px/9px 5px no-repeat}
+dialog::-webkit-scrollbar-button:single-button:increment{background:conic-gradient(from -45deg at bottom,light-dark(#8a8fb3,#6f77ab) 90deg,#0000 0) 50% 5px/9px 5px no-repeat}}
 dialog:has(#form,.ficha,.largo){width:min(1120px,calc(100vw - 32px))}
 dialog:has(#compdf){width:min(1440px,calc(100vw - 32px))}
 dialog::backdrop{background:light-dark(#1c214873,#080a1eb3)}
@@ -285,17 +290,17 @@ fieldset,#form fieldset{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 1
 <dialog id="dlg2" aria-labelledby="dt2"></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="vendor/supabase-2.120.0.js"></script>
-<script src="politica.js?v=58"></script>
-<script src="cidades.js?v=58"></script>
-<script src="ficha.js?v=58"></script>
-<script src="manual.js?v=58"></script>
-<script src="cadastro.js?v=58"></script>
-<script src="rascunho.js?v=58"></script>
-<script src="sessao.js?v=58"></script>
-<script src="servicos.js?v=58"></script>
-<script src="conexao.js?v=58"></script>
-<script src="listas.js?v=58"></script>
-<script src="historico.js?v=58"></script>
-<script src="agenda.js?v=58"></script>
-<script src="relatorios.js?v=58"></script>
-<script src="app.js?v=58"></script></body></html>
+<script src="politica.js?v=59"></script>
+<script src="cidades.js?v=59"></script>
+<script src="ficha.js?v=59"></script>
+<script src="manual.js?v=59"></script>
+<script src="cadastro.js?v=59"></script>
+<script src="rascunho.js?v=59"></script>
+<script src="sessao.js?v=59"></script>
+<script src="servicos.js?v=59"></script>
+<script src="conexao.js?v=59"></script>
+<script src="listas.js?v=59"></script>
+<script src="historico.js?v=59"></script>
+<script src="agenda.js?v=59"></script>
+<script src="relatorios.js?v=59"></script>
+<script src="app.js?v=59"></script></body></html>

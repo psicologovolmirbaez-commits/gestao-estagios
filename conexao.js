@@ -52,7 +52,7 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     sessao.limpa();
     location.replace(location.pathname);
   };
-  const PAROU = 'Você ficou 1 hora sem usar o sistema e foi desconectado por segurança. Entre de novo para continuar.';
+  const PAROU = 'Você foi desconectado após 1 hora de inatividade. Entre novamente para continuar.';
   const sairParado = async () => {
     porta('Desconectando…', 'O sistema ficou 1 hora sem uso.', []);
     for (const d of document.querySelectorAll('dialog[open]')) d.close();
