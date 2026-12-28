@@ -299,7 +299,7 @@ async function abreSaida(id,tipo,versao=serv?.versao('estagiarios',id),erro='',a
   +blocoSaida(de('atendimentos','cancela'),'Será cancelado','Serão cancelados','Sem a participação do psicólogo.')
   +blocoSaida(de('supervisoes','cancela'),'Supervisão cancelada','Supervisões canceladas')+blocoSaida(de('reunioes','sai'),'Reunião em que o nome sai','Reuniões em que o nome sai')
   +(enc?`<p class="guarda" id="guarda">${guarda(data)}</p>`:'')+`<p class="err" id="ferro2" role="alert" ${erro?'':'hidden'}>${esc(erro)}</p>`+fim(`<button class="${enc?'pri':'perigo'}">${enc?'Encerrar estágio':'Excluir'}</button>`));
- if(erro)$('ferro2').scrollIntoView({block:'nearest'});
+ if(erro)mostraErro($('ferro2'),erro);
 }
 $('dlg2').addEventListener('input',e=>{if(e.target.name==='data')$('guarda').textContent=guarda(e.target.value)});
 $('dlg2').addEventListener('close',()=>{saida=null});
@@ -327,7 +327,7 @@ async function abreReabre(id,versao=serv?.versao('estagiarios',id),erro='',tirad
   +(pode.length?`<section><h3>${pode.length===1?'Pode voltar':'Podem voltar'} (${pode.length})</h3><p>O horário continua livre. Desmarque o que não deve voltar.</p><ul>${pode.map(i=>`<li class="dev"><span>${nomeEv(i)}<small>${esc(origemEv(i))}</small></span><label><input type="checkbox" name="devolver" value="${esc(chave(i))}" ${tirados.includes(chave(i))?'':'checked'}>Devolver</label></li>`).join('')}</ul></section>`:'')
   +(nao.length?`<section><h3>${nao.length===1?'Não pode voltar':'Não podem voltar'} (${nao.length})</h3><p>${nao.length===1?'Continua como está':'Continuam como estão'}. Se precisar, remarque pela agenda.</p><ul>${nao.map(i=>`<li class="dev"><span>${nomeEv(i)}<small>${esc(i.motivo)}</small></span></li>`).join('')}</ul></section>`:'')
   +`<p class="err" id="ferro2" role="alert" ${erro?'':'hidden'}>${esc(erro)}</p>`+fim(`<button class="pri" id="reabre">${textoReabre(marcados)}</button>`));
- if(erro)$('ferro2').scrollIntoView({block:'nearest'});
+ if(erro)mostraErro($('ferro2'),erro);
 }
 $('dlg2').addEventListener('change',e=>{if(e.target.name==='devolver')$('reabre').textContent=textoReabre(e.target.form.querySelectorAll('[name=devolver]:checked').length)});
 $('dlg2').addEventListener('close',()=>{reab=null});
@@ -409,7 +409,7 @@ async function confere(id,dados,versao){
  $('dlg2').close();ficha('estagiarios',id);toast('Datas e horas conferidas.');
 }
 $('dlg2').addEventListener('submit',async e=>{
- if(e.target.id!=='fcorrige')return;e.preventDefault();const g=k=>$('t_'+k),b=e.submitter,diz=m=>{$('ferro2').textContent=m;$('ferro2').hidden=false;$('ferro2').scrollIntoView({block:'nearest'})};
+ if(e.target.id!=='fcorrige')return;e.preventDefault();const g=k=>$('t_'+k),b=e.submitter,diz=m=>mostraErro($('ferro2'),m);
  const o={inicio:g('inicio').value,fim:g('fim').value,meta:+g('meta').value,semanal:+g('semanal').value,dias:[...g('dias').querySelectorAll(':checked')].map(i=>i.value),ampliada:g('ampliada').checked},t=confereLimite(o);
  if(t)return diz(t.m);b.disabled=true;try{await confere(e.target.dataset.id,o,e.target.dataset.versao)}catch(er){if($('ferro2')){diz(er?.m||FALHA);b.disabled=false}}
 });
@@ -453,7 +453,7 @@ $('dlg2').addEventListener('submit',async e=>{
   if(demo)noDemo('estagiarios',id,{...x,encerrado:'',ampliada:false,inicio:'',fim:'',meta:'',semanal:'',dias:[],obs:'',tipo:f.get('tipo'),clinica:f.get('clinica'),status:'Aguardando o aluno'});else await servico().novoEstagio(x.id,id,f.get('tipo'),f.get('clinica'));
   const nome=x.nome.split(' ')[0];b.textContent='Enviando o convite…';const foi=!demo&&await conexao.use('sistema').then(s=>s.convidar({email:x.email})).then(r=>r.enviado,()=>false);
   fecha();toast(foi?`Estágio aberto. ${nome} recebeu o convite por e-mail.`:`Estágio aberto, mas o convite não saiu. Avise ${nome} para entrar com a conta ${x.email}.`);
- }catch(er){if($('ferro2')){$('ferro2').textContent=er?.m||FALHA;$('ferro2').hidden=false;b.disabled=false}}
+ }catch(er){if($('ferro2')){mostraErro($('ferro2'),er?.m||FALHA);b.disabled=false}}
 });
 function ficha(c,id){
  const x=D[c].find(y=>y.id===id);if(!x)return;ver={c,id,versao:serv?.versao(c,id)};ed=null;const s=S[c];let m='';
@@ -518,13 +518,13 @@ function formTransf(id){
 async function transfere(id){
  const x=D.pacientes.find(p=>p.id===id),para=$('t_para').value,data=$('t_data').value,b=$('ok');if(!x||x.clinica===para)return;b.disabled=true;b.textContent='Transferindo…';
  try{const novo={...x,clinica:para,transferencias:[...x.transferencias,{de:x.clinica,para,data}]};if(demo)noDemo('pacientes',id,novo);else await servico().transferir(id,para,data);ficha('pacientes',id);toast('Paciente transferido para '+para+'.')}
- catch(e){$('ferro').textContent=e?.m||FALHA;$('ferro').hidden=false;b.disabled=false;b.textContent='Transferir'}
+ catch(e){mostraErro($('ferro'),e?.m||FALHA);b.disabled=false;b.textContent='Transferir'}
 }
 // Resposta ao pedido de supervisão. Confirmar confere os conflitos, porque a agenda pode ter mudado depois do pedido.
 async function respondeSup(f,b){
  const x=D.supervisoes.find(s=>s.id===f.dataset.id);if(!x||!b)return;
  const novo={...x,situacao:b.value,resposta:f.resposta.value.trim()},cf=conflito(x.id,novo,'supervisoes'),bs=[...f.querySelectorAll('button')];
- const diz=m=>{$('ferro').textContent=m;$('ferro').hidden=false};if(cf)return diz(cf.m);
+ const diz=m=>mostraErro($('ferro'),m);if(cf)return diz(cf.m);
  bs.forEach(y=>y.disabled=true);
  try{if(demo)noDemo('supervisoes',x.id,novo);else await servico().responder(x.id,novo.situacao,novo.resposta);fecha();toast(b.value==='Confirmada'?'Supervisão confirmada.':'Pedido recusado.')}catch(e){diz(e?.m||FALHA);bs.forEach(y=>y.disabled=false)}
 }
@@ -533,10 +533,10 @@ $('dlg').addEventListener('close',()=>{ed=ver=null});
 $('dlg').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='ftransf')return transfere(e.target.dataset.id);if(e.target.id==='fresp')return respondeSup(e.target,e.submitter);if(!ed)return;const b=$('ok'),{c,id,base,versao}=ed;b.disabled=true;b.textContent='Salvando…';
  let sobe=null;try{const novo={...base,...le()},a=$('c_arquivo')?.files[0],velho=base.arquivo?.id,tempo=ed.c==='estagiarios'?confereLimite(novo)||emailRepetido(id,novo):confereInicio(c,id,novo);if(tempo)throw tempo;
  // O e-mail é a chave de entrada do aluno: a troca pede uma segunda confirmação.
- if(c==='estagiarios'&&id&&base.email&&norm(base.email)!==norm(novo.email)&&b.dataset.email!==norm(novo.email)){b.dataset.email=norm(novo.email);b.disabled=false;b.textContent=novo.email?'Confirmar troca do e-mail':'Confirmar retirada do e-mail';$('ferro').textContent=novo.email?`O acesso passa de ${base.email} para ${novo.email}. A conta antiga deixa de entrar na hora. Confira o endereço com o aluno.`:`Sem e-mail, ${novo.nome} não consegue mais entrar no sistema.`;$('ferro').hidden=false;$('ferro').scrollIntoView({block:'center'});return}
+ if(c==='estagiarios'&&id&&base.email&&norm(base.email)!==norm(novo.email)&&b.dataset.email!==norm(novo.email)){b.dataset.email=norm(novo.email);b.disabled=false;b.textContent=novo.email?'Confirmar troca do e-mail':'Confirmar retirada do e-mail';mostraErro($('ferro'),novo.email?`O acesso passa de ${base.email} para ${novo.email}. A conta antiga deixa de entrar na hora. Confira o endereço com o aluno.`:`Sem e-mail, ${novo.nome} não consegue mais entrar no sistema.`);return}
  if(a){if(!/^(application\/pdf|video\/(mp4|webm))$/.test(a.type))throw{m:'Escolha um arquivo em PDF, MP4 ou WebM.'};if(a.size>32*1048576)throw{m:'O arquivo passa de 32 MB. Use um link para ele.'};b.textContent='Enviando arquivo…';try{sobe=await ass.upload(a)}catch(_){throw{m:'Não foi possível enviar o arquivo. Tente de novo ou use um link.'}}novo.arquivo={id:sobe.id,nome:a.name,tipo:a.type}}else if($('c_tira')?.checked)delete novo.arquivo;
  await salva(c,id||'i'+crypto.randomUUID(),novo,versao);if(velho&&velho!==novo.arquivo?.id&&!demo)ass?.delete(velho).catch(()=>{});fecha();toast('Salvo.')}
- catch(x){if(sobe)ass.delete(sobe.id).catch(()=>{});if($('ferro')){$('ferro').textContent=x?.m||FALHA;$('ferro').hidden=false;b.disabled=false;b.textContent='Salvar'}}});
+ catch(x){if(sobe)ass.delete(sobe.id).catch(()=>{});if($('ferro')){mostraErro($('ferro'),x?.m||FALHA);b.disabled=false;b.textContent='Salvar'}}});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='c_clinica'){const v=le();for(const f of S[ed.c].f)if(f.t==='ref'||f.t==='multi'){const h=$('c_'+f.k),n=document.createElement('div');const keep=[].concat(v[f.k]||[]).filter(i=>{const x=D[f.r].find(x=>x.id===i);return x&&(!x.clinica||x.clinica===v.clinica)});n.innerHTML=campo(f,f.t==='ref'?keep[0]||'':keep,v.clinica);(f.t==='ref'?h.closest('label'):h).replaceWith(n.firstElementChild)}}
  if(e.target.id==='c_paciente'&&ed.c==='atendimentos'){const p=D.pacientes.find(x=>x.id===e.target.value);if(p){if(!$('c_clinica').value){$('c_clinica').value=p.clinica;$('c_clinica').dispatchEvent(new Event('change',{bubbles:true}))}$('c_psicologo').value=p.psicologo||RESP}}
  if(ed){veParticipa();veTermino();if(e.target.id!=='c_situacao')veSituacao()}});
@@ -560,7 +560,7 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
  else if(d.reabre)abreReabre(d.reabre);
  else if(d.novoest)formNovoEstagio(d.novoest);
  else if(d.corrige)formCorrige(d.corrige);
- else if(d.confere||d.confereh||d.libera){b.disabled=true;const p=()=>$(d.confere?'ftmsg':'fhmsg');try{await(d.confere?confere(d.confere,null,ver?.versao):d.libera?confereHoras(d.est,[d.libera],false):confereHoras(d.confereh,D.horas.filter(h=>h.estagiario===d.confereh&&hvers[h.id]!==undefined&&!h.conferido).map(h=>h.id),true))}catch(e){b.disabled=false;const m=e?.m||FALHA;if(p()){p().textContent=m;p().hidden=false}else toast(m)}}
+ else if(d.confere||d.confereh||d.libera){b.disabled=true;const p=()=>$(d.confere?'ftmsg':'fhmsg');try{await(d.confere?confere(d.confere,null,ver?.versao):d.libera?confereHoras(d.est,[d.libera],false):confereHoras(d.confereh,D.horas.filter(h=>h.estagiario===d.confereh&&hvers[h.id]!==undefined&&!h.conferido).map(h=>h.id),true))}catch(e){b.disabled=false;const m=e?.m||FALHA;if(p())mostraErro(p(),m);else toast(m)}}
  else if('volta' in d)$('dlg2').close();
  else if(d.fecha)fecha();
  else if(d.sem){if(diaV){diaV='';history.replaceState(null,'','#'+view)}sem=d.sem==='0'?0:sem+ +d.sem;pinta()}
@@ -576,7 +576,7 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button,a,sum
  else if(d.sug){b.disabled=true;try{for(const[titulo,autor,abordagem]of SUG)await salva('estudos','i'+crypto.randomUUID(),{titulo,autor,abordagem,assunto:sugA(abordagem),formato:'Livro',para:'Todos',prazo:'',link:'',obs:''});toast('Sugestões adicionadas.')}catch(e){toast(e?.m||FALHA)}}
  else if(b.id==='exc'){
   const{c,id,base,versao}=ed,n=c==='pacientes'?aDesmarcar(id).length:0;if(c==='estagiarios')return abreSaida(id,'excluir',versao);
-  if(!d.ok){d.ok=1;b.textContent='Confirmar exclusão';if(n){$('ferro').textContent=n===1?'O atendimento que ainda não aconteceu será cancelado.':`Os ${n} atendimentos que ainda não aconteceram serão cancelados.`;$('ferro').hidden=false}return}
+  if(!d.ok){d.ok=1;b.textContent='Confirmar exclusão';if(n)mostraErro($('ferro'),n===1?'O atendimento que ainda não aconteceu será cancelado.':`Os ${n} atendimentos que ainda não aconteceram serão cancelados.`);return}
   try{const[canc,desfaz]=await exclui(c,id,base,versao);fecha();const q=!demo&&base.arquivo?.id;if(q)ass?.delete(q).catch(()=>{});
    toast(canc?`Excluído. ${canc===1?'1 atendimento cancelado':canc+' atendimentos cancelados'}.`:'Excluído.',q?null:()=>desfeita(desfaz))}catch(e){toast(e?.m||FALHA)}}
  else if(b.id==='csv'){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'},fs=S[view].f.filter(f=>f.k);const t='\ufeff'+[fs.map(f=>q(f.l)),...daFase(linhas()).map(x=>fs.map(f=>q(val(view,f.k,x))))].map(r=>r.join(';')).join('\r\n');try{await dl.save({filename:view+'.csv',data:t});if(DATADAS.includes(view)&&fase)toast(`A planilha traz só “${nomeFase(fase)}”. Para baixar tudo, escolha “${nomeFase('')}”.`)}catch(_){}}
@@ -586,7 +586,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id==='arqcopi
 // Situação trocada na ficha do atendimento: grava na hora e avisa ali mesmo.
 async function mudaSit(t){
  const x=D.atendimentos.find(a=>a.id===t.dataset.sit);if(!x)return;const novo={...x,situacao:t.value};
- const diz=(m,erro)=>{const p=$('ferro');if(!p)return;p.textContent=m;p.className=erro?'err':'';p.hidden=false};
+ const diz=(m,erro)=>{const p=$('ferro');if(!p)return;p.textContent=m;p.className=erro?'err':'';if(erro)mostraErro(p,m);else p.hidden=false};
  const cf=x.situacao==='Cancelado'&&conflito(x.id,novo);if(cf){t.value=x.situacao;return diz(cf.m,1)}
  t.disabled=true;try{if(demo)noDemo('atendimentos',x.id,novo);else await servico().situacao(x.id,novo.situacao);diz('Situação atualizada.')}catch(e){t.value=x.situacao;diz(e?.m||FALHA,1)}
  t.disabled=false;

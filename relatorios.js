@@ -23,7 +23,7 @@ window.telasDeEstagio = h => {
       const b = e.submitter || $('ok'), t = b.textContent, bs = [...f.querySelectorAll('.act button')];
       bs.forEach(x => { x.disabled = true; }); b.textContent = durante; $('ferro').hidden = true;
       try { await fn(new FormData(f), b.value); }
-      catch (x) { if (f.isConnected) { $('ferro').textContent = falha(x); $('ferro').hidden = false; bs.forEach(y => { y.disabled = false; }); b.textContent = t; } }
+      catch (x) { if (f.isConnected) { mostraErro($('ferro'), falha(x)); bs.forEach(y => { y.disabled = false; }); b.textContent = t; } }
     });
   }
 
@@ -185,7 +185,7 @@ window.telasDeEstagio = h => {
     f.addEventListener('change', e => { if (e.target.name === 'forma') busca(); else if (e.target.name === 'data') pintaHoras(); });
     f.addEventListener('click', e => { const b = e.target.closest('[data-supmais]'); if (b) { de = mais(+b.dataset.supmais); busca(); } });
     aoEnviar(async d => {
-      try { await sis.supPedir(Object.fromEntries(d)); } catch (x) { busca(); throw x; }
+      try { await sis.supPedir(Object.fromEntries(d)); } catch (x) { await busca(); throw x; }
       h.fecha(); toast('Pedido enviado. Acompanhe a resposta aqui.'); ag.vence(); abrir('agenda');
     }, 'Enviando…');
     // Só para o aviso: se esta consulta falhar, o pedido segue sem ele.

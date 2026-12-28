@@ -22,7 +22,7 @@ window.telasDeEntrada = (() => {
     f.onsubmit = async e => {
       e.preventDefault(); b.disabled = true; er.hidden = true;
       try { await enviar(Object.fromEntries(new FormData(f))); }
-      catch (x) { er.textContent = x?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'; er.hidden = false; b.disabled = false; }
+      catch (x) { mostraErro(er, x?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'); b.disabled = false; }
     };
   }
   // ---------- Cadastro por convite, em etapas ----------
@@ -294,7 +294,7 @@ window.telasDeEntrada = (() => {
       }
       ok.disabled = true; ok.textContent = 'Enviando…';
       try { await enviar({ ...d, aceita: e.aceita.checked, manual: e.manual.checked }); }
-      catch (x) { er.textContent = x?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'; er.hidden = false; ok.disabled = false; ok.textContent = fim; }
+      catch (x) { mostraErro(er, x?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'); ok.disabled = false; ok.textContent = fim; }
     };
   }
   // ---------- "Meus dados": o estagiário muda o contato e informa datas e horas, que o administrador confere ----------
@@ -311,7 +311,7 @@ window.telasDeEntrada = (() => {
       if (x) return x.reportValidity();
       ok.disabled = true; ok.textContent = 'Salvando…';
       try { await enviar(Object.fromEntries([...CONTATO, ...URGENCIA].map(k => { const n = CAMPOS_FICHA.find(f => f.k === k).n, v = form.elements[k].value; return [k, n ? limpaNumero(n, v) : v.trim()]; }))); }
-      catch (y) { er.textContent = y?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'; er.hidden = false; }
+      catch (y) { mostraErro(er, y?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'); }
       ok.disabled = false; ok.textContent = 'Salvar contato';
     };
     // ----- Datas e horas. O formulário mostra o que o aluno informou por último; "vale" é o que está em uso. -----
@@ -327,12 +327,12 @@ window.telasDeEntrada = (() => {
       ev.preventDefault(); et.hidden = true; confereDatas(ft, d.ampliada);
       const x = invalido(ft), t = leTempo(ft);
       if (x) return x.reportValidity();
-      if (!mudaram(informado(), t).length) { et.textContent = 'Nada mudou em datas e horas.'; et.hidden = false; return; }
+      if (!mudaram(informado(), t).length) { mostraErro(et, 'Nada mudou em datas e horas.'); return; }
       const volta = d.conferido && !mudaram(vale(), t).length;
       if (!await confirmaTempo(t, informado(), !d.conferido ? 'Volmir Baez confere depois. Seu acesso não muda.' : volta ? 'Você volta aos números já conferidos, e o pedido de mudança é retirado.' : 'A mudança só passa a valer depois que Volmir Baez conferir.', feitas)) return;
       ot.disabled = true; ot.textContent = 'Salvando…';
       try { Object.assign(d, await enviarTempo(t)); situacao(); }
-      catch (y) { et.textContent = y?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'; et.hidden = false; }
+      catch (y) { mostraErro(et, y?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.'); }
       ot.disabled = false; ot.textContent = 'Salvar datas e horas';
     };
   }

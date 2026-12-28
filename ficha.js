@@ -134,6 +134,8 @@ window.avisoTempo = ({ inicio, fim, meta, semanal, dias }, feitas) => {
 };
 // Avisa quando um compromisso cai depois do término previsto. Não impede: o estágio pode ser prorrogado.
 window.avisoTermino = (fim, data) => fim && data > fim ? `Esta data passa do término previsto do estágio, ${fim.split('-').reverse().join('/')}.` : '';
+// Mostra a mensagem no formulário e rola até ela: no fim de um formulário longo, ela ficaria fora da tela.
+window.mostraErro = (p, m) => { p.textContent = m; p.hidden = false; p.scrollIntoView({ block: 'center' }); };
 // Atividades do registro de horas. Mudou aqui, mude também em supabase/11_revisao.sql.
 window.ESTUDO = 'Estudo e relatórios';
 window.ATIVIDADES = ['Grupo de atendimento', 'Observação da rotina', 'Supervisão e reuniões', ESTUDO];
