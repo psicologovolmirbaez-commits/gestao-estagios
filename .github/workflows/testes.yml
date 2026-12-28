@@ -1,4 +1,4 @@
-# Avisa quando uma mudança quebra as regras do banco. Usa um Postgres temporário e dados inventados; não acessa o sistema no ar.
+# Avisa quando uma mudança quebra as regras do banco ou as telas. Usa um Postgres temporário e dados inventados; não acessa o sistema no ar.
 name: Testes
 on: [push, pull_request]
 permissions:
@@ -16,3 +16,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash testes/banco/rodar.sh
+  telas:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -q && sudo apt-get install -yq faketime postgresql-16
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: testes
+      - run: bash testes/telas/rodar.sh

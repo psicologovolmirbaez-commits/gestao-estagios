@@ -1,5 +1,5 @@
 'use strict';
-// Histórico: pesquisa e lista das alterações. Quem procura é o banco (historico_buscar, em supabase/29_pessoa_e_estagio.sql), em todo o histórico; aqui fica só a página aberta.
+// Histórico: pesquisa e lista das alterações. Quem procura é o banco (public.historico_buscar), em todo o histórico; aqui fica só a página aberta.
 window.telaDoHistorico = h => {
   const { $, esc, S } = h, L = window.listas;
   // Campos que não têm formulário no app.js.

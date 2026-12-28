@@ -13,3 +13,6 @@ supabase/.branches/
 *.xlsx
 *.dump
 *.backup
+
+# Testes
+node_modules

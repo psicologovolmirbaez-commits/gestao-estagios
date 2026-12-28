@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "telas": "bash telas/rodar.sh"
+  },
+  "devDependencies": {
+    "deno": "2.9.10",
+    "playwright": "1.63.0"
+  }
+}

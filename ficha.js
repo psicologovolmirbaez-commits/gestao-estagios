@@ -47,10 +47,10 @@ window.CAMPOS_FICHA = [
   { g: 'Informações complementares' },
   { k: 'info', l: 'Algo importante para organizar o estágio', t: 'area', w: 1, op: 'opcional', hc: 'Não inclua dados de saúde nem de pacientes.' },
 ];
-// Campos que são da pessoa, e não do estágio. No banco ficam no cadastro "pessoas" (supabase/29_pessoa_e_estagio.sql).
+// Campos que são da pessoa, e não do estágio. No banco ficam no cadastro "pessoas" (privado.campos_da_pessoa).
 window.CAMPOS_DA_PESSOA = window.CAMPOS_FICHA.slice(0, window.CAMPOS_FICHA.findIndex(f => f.k === 'faculdade')).filter(f => f.k).map(f => f.k);
 // Só os números de um telefone, CEP ou ramal, ou vazio se não valer. Tira o +55 e o zero antes do DDD, e nunca supõe o DDD.
-// Mudou a regra aqui, mude também em supabase/25_telefone_cep.sql.
+// Mudou a regra aqui, mude também privado.numero_valido no banco.
 const FONE = /^(1[1-9]|2[12478]|3[1-578]|4[1-9]|5[1345]|6[1-9]|7[134579]|8[1-9]|9[1-9])([2-9]\d{7}|9\d{8})$/;
 window.limpaNumero = (tipo, v) => {
   const n = v.replace(/\D/g, '');
@@ -89,7 +89,7 @@ window.ligaNumero = (x, tipo) => {
 };
 // Horas por extenso: 1.5 vira "1 h 30 min".
 window.fh = n => { const m = Math.round(n * 60), a = m / 60 | 0, b = m % 60; return [a || !b ? a.toLocaleString('pt-BR') + ' h' : '', b ? b + ' min' : ''].filter(Boolean).join(' '); };
-// Limites da Lei 11.788, art. 10, em horas. Mudou aqui, mude também em supabase/30_limite_horas.sql.
+// Limites da Lei 11.788, art. 10, em horas. Mudou aqui, mude também privado.conferir_carga e privado.conferir_jornada no banco.
 // O administrador pode liberar o limite maior na ficha, para o caso do § 1º.
 window.limiteDe = ampliada => ampliada ? { dia: 8, semana: 40 } : { dia: 6, semana: 30 };
 const contaDias = n => n === 1 ? '1 dia' : n + ' dias';
@@ -136,6 +136,6 @@ window.avisoTempo = ({ inicio, fim, meta, semanal, dias }, feitas) => {
 window.avisoTermino = (fim, data) => fim && data > fim ? `Esta data passa do término previsto do estágio, ${fim.split('-').reverse().join('/')}.` : '';
 // Mostra a mensagem no formulário e rola até ela: no fim de um formulário longo, ela ficaria fora da tela.
 window.mostraErro = (p, m) => { p.textContent = m; p.hidden = false; p.scrollIntoView({ block: 'center' }); };
-// Atividades do registro de horas. Mudou aqui, mude também em supabase/11_revisao.sql.
+// Atividades do registro de horas. Mudou aqui, mude também privado.campos e public.horas_salvar no banco.
 window.ESTUDO = 'Estudo e relatórios';
 window.ATIVIDADES = ['Grupo de atendimento', 'Observação da rotina', 'Supervisão e reuniões', ESTUDO];

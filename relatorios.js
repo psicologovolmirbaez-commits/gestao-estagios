@@ -2,7 +2,7 @@
 // Relatórios (envio e avaliação), convites e política de uso. O app.js chama estas telas e passa as ferramentas em "h".
 window.telasDeEstagio = h => {
   const { $, esc, toast, tag } = h;
-  // Mudou aqui, mude também relatorio_reservar em supabase/18_semanal_supervisao.sql.
+  // Mudou aqui, mude também public.relatorio_reservar no banco.
   const TIPOS_BASICO = ['Semanal', 'Seminário'], TIPOS_ESPECIFICO = ['Relatório'], TIPOS = [...TIPOS_BASICO, ...TIPOS_ESPECIFICO], SITS = ['Enviado', 'Em avaliação', 'Devolvido', 'Aprovado'];
   // Orientação única para os textos em que um paciente pode ser citado.
   const SIGLAS = 'Se citar um paciente, use só as siglas do nome e do último sobrenome. Ex.: Maria da Silva vira M. S.';
@@ -194,7 +194,7 @@ window.telasDeEstagio = h => {
   }
 
   // ---------- Administrador: horários de supervisão ----------
-  // Padrão de quem ainda não mudou nada. O mesmo de privado.supervisao_regra em supabase/18_semanal_supervisao.sql.
+  // Padrão de quem ainda não mudou nada. O mesmo de privado.supervisao_regra no banco.
   const REGRA = { dias: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'], inicio: '08:00', fim: '18:00', duracao: 50 };
   async function formRegra() {
     const r = { ...REGRA, ...await sis.supRegra() };

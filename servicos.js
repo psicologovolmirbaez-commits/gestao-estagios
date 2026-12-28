@@ -1,6 +1,6 @@
 'use strict';
 // Serviços do administrador: cada função chama uma do banco e atualiza os dados que a tela já tem.
-// Aqui não há regra nenhuma. Quem confere é o banco (supabase/21_servicos_agenda.sql, 22_servicos_cadastros.sql, 29_pessoa_e_estagio.sql e 31_reabrir_estagio.sql), e o aviso dele chega à tela em "m".
+// Aqui não há regra nenhuma. Quem confere é o banco (cada nome abaixo é uma função de lá), e o aviso dele chega à tela em "m".
 window.criarServicos = ({ rpc, dados }) => {
   const SALVAR = { estagiarios: 'estagiario_salvar', faculdades: 'faculdade_salvar', pacientes: 'paciente_salvar', atendimentos: 'atendimento_salvar', supervisoes: 'supervisao_salvar', reunioes: 'reuniao_salvar', estudos: 'estudo_salvar' };
   const AGENDA = ['atendimentos', 'supervisoes', 'reunioes'];

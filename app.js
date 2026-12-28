@@ -6,7 +6,7 @@ const TIPO=['Estágio básico','Estágio específico'],ABORD=['TCC','Sistêmica'
 const ASS=['Dependência química','Técnicas da TCC','Família e sistêmica','Avaliação psicológica','Ética e documentos','Outro'];
 const SIT=['Agendado','Realizado','Faltou','Cancelado'],EXCECAO=['Faltou','Cancelado'];
 // O atendimento vira "Realizado" sozinho quando o horário termina, no fuso de São Paulo. Só as exceções são marcadas à mão.
-// Mudou aqui, mude também privado.situacao_atendimento em supabase/15_realizado_automatico.sql.
+// Mudou aqui, mude também privado.situacao_atendimento no banco.
 const situacao=a=>{if(EXCECAO.includes(a.situacao))return a.situacao;const f=new Date(a.data+'T'+a.hora+'Z').getTime()+(+a.duracao||0)*6e4;
  return f&&new Date(f).toISOString().slice(0,16).replace('T',' ')<=new Date().toLocaleString('sv-SE',{timeZone:'America/Sao_Paulo'}).slice(0,16)?'Realizado':'Agendado'};
 const opcoesSit=a=>[situacao({...a,situacao:''}),...EXCECAO];
@@ -185,7 +185,7 @@ const barraSemana=(ini,resumo='')=>{
  if(diaV&&grande.matches){const x=new Date(diaV+'T12:00'),v=n=>{const y=new Date(x);y.setDate(y.getDate()+n);return iso(y)},hj=iso(new Date);return `<div class="bar"><h2 tabindex="-1">${x.toLocaleDateString('pt-BR',{weekday:'long'}).replace(/^./,c=>c.toUpperCase())}, ${fd(diaV)}</h2><button data-abredia="">Ver a semana</button><button data-abredia="${hj}" data-troco="1">Hoje</button>${seta(`data-abredia="${v(-1)}" data-troco="1"`,'Dia anterior',ANT)}${seta(`data-abredia="${v(1)}" data-troco="1"`,'Próximo dia',PROX)}</div>`}
  const f=new Date(ini);f.setDate(f.getDate()+5);const mes=d=>d.toLocaleDateString('pt-BR',{month:'long'});return `<div class="bar"><h2>${ini.getDate()}${mes(ini)===mes(f)?'':' de '+mes(ini)} a ${f.getDate()} de ${mes(f)}</h2>${resumo?`<span class="none so-g">${resumo}</span>`:''}<button data-sem="0">Hoje</button>${seta('data-sem="-1"','Semana anterior',ANT)}${seta('data-sem="1"','Próxima semana',PROX)}</div>`};
 // A supervisão pedida pelo estagiário se recusa ou se cancela, nunca se exclui. O código dela começa com "s"; o que esta tela cria começa com "i".
-// Mudou aqui, mude também privado.pedida_pelo_estagiario em supabase/33_exclusao_supervisao.sql.
+// Mudou aqui, mude também privado.pedida_pelo_estagiario no banco.
 const pedidaPeloAluno=id=>/^s[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 // Pedidos de supervisão que ainda vão acontecer e esperam a resposta do psicólogo.
 const pedidos=()=>da('supervisoes').filter(s=>s.situacao==='Pedida'&&s.data>=iso(new Date));
@@ -467,14 +467,14 @@ function ficha(c,id){
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
 // Ninguém fica em dois atendimentos ao mesmo tempo, em nenhuma das clínicas. Na mesma clínica, começar no minuto em que outro termina vale. Entre clínicas, precisa sobrar TROCA minutos. Cancelado não ocupa horário.
-const TROCA=60; // O mesmo de privado.troca() em supabase/34_intervalo_clinicas.sql.
+const TROCA=60; // O mesmo de privado.troca no banco.
 // Com estagiário, o psicólogo só fica livre quando a marcação "participa" é retirada.
 const pessoas=a=>[...a.estagiario?[[a.estagiario,nm('estagiarios',a.estagiario)]]:[],...!a.estagiario||a.participa?[['psi:'+a.psicologo.trim().toLowerCase(),a.psicologo]]:[]];
 const faixa=a=>{const i=new Date(a.data+'T'+a.hora).getTime();return[i,i+(+a.duracao||0)*6e4]};
 const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-// Estas regras avisam antes de enviar. Quem decide é o banco: mudou aqui, mude também privado.choque em supabase/21_servicos_agenda.sql.
+// Estas regras avisam antes de enviar. Quem decide é o banco: mudou aqui, mude também privado.choque.
 // O que já ocupa as pessoas. Supervisão on-line fica sem local, porque não exige deslocamento. Reunião não tem duração: conta como 1 hora, só para a supervisão.
-// Mudou aqui, mude também privado.ocupado em supabase/18_semanal_supervisao.sql.
+// Mudou aqui, mude também privado.ocupado no banco.
 const VOLMIR=['psi:'+RESP.toLowerCase(),RESP],localSup=s=>s.forma==='On-line'?'':s.clinica;
 const pessoasSup=s=>[[s.estagiario,nm('estagiarios',s.estagiario)],VOLMIR];
 const ocupacoes=c=>[...ordem('atendimentos',D.atendimentos).filter(a=>a.situacao!=='Cancelado').map(a=>({...a,local:a.clinica,gente:pessoas(a),onde:'no atendimento de '+nm('pacientes',a.paciente)})),
@@ -493,7 +493,7 @@ function conflito(id,x,c='atendimentos'){
   if(p)return{m:`${txt}: ${p[1]} já está ${a.onde} ${quando}`};
  }
 }
-// O e-mail liga a conta Google à ficha, então só pode estar em uma. O banco confere de novo (supabase/20_email_unico.sql).
+// O e-mail liga a conta Google à ficha, então só pode estar em uma. O banco confere de novo (privado.conferir_email).
 const norm=t=>(t||'').trim().toLowerCase();
 const emailRepetido=(id,x)=>{const m=e=>norm(e.email),y=m(x)&&D.estagiarios.find(e=>e.id!==id&&m(e)===m(x)&&(!id||e.pessoa!==x.pessoa));return y?{m:`Este e-mail já está na ficha de ${y.nome}.`}:null};
 // O atendimento nunca vem antes do início do tratamento (o mesmo dia vale).
