@@ -31,8 +31,9 @@ window.CAMPOS_FICHA = [
   { k: 'inicio', l: 'Início', t: 'date' },
   { k: 'fim', l: 'Término previsto', t: 'date' },
   { k: 'meta', l: 'Carga horária total', t: 'number', step: '0.5', hc: 'Em horas, como pede a faculdade' },
-  { k: 'semanal', l: 'Carga horária semanal', t: 'number', step: '0.5', hc: 'Em horas, até 30, com no máximo 6 por dia' },
+  { k: 'semanal', l: 'Carga horária semanal', t: 'number', step: '0.5', hc: 'Em horas, até 30 e sem passar da total' },
   { k: 'dias', l: 'Dias do estágio', t: 'dias', w: 1, op: 'se souber' },
+  { k: 'ampliada', l: 'Liberar até 8 h por dia e 40 h por semana', t: 'marca', w: 1, adm: 1, h: 'Só para curso que alterna teoria e prática, em período sem aulas presenciais e com previsão no projeto pedagógico (Lei 11.788, art. 10, § 1º). O aluno vê, mas não muda.' },
   { g: 'Supervisão', passo: 'Supervisão e documentos' },
   { k: 'supDia', l: 'Dia da supervisão', t: 'sel', o: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'] },
   { k: 'supHora', l: 'Horário da supervisão', t: 'sel', o: HORARIOS },
@@ -89,13 +90,15 @@ window.ligaNumero = (x, tipo) => {
 // Horas por extenso: 1.5 vira "1 h 30 min".
 window.fh = n => { const m = Math.round(n * 60), a = m / 60 | 0, b = m % 60; return [a || !b ? a.toLocaleString('pt-BR') + ' h' : '', b ? b + ' min' : ''].filter(Boolean).join(' '); };
 // Limites da Lei 11.788, art. 10, em horas. Mudou aqui, mude também em supabase/30_limite_horas.sql.
-window.LIMITE = { dia: 6, semana: 30 };
+// O administrador pode liberar o limite maior na ficha, para o caso do § 1º.
+window.limiteDe = ampliada => ampliada ? { dia: 8, semana: 40 } : { dia: 6, semana: 30 };
 const contaDias = n => n === 1 ? '1 dia' : n + ' dias';
 // Confere datas e horas do estágio. Devolve o campo com problema e o aviso, ou null. Campo vazio não é conferido aqui.
-window.confereTempo = ({ inicio, fim, meta, semanal, dias }) => {
+window.confereTempo = ({ inicio, fim, meta, semanal, dias, ampliada }) => {
+  const L = limiteDe(ampliada);
   if (inicio && fim && fim <= inicio) return { k: 'fim', m: 'O término precisa ser depois do início.' };
-  if (+semanal > LIMITE.semana) return { k: 'semanal', m: `A carga horária semanal não pode passar de ${LIMITE.semana} horas.` };
-  if (dias.length && +semanal > LIMITE.dia * dias.length) return { k: 'semanal', m: `Com ${fh(semanal)} em ${contaDias(dias.length)}, são ${fh(semanal / dias.length)} por dia, e o limite é de ${LIMITE.dia} h. Marque mais dias ou diminua a carga semanal.` };
+  if (+semanal > L.semana) return { k: 'semanal', limite: 1, m: `A carga horária semanal não pode passar de ${L.semana} horas.` };
+  if (dias.length && +semanal > L.dia * dias.length) return { k: 'semanal', limite: 1, m: `Com ${fh(semanal)} em ${contaDias(dias.length)}, são ${fh(semanal / dias.length)} por dia, e o limite é de ${L.dia} h. Marque mais dias ou diminua a carga semanal.` };
   if (+meta && +semanal > +meta) return { k: 'semanal', m: 'A carga horária semanal não pode ser maior que a total.' };
   return null;
 };

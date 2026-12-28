@@ -127,6 +127,7 @@ window.telasDeEntrada = (() => {
       iso.avisa = m => { c.forEach(x => x.setCustomValidity('')); const vazio = c.find(x => !x.value); if (vazio) vazio.setCustomValidity('Preencha dia, mês e ano.'); else if (!iso.value || m) c[0].setCustomValidity(iso.value ? m : 'Esta data não existe. Confira dia, mês e ano com 4 números.'); };
     });
   }
+  const dicaSemanal = ampliada => `Em horas, até ${limiteDe(ampliada).semana} e sem passar da total`;
   function campo(f) {
     const dica = f.hc ? `<em>${f.hc}</em>` : '', at = `name="${f.k}" ${f.op ? '' : 'required'}`, w = f.w ? ' w' : '';
     if (f.sug) return `<div class="f combo${w}"><label for="cb_${f.k}">${rotulo(f)}</label><input id="cb_${f.k}" ${at} type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="li_${f.k}" autocomplete="off" maxlength="60"><ul id="li_${f.k}" role="listbox" aria-label="${f.l}" hidden></ul>${dica}</div>`;
@@ -173,8 +174,8 @@ window.telasDeEntrada = (() => {
     const f = new FormData(form), n = k => f.get(k) === '' ? '' : +f.get(k);
     return { inicio: f.get('inicio'), fim: f.get('fim'), meta: n('meta'), semanal: n('semanal'), dias: f.getAll('dias') };
   }
-  function confereDatas(form) {
-    const e = form.elements, tempo = confereTempo(leTempo(form));
+  function confereDatas(form, ampliada) {
+    const e = form.elements, tempo = confereTempo({ ...leTempo(form), ampliada });
     e.semanal.setCustomValidity(tempo?.k === 'semanal' ? tempo.m : '');
     e.inicio.avisa(''); e.fim.avisa(tempo?.k === 'fim' ? tempo.m : '');
   }
@@ -199,7 +200,7 @@ window.telasDeEntrada = (() => {
       if (f.passo) passos.push({ n: f.passo, h: '' });
       const p = passos.at(-1);
       if (f.g) p.h += `${p.h ? '</fieldset>' : ''}<fieldset><legend>${f.g}</legend>`;
-      else p.h += campo(f.t === 'ref' ? { ...f, o: c[f.r] } : f);
+      else p.h += campo(f.t === 'ref' ? { ...f, o: c[f.r] } : f.k === 'semanal' ? { ...f, hc: dicaSemanal(c.ficha?.ampliada) } : f);
     }
     passos.forEach(p => { p.h += '</fieldset>'; });
     passos.at(-1).h += `<fieldset><legend>Leitura e confirmação</legend><p class="w">Leia os dois textos antes de confirmar. O que você preencheu fica guardado enquanto lê.</p><div class="w ler"><button type="button" data-ler="politica">Ler a política de uso</button><button type="button" data-ler="manual">Ler o manual do estagiário</button></div></fieldset><div class="ace">${aceitePolitica}${caixaDe('manual', MANUAL.declaracao)}</div>`;
@@ -240,7 +241,7 @@ window.telasDeEntrada = (() => {
     const adulto = [limite.getFullYear(), limite.getMonth() + 1, limite.getDate()].map(x => String(x).padStart(2, '0')).join('-');
     function confere(n) {
       secs[n].querySelectorAll('[data-um]').forEach(g => g.querySelector('input').setCustomValidity(g.querySelector(':checked') ? '' : 'Escolha pelo menos uma opção.'));
-      confereDatas(form);
+      confereDatas(form, c.ficha?.ampliada);
       e.nascimento.avisa(e.nascimento.value > adulto ? 'É preciso ter 18 anos ou mais.' : '');
       confereContato();
       e.supDia2.setCustomValidity(e.supDia2.value && e.supDia2.value === e.supDia.value ? 'Escolha um dia diferente do primeiro.' : !e.supDia2.value && e.supHora2.value ? 'Escolha o dia deste horário.' : '');
@@ -273,8 +274,9 @@ window.telasDeEntrada = (() => {
   // ---------- "Meus dados": o estagiário muda o contato e informa datas e horas, que o administrador confere ----------
   const CONTATO = ['telefone', 'cep', 'cidade', 'bairro', 'endereco', 'numero', 'complemento'], URGENCIA = ['urgNome', 'urgPar', 'urgTel'];
   function meusDados(caixa, d, itens, enviar, enviarTempo) {
-    const campos = l => l.map(k => campo({ ...CAMPOS_FICHA.find(f => f.k === k), ...(k === 'bairro' && { w: 0 }) })).join('');
-    caixa.innerHTML = `<div class="md"><form novalidate autocomplete="on"><fieldset><legend>Contato</legend>${campos(CONTATO)}</fieldset><fieldset><legend>Contato de emergência</legend>${campos(URGENCIA)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar contato</button></div></form><form novalidate id="ftempo"><fieldset><legend>Datas e horas do estágio</legend><p class="w sit" role="status"></p>${campos(TEMPO)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar datas e horas</button></div></form><section class="ficha"><h2>Dados do estágio</h2><p>Se algo aqui estiver errado, fale com Volmir Baez.</p><dl>${itens.filter(x => x[1]).map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section></div>`;
+    const lim = limiteDe(d.ampliada);
+    const campos = l => l.map(k => campo({ ...CAMPOS_FICHA.find(f => f.k === k), ...(k === 'bairro' && { w: 0 }), ...(k === 'semanal' && { hc: dicaSemanal(d.ampliada) }) })).join('');
+    caixa.innerHTML = `<div class="md"><form novalidate autocomplete="on"><fieldset><legend>Contato</legend>${campos(CONTATO)}</fieldset><fieldset><legend>Contato de emergência</legend>${campos(URGENCIA)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar contato</button></div></form><form novalidate id="ftempo"><fieldset><legend>Datas e horas do estágio</legend><p class="w sit" role="status"></p><p class="w limite"><b>Seu limite: até ${lim.dia} h por dia e ${lim.semana} h por semana.</b> ${d.ampliada ? 'Volmir Baez liberou a exceção da lei para o seu curso.' : 'É o que a lei permite. Se o seu curso prevê 40 h em período sem aulas, fale com Volmir Baez.'}</p>${campos(TEMPO)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar datas e horas</button></div></form><section class="ficha"><h2>Dados do estágio</h2><p>Se algo aqui estiver errado, fale com Volmir Baez.</p><dl>${itens.filter(x => x[1]).map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section></div>`;
     const form = caixa.querySelector('form'), er = form.querySelector('.err'), ok = form.querySelector('.pri'), confere = ligaContato(form);
     preenche(form, d);
     form.onsubmit = async ev => {
@@ -296,7 +298,7 @@ window.telasDeEntrada = (() => {
     ft.querySelectorAll('[name=dias]').forEach(x => { x.checked = informado().dias.includes(x.value); });
     situacao();
     ft.onsubmit = async ev => {
-      ev.preventDefault(); et.hidden = true; confereDatas(ft);
+      ev.preventDefault(); et.hidden = true; confereDatas(ft, d.ampliada);
       const x = invalido(ft), t = leTempo(ft);
       if (x) return x.reportValidity();
       if (!mudaram(informado(), t).length) { et.textContent = 'Nada mudou em datas e horas.'; et.hidden = false; return; }

@@ -201,6 +201,7 @@ select t.ok('a cópia restaura todas as fichas', (copia_restaurar(:'copia')->>'t
 select convite_criar('zero@x.com')->>'token' as tk \gset
 select convite_criar(null)->>'token' as tl \gset
 select t.como('zero@x.com') \g /dev/null
+select t.recusa('no convite o aluno não se libera para 40 horas', format('select convite_concluir(%L, t.fi(''{"semanal":40,"dias":[],"ampliada":true}''), 1, true, true, ''2026-12-25'')', :'tk'), '30 horas');
 select t.ok('cadastro por convite', convite_concluir(:'tk', t.fi(), 1, true, true, '2026-12-25') = '{"status":"Ativo"}');
 select t.ok('e o acesso é imediato', meu_papel() = 'estagiario');
 select t.recusa('quem já tem ficha não usa outro convite', format('select convite_concluir(%L, t.fi(), 1, true, true, ''2026-12-25'')', :'tl'), 'já tem cadastro');

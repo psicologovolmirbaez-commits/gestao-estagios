@@ -47,6 +47,42 @@ select horas_excluir(:'velho') \g /dev/null
 select horas_salvar(null, '2026-11-06', 60, 'Grupo de atendimento', '') \g /dev/null
 select t.como('adm@x.com') \g /dev/null
 select t.recusa('recuperar também segue o limite', format('select historico_recuperar(t.hist(''horas'', %L, ''excluiu''))', :'velho'), '6 h por dia');
-select t.recusa('cópia com registro acima do limite', $$select copia_restaurar(jsonb_build_array(jsonb_build_object('colecao', 'horas', 'id', 'hx', 'dados', t.modelo('horas') || '{"estagiario":"e1","data":"2026-10-01","horas":7,"atividade":"Grupo de atendimento"}')))$$, '6 h por dia');
+select t.recusa('cópia com registro que não vale para ninguém', $$select copia_restaurar(jsonb_build_array(jsonb_build_object('colecao', 'horas', 'id', 'hx', 'dados', t.modelo('horas') || '{"estagiario":"e1","data":"2026-10-01","horas":9,"atividade":"Grupo de atendimento"}')))$$, '8 h');
+\echo --- Exceção: 8 horas por dia e 40 por semana, liberada pelo administrador
+create temporary table x as select '["Segunda","Terça","Quarta","Quinta","Sexta"]'::jsonb as dias; grant select on x to authenticated;
+select t.ok('ficha começa sem liberação', t.dado('estagiarios','e1')->'ampliada' = 'false');
+select t.recusa('sem liberar, o administrador também não passa', $$select estagiario_conferir('e1', t.fi(jsonb_build_object('semanal', 40, 'dias', (select dias from x))), t.versao('estagiarios','e1'))$$, '30 horas');
+select t.recusa('liberação que não é sim ou não', $$select estagiario_conferir('e1', t.fi('{"ampliada":"sim"}'), t.versao('estagiarios','e1'))$$, 'liberação');
+select t.como('e1@x.com') \g /dev/null
+select t.recusa('o aluno não se libera em "Meus dados"', $$select meu_tempo_salvar(t.fi(jsonb_build_object('semanal', 40, 'dias', (select dias from x), 'ampliada', true)))$$, '30 horas');
+select meu_tempo_salvar(t.fi('{"ampliada":true}')) \g /dev/null
+select t.ok('e o campo dele é ignorado', t.dado('estagiarios','e1')->'ampliada' = 'false');
+select t.recusa('nem pelo serviço do administrador', $$select estagiario_conferir('e1', t.fi('{"ampliada":true}'), t.versao('estagiarios','e1'))$$, 'administrador');
+select t.como('adm@x.com') \g /dev/null
+select estagiario_conferir('e1', t.fi(jsonb_build_object('semanal', 40, 'dias', (select dias from x), 'ampliada', true)), t.versao('estagiarios','e1')) \g /dev/null
+select t.ok('liberado com 40 horas', t.dado('estagiarios','e1') @> '{"semanal":40,"ampliada":true}');
+select t.recusa('mais de 40', $$select estagiario_conferir('e1', t.fi('{"semanal":41,"dias":[]}'), t.versao('estagiarios','e1'))$$, '40 horas');
+select t.recusa('mais de 8 por dia', $$select estagiario_conferir('e1', t.fi('{"semanal":18}'), t.versao('estagiarios','e1'))$$, '9 h por dia, e o limite é de 8 h');
+select t.recusa('tirar a liberação com 40 horas na ficha', $$select estagiario_salvar('e1', t.dado('estagiarios','e1') || '{"ampliada":false}', t.versao('estagiarios','e1'))$$, '30 horas');
+select t.como('e1@x.com') \g /dev/null
+select t.ok('o aluno vê', meus_dados()->'ampliada' = 'true' and minhas_horas()->'ampliada' = 'true');
+select horas_salvar(null, '2026-11-17', 480, 'Grupo de atendimento', '') \g /dev/null
+select t.recusa('registro acima de 8 horas', $$select horas_salvar(null, '2026-11-17', 5, 'Grupo de atendimento', '')$$, '8 h por dia');
+select horas_salvar(null, d::date, 480, 'Grupo de atendimento', '') from generate_series('2026-11-18'::date, '2026-11-21', '1 day') d \g /dev/null
+select t.recusa('semana acima de 40 horas', $$select horas_salvar(null, '2026-11-16', 5, 'Grupo de atendimento', '')$$, 'O limite é de 40 h por semana');
+select meu_tempo_salvar(t.fi(jsonb_build_object('semanal', 38, 'dias', (select dias from x)))) \g /dev/null
+select t.ok('liberado, o aluno informa até 40 e espera a conferência', t.dado('estagiarios','e1') @> '{"semanal":40,"novoSemanal":38}');
+select t.como('adm@x.com') \g /dev/null
+select estagiario_conferir('e1', null, t.versao('estagiarios','e1')) \g /dev/null
+select t.ok('aceitar o pedido mantém a liberação', t.dado('estagiarios','e1') @> '{"semanal":38,"ampliada":true}');
+select estagiario_novo_estagio('e3','e3b','Estágio básico','Canoas') \g /dev/null
+select t.ok('novo estágio começa sem liberação', t.dado('estagiarios','e3b')->'ampliada' = 'false');
+select estagiario_salvar('e3b', t.dado('estagiarios','e3b') || '{"ampliada":true}', t.versao('estagiarios','e3b')) \g /dev/null
+select t.como('e3@x.com') \g /dev/null
+select t.ok('liberado antes, o aluno vê ao concluir', novo_estagio_ver()->'ficha'->'ampliada' = 'true');
+create function pg_temp.concluir(o jsonb) returns void language sql as $$ select novo_estagio_concluir('{"nome":"Três","nascimento":"2000-01-02","telefone":"51988880001","cep":"","cidade":"Canoas","endereco":"Rua A","numero":"1","complemento":"Casa","bairro":"Centro","urgNome":"Mãe","urgPar":"Mãe","urgTel":"51988880002","faculdade":"f0","semestre":"9º","modalidade":"EAD","inicio":"2027-01-04","fim":"2027-06-30","meta":400,"semanal":40,"dias":[],"supDia":"Sexta","supHora":"14:00","supDia2":"","supHora2":"","supForma":"Presencial","docs":["Seguro"],"docsOutros":"","pendencias":"","info":""}'::jsonb || o, 1, true, true, '2026-12-25') $$;
+select pg_temp.concluir('{"ampliada":false}') \g /dev/null
+select t.ok('e conclui com 40 horas, sem mexer na liberação', t.dado('estagiarios','e3b') @> '{"semanal":40,"ampliada":true,"status":"Ativo"}');
+select t.como('adm@x.com') \g /dev/null
 \echo --- As funções internas não são chamadas de fora
 select t.recusa('conferência interna', $$select privado.conferir_jornada('e1', '2026-11-02', 'x', 5)$$, 'permission denied');

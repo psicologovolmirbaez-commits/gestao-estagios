@@ -248,7 +248,7 @@ function toast(t,fn){clearTimeout(tt);$('toast').innerHTML=`<span>${esc(t)}</spa
 
 // Toda gravação passa pelos serviços do banco, que conferem as regras. "versao" é a do cadastro quando a tela o abriu (nula quando é novo). No exemplo, nada sai da memória.
 // Cadastro vazio, com todos os campos, como o banco grava. Só o exemplo precisa dele aqui.
-const branco=c=>({...Object.fromEntries([...S[c].f,...S[c].so||[]].filter(f=>f.k).map(f=>[f.k,['dias','multi'].includes(f.t)?[]:f.t==='marca'?true:f.t==='file'?null:''])),...c==='pacientes'&&{transferencias:[]}});
+const branco=c=>({...Object.fromEntries([...S[c].f,...S[c].so||[]].filter(f=>f.k).map(f=>[f.k,['dias','multi'].includes(f.t)?[]:f.t==='marca'?!!f.d:f.t==='file'?null:''])),...c==='pacientes'&&{transferencias:[]}});
 const noDemo=(c,id,b)=>{D[c]=[...D[c].filter(y=>y.id!==id),...b?[{...branco(c),...c==='estagiarios'&&{pessoa:id},...b,id}]:[]];pinta()};
 const servico=()=>{if(bloq()||!serv)throw 0;return serv};
 async function salva(c,id,x,versao=null){const{id:_,...b}=x;return demo?noDemo(c,id,b):c==='estagiarios'?servico().salvarEstagiario(id,b,versao,D.estagiarios.some(e=>e.id!==id&&e.pessoa===b.pessoa)):servico().salvar(c,id,b,versao)}
@@ -329,6 +329,8 @@ const veSituacao=()=>{const s=$('c_situacao');if(!s||ed.c!=='atendimentos')retur
 function le(){const o={};for(const f of S[ed.c].f){if(!f.k)continue;if(f.t==='file')continue;const e=$('c_'+f.k);if(!e)continue;o[f.k]=f.t==='dias'||f.t==='multi'?[...e.querySelectorAll(':checked')].map(i=>i.value):f.t==='marca'?e.checked:f.t==='number'?(e.value===''?'':+e.value):f.n?limpaNumero(f.n,e.value):e.value.trim()}return o}
 // Datas e horas do estágio: o aluno informa e o psicólogo confere. Os campos "novo..." são a mudança que espera; até lá, vale o que já estava conferido.
 const TEMPO=['inicio','fim','meta','semanal','dias'],novoDe=k=>'novo'+k[0].toUpperCase()+k.slice(1);
+// Quem libera o limite maior é o administrador, então o aviso dele diz onde.
+const confereLimite=x=>{const t=confereTempo(x);return t?.limite&&!x.ampliada&&!confereTempo({...x,ampliada:true,dias:+x.semanal>30?[]:x.dias})?.limite?{...t,m:t.m+' Se o curso se enquadra na exceção da lei, marque a liberação.'}:t};
 const porConferir=x=>x.status==='Ativo'&&(!x.conferido||!!x.novoInicio);
 const informado=x=>Object.fromEntries(TEMPO.map(k=>[k,(x.novoInicio?x[novoDe(k)]:x[k])??'']));
 function avisoTempos(){
@@ -344,8 +346,8 @@ function fichaTempo(x){
 }
 // "Corrigir" abre só estes campos, com o que o aluno informou. Salvar já deixa conferido.
 function formCorrige(id){
- const x=D.estagiarios.find(e=>e.id===id);if(!x)return;const n=informado(x),f=k=>campo({...S.estagiarios.f.find(f=>f.k===k),req:k!=='dias',h:''},n[k]).replaceAll('c_'+k,'t_'+k);
- $('dlg2').innerHTML=`<form id="fcorrige" class="saida" data-id="${esc(id)}" data-versao="${esc(ver?.versao||'')}"><h2 id="dt2">Corrigir datas e horas</h2><p>Ao salvar, a ficha de <b>${esc(x.nome)}</b> fica conferida com estes números.</p><fieldset>${TEMPO.map(f).join('')}</fieldset><p class="err" id="ferro2" role="alert" hidden></p><div class="act"><button type="button" class="r" data-volta>Voltar</button><button class="pri">Salvar e conferir</button></div>${X.replace('data-fecha="1"','data-volta')}</form>`;
+ const x=D.estagiarios.find(e=>e.id===id);if(!x)return;const n={...informado(x),ampliada:x.ampliada},f=k=>campo({...S.estagiarios.f.find(f=>f.k===k),...k!=='ampliada'&&{req:k!=='dias',h:''}},n[k]).replaceAll('c_'+k,'t_'+k);
+ $('dlg2').innerHTML=`<form id="fcorrige" class="saida" data-id="${esc(id)}" data-versao="${esc(ver?.versao||'')}"><h2 id="dt2">Corrigir datas e horas</h2><p>Ao salvar, a ficha de <b>${esc(x.nome)}</b> fica conferida com estes números.</p><fieldset>${[...TEMPO,'ampliada'].map(f).join('')}</fieldset><p class="err" id="ferro2" role="alert" hidden></p><div class="act"><button type="button" class="r" data-volta>Voltar</button><button class="pri">Salvar e conferir</button></div>${X.replace('data-fecha="1"','data-volta')}</form>`;
  $('dlg2').showModal();$('dlg2').scrollTop=0;
 }
 async function confere(id,dados,versao){
@@ -355,7 +357,7 @@ async function confere(id,dados,versao){
 }
 $('dlg2').addEventListener('submit',async e=>{
  if(e.target.id!=='fcorrige')return;e.preventDefault();const g=k=>$('t_'+k),b=e.submitter,diz=m=>{$('ferro2').textContent=m;$('ferro2').hidden=false;$('ferro2').scrollIntoView({block:'nearest'})};
- const o={inicio:g('inicio').value,fim:g('fim').value,meta:+g('meta').value,semanal:+g('semanal').value,dias:[...g('dias').querySelectorAll(':checked')].map(i=>i.value)},t=confereTempo(o);
+ const o={inicio:g('inicio').value,fim:g('fim').value,meta:+g('meta').value,semanal:+g('semanal').value,dias:[...g('dias').querySelectorAll(':checked')].map(i=>i.value),ampliada:g('ampliada').checked},t=confereLimite(o);
  if(t)return diz(t.m);b.disabled=true;try{await confere(e.target.dataset.id,o,e.target.dataset.versao)}catch(er){if($('ferro2')){diz(er?.m||FALHA);b.disabled=false}}
 });
 // Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
@@ -395,7 +397,7 @@ $('dlg2').addEventListener('submit',async e=>{
  if(e.target.id!=='fnovo')return;e.preventDefault();
  const x=D.estagiarios.find(y=>y.id===e.target.dataset.id),f=new FormData(e.target),b=e.submitter,id='i'+crypto.randomUUID();if(!x||!b)return;b.disabled=true;
  try{
-  if(demo)noDemo('estagiarios',id,{...x,encerrado:'',inicio:'',fim:'',meta:'',semanal:'',dias:[],obs:'',tipo:f.get('tipo'),clinica:f.get('clinica'),status:'Aguardando o aluno'});else await servico().novoEstagio(x.id,id,f.get('tipo'),f.get('clinica'));
+  if(demo)noDemo('estagiarios',id,{...x,encerrado:'',ampliada:false,inicio:'',fim:'',meta:'',semanal:'',dias:[],obs:'',tipo:f.get('tipo'),clinica:f.get('clinica'),status:'Aguardando o aluno'});else await servico().novoEstagio(x.id,id,f.get('tipo'),f.get('clinica'));
   const nome=x.nome.split(' ')[0];b.textContent='Enviando o convite…';const foi=!demo&&await conexao.use('sistema').then(s=>s.convidar({email:x.email})).then(r=>r.enviado,()=>false);
   fecha();toast(foi?`Estágio aberto. ${nome} recebeu o convite por e-mail.`:`Estágio aberto, mas o convite não saiu. Avise ${nome} para entrar com a conta ${x.email}.`);
  }catch(er){if($('ferro2')){$('ferro2').textContent=er?.m||FALHA;$('ferro2').hidden=false;b.disabled=false}}
@@ -407,7 +409,7 @@ function ficha(c,id){
  if(c==='atendimentos')m=`<label class="f">Situação<select data-sit="${esc(id)}">${opcoesSit(x).map(o=>`<option ${o===situacao(x)?'selected':''}>${o}</option>`).join('')}</select><em>Passa a Realizado sozinho quando o horário termina.</em></label><p id="ferro" role="status" hidden></p>`;
  if(c==='supervisoes'&&x.situacao==='Pedida')m=`<form id="fresp" data-id="${esc(id)}"><label class="f">Recado para o estagiário <span class="op">(opcional)</span><textarea name="resposta" maxlength="500">${esc(x.resposta)}</textarea></label><p class="err" id="ferro" role="alert" hidden></p><div class="bar"><button class="pri" value="Confirmada">Confirmar</button><button class="bad" value="Recusada">Recusar</button></div></form>`;
  if(c==='pacientes')m=(x.transferencias.length?`<h3>Transferências entre as clínicas</h3><ul class="ver">${x.transferencias.map(t=>`<li>${fd(t.data)}, de ${esc(t.de)} para ${esc(t.para)}</li>`).join('')}</ul>`:'')+(marcados(x).length?lst('Ainda marcados na outra clínica','atendimentos',marcados(x)):'')+lst('Atendimentos','atendimentos',ordem('atendimentos',D.atendimentos.filter(p=>p.paciente===id)));
- $('dlg').innerHTML=`<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2>${c==='estagiarios'?fichaTempo(x):''}<dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)&&!(c==='atendimentos'&&f.k==='situacao')).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c==='pacientes'&&x.status==='Em tratamento'?`<button data-transf="${esc(id)}">Transferir de clínica</button>`:''}${c==='estagiarios'&&x.status==='Ativo'?`<button data-encerra="${esc(id)}">Encerrar estágio</button>`:''}${c==='estagiarios'&&podeNovo(x)?`<button data-novoest="${esc(id)}">Novo estágio</button>`:''}<button class="${m.includes('id="fresp"')?'':'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${X}</div>`;
+ $('dlg').innerHTML=`<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2>${c==='estagiarios'?fichaTempo(x):''}<dl>${s.f.filter(f=>f.k&&!['nome','titulo'].includes(f.k)&&!(c==='atendimentos'&&f.k==='situacao')&&!(f.k==='ampliada'&&!x.ampliada)).map(f=>{const v=val(c,f.k,x);return v===''?'':`<div><dt>${f.l}</dt><dd>${f.t==='url'&&/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>`:f.k==='clinica'?tag(v):esc(v)}</dd></div>`}).join('')}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c==='pacientes'&&x.status==='Em tratamento'?`<button data-transf="${esc(id)}">Transferir de clínica</button>`:''}${c==='estagiarios'&&x.status==='Ativo'?`<button data-encerra="${esc(id)}">Encerrar estágio</button>`:''}${c==='estagiarios'&&podeNovo(x)?`<button data-novoest="${esc(id)}">Novo estágio</button>`:''}<button class="${m.includes('id="fresp"')?'':'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${X}</div>`;
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
 // Ninguém fica em dois atendimentos ao mesmo tempo, em nenhuma das clínicas. Na mesma clínica, começar no minuto em que outro termina vale. Entre clínicas, precisa sobrar TROCA minutos. Cancelado não ocupa horário.
@@ -475,7 +477,7 @@ async function respondeSup(f,b){
 const fecha=()=>{ed=ver=null;$('dlg2').close();$('dlg').close()};
 $('dlg').addEventListener('close',()=>{ed=ver=null});
 $('dlg').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='ftransf')return transfere(e.target.dataset.id);if(e.target.id==='fresp')return respondeSup(e.target,e.submitter);if(!ed)return;const b=$('ok'),{c,id,base,versao}=ed;b.disabled=true;b.textContent='Salvando…';
- let sobe=null;try{const novo={...base,...le()},a=$('c_arquivo')?.files[0],velho=base.arquivo?.id,tempo=ed.c==='estagiarios'?confereTempo(novo)||emailRepetido(id,novo):confereInicio(c,id,novo);if(tempo)throw tempo;
+ let sobe=null;try{const novo={...base,...le()},a=$('c_arquivo')?.files[0],velho=base.arquivo?.id,tempo=ed.c==='estagiarios'?confereLimite(novo)||emailRepetido(id,novo):confereInicio(c,id,novo);if(tempo)throw tempo;
  // O e-mail é a chave de entrada do aluno: a troca pede uma segunda confirmação.
  if(c==='estagiarios'&&id&&base.email&&norm(base.email)!==norm(novo.email)&&b.dataset.email!==norm(novo.email)){b.dataset.email=norm(novo.email);b.disabled=false;b.textContent=novo.email?'Confirmar troca do e-mail':'Confirmar retirada do e-mail';$('ferro').textContent=novo.email?`O acesso passa de ${base.email} para ${novo.email}. A conta antiga deixa de entrar na hora. Confira o endereço com o aluno.`:`Sem e-mail, ${novo.nome} não consegue mais entrar no sistema.`;$('ferro').hidden=false;$('ferro').scrollIntoView({block:'center'});return}
  if(a){if(!/^(application\/pdf|video\/(mp4|webm))$/.test(a.type))throw{m:'Escolha um arquivo em PDF, MP4 ou WebM.'};if(a.size>32*1048576)throw{m:'O arquivo passa de 32 MB. Use um link para ele.'};b.textContent='Enviando arquivo…';try{sobe=await ass.upload(a)}catch(_){throw{m:'Não foi possível enviar o arquivo. Tente de novo ou use um link.'}}novo.arquivo={id:sobe.id,nome:a.name,tipo:a.type}}else if($('c_tira')?.checked)delete novo.arquivo;
@@ -542,7 +544,7 @@ addEventListener('hashchange',rota);
 // histórico e cópia de segurança
 let serv=null,seg=null,copia=null;
 // Só a cópia do formato atual é restaurada. Mudou o formato dos cadastros no banco, aumente o número.
-const VERSAO_COPIA=3;
+const VERSAO_COPIA=4;
 const COPIA=`<section class="copia"><div><h2>Cópia de segurança</h2><p>Contém dados pessoais: guarde em local seguro. Arquivos em PDF, Word e vídeo não entram, e a restauração traz só os cadastros.</p></div><div class="bar"><button id="copiar">Baixar cópia</button><button id="escolhe">Restaurar</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section>`;
 const HIST=telaDoHistorico({$,esc,S,val,nm,iso,D:()=>D,copia:()=>COPIA,aberto:()=>view==='historico'&&!demo&&!port()&&!erro&&pronto.size>=alvo().length});
 async function recupera(id,b){
