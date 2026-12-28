@@ -1,4 +1,5 @@
 // Páginas das listas, iguais em todas as telas. Só contas: quem desenha a tela é quem chama.
+import { estado } from './estado.js?v=64';
 
 const LINHAS = matchMedia('(min-width:901px)');
 export const tamanho = () => (LINHAS.matches ? 20 : 10);
@@ -25,7 +26,8 @@ export const fatia = (k, l) => {
   pagina = Math.max(1, Math.min(daChave(k), Math.ceil(l.length / tam)));
   return { itens: l.slice((pagina - 1) * tam, pagina * tam), rodape: rodape(l.length, pagina, tam) };
 };
-
+// Para telas com uma lista só: a chave já leva a tela e a clínica.
+export const fatiaDaTela = (k, l) => fatia(JSON.stringify([estado.tela, estado.clinica, k]), l);
 export const anda = n => {
   pagina += n;
 };

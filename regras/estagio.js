@@ -22,6 +22,17 @@ export const horasDe = (dados, id, dia) => {
     dados.atendimentos.filter(a => dele(a) && a.situacao === 'Realizado').reduce((s, a) => s + (+a.duracao || 0) / 60, 0)
   );
 };
+// O mesmo, com o que o estagiário lê do banco: os registros dele e a semana, que traz os atendimentos de hoje. É para o aviso da carga horária.
+export const cumpridas = (lidas, semana, hoje) => {
+  const vale = lidas.registros.filter(x => lidas.estudo !== false || x.atividade !== ESTUDO),
+    soma = l => l.reduce((s, x) => s + +x.horas, 0);
+  return {
+    total: (+lidas.atendimentos || 0) + soma(vale),
+    hoje:
+      soma(vale.filter(x => x.data === hoje)) +
+      semana.atendimentos.filter(a => a.data === hoje && a.situacao === 'Realizado').reduce((s, a) => s + (+a.duracao || 0) / 60, 0),
+  };
+};
 
 // Primeiro nome. Com outro estagiário ativo de mesmo primeiro nome, em qualquer clínica, entra o sobrenome e, se ainda assim repetir, o nome inteiro.
 export const nomeCurto = (estagiarios, e) => {

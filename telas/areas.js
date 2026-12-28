@@ -1,42 +1,132 @@
-import { dataBr, iso, segunda } from '../base/datas.js?v=64';
+// Junta as telas que falam com o servidor: como abrir, pintar e tratar o clique de cada uma.
 import { fecha } from '../base/dialogo.js?v=64';
-import { $, BOTAO_FECHAR, BOTAO_FILTROS, esc, tag, telaGrande, toast } from '../base/dom.js?v=64';
-import { estado, pinta } from '../base/estado.js?v=64';
-import { fatia } from '../base/paginas.js?v=64';
-import { papel } from '../regras/estagio.js?v=64';
-import { CLINICAS } from '../regras/opcoes.js?v=64';
-import { fh } from '../regras/tempo.js?v=64';
-import { gravaNoExemplo, servico } from '../servicos/gravar.js?v=64';
-import { classeDoEvento, contaEventos, evento, mioloDoEvento } from './eventos.js?v=64';
-import { telasDeEstagio } from './relatorios.js?v=64';
+import { $, toast } from '../base/dom.js?v=64';
+import { estado } from '../base/estado.js?v=64';
+import { textoDoErro } from '../base/formulario.js?v=64';
+import { conexao } from '../servicos/conexao.js?v=64';
+import { abrir } from './abrir.js?v=64';
+import { cliqueNaAgenda, rotaDaAgenda, venceAgenda } from './agenda.js?v=64';
+import { entendi, verAvisos } from './avisos-supervisao.js?v=64';
+import { autoriza, convites, formConvite, mostraLink, recusa } from './convites.js?v=64';
+import { formRegra } from './horarios-supervisao.js?v=64';
+import { formHoras, horas } from './horas.js?v=64';
+import { lido } from './lido.js?v=64';
+import { telaDados } from './meus-dados.js?v=64';
+import { formColegas, formEnvio, meus, verMeu } from './meus-relatorios.js?v=64';
+import { acaoAgenda, agenda } from './minha-agenda.js?v=64';
+import { abreArquivo } from './pecas-relatorio.js?v=64';
+import { formSup } from './pedido-supervisao.js?v=64';
+import { formPolitica } from './politica.js?v=64';
+import { ferrRecebidos, filtraSituacao, formAvalia, recebidos } from './relatorios.js?v=64';
 
-export const areas = telasDeEstagio({
-  fatia: (k, l) => fatia(JSON.stringify([estado.tela, estado.clinica, k]), l),
-  X: BOTAO_FECHAR,
-  FILTRA: BOTAO_FILTROS,
-  CL: CLINICAS,
-  grande: telaGrande,
-  nEv: contaEventos,
-  evento: evento,
-  classe: classeDoEvento,
-  miolo: mioloDoEvento,
-  inicioDaSemana: () => segunda(estado.semana),
-  iso: iso,
-  papel,
-  $: $,
-  esc: esc,
-  toast: t => toast(t),
-  tag: tag,
-  fh,
-  fd: dataBr,
-  D: () => estado.dados,
-  clin: () => estado.clinica,
-  adm: () => estado.adm,
-  pinta: () => pinta(),
-  fecha: () => fecha(),
-  limpaDlg: () => {
-    estado.edicao = estado.ficha = null;
-  },
-  autoriza: async e => (estado.demo ? gravaNoExemplo('estagiarios', e.id, { ...e, status: 'Ativo' }) : servico().autorizar(e.id)),
-  recusa: async id => (estado.demo ? gravaNoExemplo('estagiarios', id) : servico().recusar(id)),
-});
+async function cliqueNasAreas(b) {
+  const d = b.dataset,
+    tenta = async (fn, msg, view) => {
+      b.disabled = true;
+      try {
+        await fn();
+        if (msg) toast(msg);
+        if (view) abrir(view);
+      } catch (x) {
+        b.disabled = false;
+        toast(textoDoErro(x));
+      }
+    };
+  const confirma = txt => {
+    if (d.certeza) return true;
+    d.certeza = 1;
+    b.textContent = txt;
+    return false;
+  };
+  if (d.rel) formEnvio(d.rel === 'novo' ? null : d.rel);
+  else if (d.colegas) formColegas(d.colegas);
+  else if (d.ag) cliqueNaAgenda(b);
+  else if (d.supaviso) verAvisos();
+  else if (d.entendi) {
+    entendi();
+    if (d.sup) formSup();
+    else {
+      fecha();
+      $('v').querySelector('.agb h2')?.focus({ preventScroll: true });
+    }
+  } else if (d.sup) formSup();
+  else if (d.suph)
+    tenta(async () => {
+      lido.sistema ||= await conexao.use('sistema');
+      await formRegra();
+      b.disabled = false;
+    });
+  else if (d.supcanc) {
+    if (confirma('Confirmar cancelamento'))
+      tenta(
+        async () => {
+          await lido.sistema.supCancelar(d.supcanc);
+          venceAgenda();
+          fecha();
+        },
+        'Supervisão cancelada.',
+        'agenda',
+      );
+  } else if (d.hora) formHoras(d.hora === 'novo' ? null : d.hora);
+  else if (d.horaexc) {
+    if (confirma('Confirmar exclusão'))
+      tenta(
+        async () => {
+          await lido.sistema.horasExcluir(d.horaexc);
+          fecha();
+        },
+        'Registro excluído.',
+        'horas',
+      );
+  } else if (d.abre) abreArquivo(b);
+  else if (d.aval) formAvalia(d.aval);
+  else if (d.rver) verMeu(d.rver);
+  else if ('rsit' in d) {
+    filtraSituacao(d.rsit);
+    $('v').querySelector('.chips [aria-pressed=true]')?.focus({ preventScroll: true });
+  } else if (d.relexc) {
+    if (confirma('Confirmar exclusão'))
+      tenta(
+        async () => {
+          const r = await lido.sistema.excluir(d.relexc);
+          fecha();
+          toast(r.arquivos ? 'Relatório excluído. Os arquivos foram para a lixeira do Drive.' : 'Relatório excluído, mas os arquivos continuam no Drive.');
+        },
+        '',
+        'relatorios',
+      );
+  } else if (d.convite) formConvite();
+  else if (d.politica) formPolitica();
+  else if ('entrada' in d) {
+    if (confirma(d.entrada ? 'Confirmar: ligar' : 'Confirmar: desligar'))
+      tenta(() => lido.sistema.entrada(!!d.entrada), d.entrada ? 'Entrada ligada.' : 'Entrada desligada.', 'convites');
+  } else if (d.refaz) {
+    const c = lido.convites.find(x => x.id === d.refaz);
+    if (!confirma('Confirmar novo link')) toast('O link anterior e o rascunho do aluno deixam de valer.');
+    else tenta(async () => mostraLink(await (c.email ? lido.sistema.convidar({ id: c.id }) : lido.sistema.refazer(c.id)), !!c.email), '', 'convites');
+  } else if (d.cancela) {
+    if (confirma('Confirmar cancelamento')) tenta(() => lido.sistema.cancelar(d.cancela), 'Convite cancelado.', 'convites');
+  } else if (d.autoriza) {
+    const e = estado.dados.estagiarios.find(x => x.id === d.autoriza);
+    tenta(() => autoriza(e), 'Estagiário autorizado.');
+  } else if (d.recusa) {
+    if (confirma('Confirmar recusa e excluir a ficha')) tenta(() => recusa(d.recusa), 'Cadastro recusado.');
+  } else if (d.copia) {
+    $('clink').select();
+    try {
+      await navigator.clipboard.writeText($('clink').value);
+      toast('Link copiado.');
+    } catch (_) {
+      toast('Selecione o link e copie com Ctrl+C.');
+    }
+  } else return false;
+  return true;
+}
+export const areas = {
+  abrir: abrir,
+  clique: cliqueNasAreas,
+  rotaAgenda: rotaDaAgenda,
+  telas: { agenda: agenda, meus: meus, horas: horas, dados: telaDados, relatorios: recebidos, convites: convites },
+  ferr: { relatorios: ferrRecebidos },
+  acao: { agenda: acaoAgenda, meus: () => '<button class="pri" data-rel="novo">Enviar relatório</button>' },
+};

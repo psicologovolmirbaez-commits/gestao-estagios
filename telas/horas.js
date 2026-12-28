@@ -1,0 +1,59 @@
+// "Minhas horas", do estagiário.
+import { dataBr, hoje } from '../base/datas.js?v=64';
+import { fecha } from '../base/dialogo.js?v=64';
+import { esc, toast } from '../base/dom.js?v=64';
+import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=64';
+import { fatiaDaTela } from '../base/paginas.js?v=64';
+import { ATIVIDADES, ESTUDO } from '../regras/campos.js?v=64';
+import { fh, limiteDe } from '../regras/tempo.js?v=64';
+import { abrir } from './abrir.js?v=64';
+import { espera, lido } from './lido.js?v=64';
+
+export function horas() {
+  const p = espera(lido.horas);
+  if (p) return p;
+  const pagina = fatiaDaTela('', lido.horas.registros),
+    conta = lido.horas.estudo !== false,
+    soma = l => l.reduce((s, r) => s + +r.horas, 0),
+    fora = conta ? 0 : soma(lido.horas.registros.filter(r => r.atividade === ESTUDO)),
+    at = +lido.horas.atendimentos || 0,
+    t = at + soma(lido.horas.registros) - fora,
+    m = +lido.horas.meta || 0;
+  return `<section class="cfg"><div style="flex:1"><b>${fh(t)} cumpridas${m ? ' de ' + fh(m) : ''}</b>${m ? `<div class="tr" style="margin:10px 0 6px;background:var(--line)"><i style="width:${Math.min(100, (t / m) * 100)}%"></i></div>` : ''}<p>${at ? `Inclui ${fh(at)} de atendimentos da agenda, que contam sozinhos.` : 'Os atendimentos da agenda já contam sozinhos. Não registre de novo.'}</p>${fora ? `<p>Fora do total: ${fh(fora)} de estudo e relatórios, que a sua faculdade não aceita como horas de estágio.</p>` : ''}</div></section>
+    <div class="bar" style="margin-top:22px"><h2>Registros</h2><button class="pri" data-hora="novo">Registrar horas</button></div>${lido.horas.registros.some(r => r.conferido) ? '<p>Registros já conferidos por Volmir Baez não mudam mais. Se houver erro, fale com ele.</p>' : ''}${
+      lido.horas.registros.length
+        ? `<table class="stack"><thead><tr><th>Data</th><th>Horas</th><th>Atividade</th><th>Conferência</th><th>Observações</th></tr></thead><tbody>${pagina.itens
+            .map(
+              r =>
+                `<tr ${r.conferido ? '' : 'class="abre"'}>${[
+                  ['Data', r.conferido ? dataBr(r.data) : `<button class="link" data-hora="${esc(r.id)}" title="Editar registro">${dataBr(r.data)}</button>`],
+                  ['Horas', fh(+r.horas)],
+                  ['Atividade', esc(r.atividade)],
+                  ['Conferência', r.conferido ? '<span class="tag t-ok">Conferido</span>' : 'A conferir'],
+                  ['Observações', esc(r.obs)],
+                ]
+                  .map(([a, b]) => (b === '' ? '<td class="nd"></td>' : `<td data-l="${a}"><div>${b}</div></td>`))
+                  .join('')}</tr>`,
+            )
+            .join('')}</tbody></table>${pagina.rodape}`
+        : '<p>Nenhuma hora registrada ainda.</p>'
+    }`;
+}
+export function formHoras(id) {
+  const L = limiteDe(lido.horas.ampliada),
+    r = (id && lido.horas.registros.find(x => x.id === id)) || {},
+    tot = Math.round((+r.horas || 0) * 60),
+    mins = Array.from({ length: 12 }, (_, i) => i * 5);
+  abreDialogo(
+    `<form><h2 id="dt" style="margin-bottom:18px">${r.id ? 'Editar registro' : 'Registrar horas'}</h2><fieldset><label class="f">Data<input name="data" type="date" required min="2020-01-01" max="${hoje()}" value="${esc(r.data || hoje())}"></label><div class="hm"><label class="f">Horas<input name="horas" type="number" min="0" max="${L.dia}" step="1" inputmode="numeric" placeholder="0" value="${tot ? (tot / 60) | 0 : ''}"></label><label class="f">Minutos<select name="minutos">${mins.map(n => `<option ${n === tot % 60 ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div><p class="w none">Limite: ${L.dia} h por dia e ${L.semana} h por semana, com os atendimentos da agenda.</p><label class="f w">Atividade<select name="atividade" required>${opcoesHtml(r.atividade && !ATIVIDADES.includes(r.atividade) ? [...ATIVIDADES, r.atividade] : ATIVIDADES, r.atividade, 'Escolher')}</select><em>${lido.horas.estudo === false ? 'Estudo e relatórios podem ser registrados, mas a sua faculdade não os conta no total.' : 'Os atendimentos da agenda já contam sozinhos.'}</em></label><label class="f w">Observações <span class="op">(opcional)</span><textarea name="obs" maxlength="500">${esc(r.obs)}</textarea><em>${SIGLAS}</em></label></fieldset>${acoes('Salvar', r.id ? `<button type="button" class="bad" data-horaexc="${esc(r.id)}">Excluir</button>` : '')}</form>`,
+  );
+  aoEnviar(async f => {
+    const min = f.get('horas') * 60 + +f.get('minutos');
+    if (!(min > 0)) throw { m: 'Informe o tempo. Ele precisa ser maior que zero.' };
+    if (min > L.dia * 60) throw { m: `O limite é de ${L.dia} h por dia.` };
+    await lido.sistema.horasSalvar({ ...Object.fromEntries(f), id: r.id });
+    fecha();
+    toast('Horas salvas.');
+    abrir('horas');
+  }, 'Salvando…');
+}

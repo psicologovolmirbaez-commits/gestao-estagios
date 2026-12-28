@@ -2,6 +2,7 @@
 import { DIAS } from '../regras/opcoes.js?v=64';
 
 export const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+export const hoje = () => iso(new Date());
 export const paraData = s => {
   const [a, m, d] = String(s).split('-').map(Number);
   return new Date(a, m - 1, d);
