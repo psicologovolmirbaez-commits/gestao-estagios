@@ -139,8 +139,8 @@ function tabela(c,r){
 function inicio(){return `<section class="vazio"><h2>Comece pelo primeiro cadastro</h2><p>Convide os estagiários, que preenchem a própria ficha, e cadastre os pacientes. Os atendimentos que você marcar aparecem aqui, dia a dia.</p><div>${CONVIDA()}<button data-novo="pacientes">Novo paciente</button><button data-demo="1">Ver com dados de exemplo</button></div></section>`}
 // Semana em colunas, do administrador. A do estagiário fica em agenda.js. O domingo só aparece quando há algo marcado nele.
 const diasDe=ini=>[...DIAS,'Domingo'].map((n,i)=>{const d=new Date(ini);d.setDate(d.getDate()+i);return[n,iso(d)]});
-// Em telas grandes a agenda ocupa a altura da janela e rola por dentro, então a coluna lista tudo. No celular, o excedente abre na visão do dia.
-const CABE=5,LINHAS=12,LIVRE=30,grande=matchMedia('(min-width:901px)');grande.addEventListener('change',()=>{menuCel(false);if(['semana','agenda'].includes(view))pinta();if(view==='agenda')E2.abrir('agenda')});
+// Em telas grandes a agenda ocupa a altura da janela e rola por dentro, então a coluna lista tudo. No celular, aparece um dia por vez. Acima de CHEIO eventos, a visão do dia aperta os cartões.
+const CHEIO=12,LIVRE=30,grande=matchMedia('(min-width:901px)');grande.addEventListener('change',()=>{menuCel(false);if(['semana','agenda'].includes(view))pinta();if(view==='agenda')E2.abrir('agenda')});
 // Dia escolhido no celular: o do endereço, hoje ou a segunda-feira.
 const diaSel=()=>{if(diaV)return diaV;const h=iso(new Date),l=diasDe(segunda(sem)).map(d=>d[1]);return l.includes(h)?h:l[0]};
 const porHora=(a,b)=>(a.hora||'99').localeCompare(b.hora||'99'),minutos=h=>+h.slice(0,2)*60+ +h.slice(3,5),relogio=m=>[m/60%24|0,m%60].map(n=>String(n).padStart(2,'0')).join(':');
@@ -151,23 +151,19 @@ const mioloEv=(e,quando)=>`<span class="eh">${esc(quando)}</span><span class="es
 // Um evento na agenda: cartão ou, com "linha", uma linha curta. Só abre a ficha na agenda do administrador.
 function evento(e,quando,linha){
  const t=e.abre?'button':'div',txt=[quando,e.titulo,e.papel||e.quem,e.situacao,e.sup].filter(Boolean).join(', ');
- return `<${t} class="${classeEv(e,linha)}" title="${esc(txt)}" ${linha&&e.abre?`aria-label="${esc(txt)}"`:''} ${e.abre?`data-ver="${e.abre}" data-id="${esc(e.id)}"`:''}>${linha?`${esc(e.hora||'')} <b>${esc(linha)}</b>${e.curto?' · '+esc(e.curto):''}`:mioloEv(e,quando)}</${t}>`;
+ return `<${t} class="${classeEv(e,linha)}" title="${esc(txt)}" ${linha&&e.abre?`aria-label="${esc(txt)}"`:''} ${e.abre?`data-ver="${e.abre}" data-id="${esc(e.id)}"`:''}>${linha?`${esc(e.hora||'')} <b>${esc(linha)}</b>`:mioloEv(e,quando)}</${t}>`;
 }
-// Em dias cheios, os eventos viram linhas, os cancelados e as faltas ficam recolhidos e o que não couber abre na visão do dia.
+// Na semana, todo evento tem o mesmo cartão de duas linhas: hora, quem atende e situação; embaixo, o paciente. O resto fica no title e na ficha.
+const cartao=e=>{const txt=[e.hora,e.titulo,e.papel||e.quem,e.situacao,e.sup].filter(Boolean).join(', ');return `<button class="${classeEv(e)} cp" title="${esc(txt)}" aria-label="${esc(txt)}" data-ver="${e.abre}" data-id="${esc(e.id)}"><span class="eh">${esc(e.hora||'')}</span><span class="eq">${esc(e.curto)}</span><span class="es">${e.sup==='Pedida'?'<span>Pedida</span>':marca(e.situacao)}</span><b>${esc(e.titulo)}</b></button>`};
 function colunaDia(d,evs){
- const l=evs.filter(e=>e.data===d).sort(porHora);if(!l.length)return'<span class="none">Sem atendimentos</span>';
- const card=e=>evento(e,e.quando??e.hora??'');if(l.length<=CABE)return l.map(card).join('');
- const at=l.filter(e=>!fora(e)),off=l.filter(fora),v=at.length>LINHAS&&!grande.matches?at.slice(0,LINHAS-1):at,resto=at.slice(v.length);
- // Só o primeiro nome, a menos que dois pacientes do dia tenham o mesmo.
- const p1=e=>e.titulo.split(' ')[0],nome=e=>!e.situacao||at.some(o=>o.situacao&&o.titulo!==e.titulo&&p1(o)===p1(e))?e.titulo:p1(e);
- return `${at.length>CABE?`<div class="lin">${v.map(e=>evento(e,e.quando??e.hora??'',nome(e))).join('')}</div>`:at.map(card).join('')}${resto.length?`<button class="maisn" data-abredia="${d}">+ ${nEv(resto)}</button>`:''}${off.length?`<details><summary>${off.length} ${off.length===1?'cancelado ou falta':'cancelados e faltas'}</summary><div class="lin">${off.map(e=>evento(e,(e.quando??e.hora??'')+', '+e.situacao,nome(e))).join('')}</div></details>`:''}`;
+ return evs.filter(e=>e.data===d).sort(porHora).map(cartao).join('')||'<span class="none">Sem atendimentos</span>';
 }
 // Com "novo", o espaço livre do dia e o botão + abrem um evento novo naquela data. O nome do dia abre a visão do dia.
 function grade(ini,evs,rodape=()=>'',novo=false){
  const hj=iso(new Date),ds=diasDe(ini).filter(([,d],i)=>i<6||evs.some(e=>e.data===d)||d===diaV);
  if(!grande.matches){const s=diaSel();return `<div class="fx" role="group" aria-label="Dia" style="--n:${ds.length}">${ds.map(([n,d])=>{const l=evs.filter(e=>e.data===d&&!fora(e));return `<button data-abredia="${d}" data-troco="1" aria-pressed="${d===s}" aria-label="${n}, ${fd(d).slice(0,5)}${d===hj?', hoje':''}, ${nEv(l)||'nada marcado'}" class="${d===hj?'hoje':''}"><span>${n.slice(0,3)}</span><b>${+d.slice(8)}</b><span class="pts">${CL.filter(c=>l.some(e=>e.clinica===c)).map(c=>`<span class="${c}"><i class="pt"></i></span>`).join('')}</span></button>`}).join('')}</div>${visaoDia(s,evs,rodape,novo,true)}`}
  if(diaV)return visaoDia(diaV,evs,rodape,novo);
- return `<div class="week ${ds.length>6?'sete':''}">${ds.map(([n,d])=>`<div class="day ${d===hj?'hoje':''} ${novo?'livre':''}" ${novo?`data-novodia="${d}"`:''}><b><button data-abredia="${d}" title="Ver o dia"><i>${+d.slice(8)}</i> ${n}</button></b>${novo?`<button class="mais" data-novodia="${d}" aria-label="Novo evento, ${n}, ${fd(d).slice(0,5)}" title="Novo evento">+</button>`:''}${(q=>q>CABE?`<span class="qt">${q} no dia</span>`:'')(evs.filter(e=>e.data===d&&!fora(e)).length)}<div class="evs" data-rola="${d}">${colunaDia(d,evs)}</div>${rodape(n,d)}</div>`).join('')}</div>`;
+ return `<div class="week ${ds.length>6?'sete':''}">${ds.map(([n,d])=>`<div class="day ${d===hj?'hoje':''} ${novo?'livre':''}" ${novo?`data-novodia="${d}"`:''}><b><button data-abredia="${d}" title="Ver o dia"><i>${+d.slice(8)}</i> ${n}</button></b>${novo?`<button class="mais" data-novodia="${d}" aria-label="Novo evento, ${n}, ${fd(d).slice(0,5)}" title="Novo evento">+</button>`:''}<div class="evs" data-rola="${d}">${colunaDia(d,evs)}</div>${rodape(n,d)}</div>`).join('')}</div>`;
 }
 // Um dia inteiro em sequência, com uma coluna por clínica ou, com "lista" (celular), tudo em uma só. Mostra todos os eventos e os intervalos livres.
 function visaoDia(d,evs,rodape,novo,lista){
@@ -181,7 +177,7 @@ function visaoDia(d,evs,rodape,novo,lista){
   // Reunião não tem duração: depois dela, não dá para dizer quando o horário fica livre.
   if(t)fim=g.some(e=>!e.duracao)?null:Math.max(fim??0,...g.map(e=>m+ +e.duracao));
  }
- return `<section class="dia ${lista?'lista':v.length>LINHAS?'cheio':''}" data-rola="dia" data-dia="${d}" style="--n:${cs.length||1}">${l.length?`<p>${lista?(d===iso(new Date)?'Hoje':n)+': ':''}${(t=>lista?t.toLowerCase():t)(nEv(v)||'Nada marcado')}${canc.length?`, além de ${canc.length} ${canc.length===1?'cancelado':'cancelados'}`:''}</p>`:''}${rodape(n,d)}${v.length?`${lista?'':`<div class="dlin cab"><span></span>${cs.map(c=>`<b>${tag(c)}</b>`).join('')}</div>`}${h}`:'<p class="none">Nada marcado neste dia.</p>'}${canc.length?`<details><summary>${canc.length===1?'1 cancelado':canc.length+' cancelados'}</summary><div class="canc">${canc.map(card).join('')}</div></details>`:''}</section>`;
+ return `<section class="dia ${lista?'lista':v.length>CHEIO?'cheio':''}" data-rola="dia" data-dia="${d}" style="--n:${cs.length||1}">${l.length?`<p>${lista?(d===iso(new Date)?'Hoje':n)+': ':''}${(t=>lista?t.toLowerCase():t)(nEv(v)||'Nada marcado')}${canc.length?`, além de ${canc.length} ${canc.length===1?'cancelado':'cancelados'}`:''}</p>`:''}${rodape(n,d)}${v.length?`${lista?'':`<div class="dlin cab"><span></span>${cs.map(c=>`<b>${tag(c)}</b>`).join('')}</div>`}${h}`:'<p class="none">Nada marcado neste dia.</p>'}${canc.length?`<details><summary>${canc.length===1?'1 cancelado':canc.length+' cancelados'}</summary><div class="canc">${canc.map(card).join('')}</div></details>`:''}</section>`;
 }
 const seta=(at,l,d)=>`<button class="q" ${at} aria-label="${l}" title="${l}">${ico(d)}</button>`,ANT='M15 5l-7 7 7 7',PROX='M9 5l7 7-7 7';
 const barraSemana=(ini,resumo='')=>{
@@ -201,6 +197,7 @@ function nomeCurto(e){
  const l=D.estagiarios.filter(o=>o.status==='Ativo'&&o.pessoa!==e.pessoa),p=x=>x.nome.trim().split(/\s+/),um=x=>p(x)[0],dois=x=>[...new Set([um(x),p(x).at(-1)])].join(' '),igual=f=>l.some(o=>f(o)===f(e));
  return !igual(um)?um(e):!igual(dois)?dois(e):e.nome;
 }
+const curtoDe=id=>{const e=D.estagiarios.find(x=>x.id===id);return e?nomeCurto(e):nm('estagiarios',id)};
 // Quem tem estágio no dia, pelos dias e pelo período da ficha. É previsão: não diz quem atende nem confirma presença.
 // Com pouca altura ou em três colunas, a semana mostra só a contagem, e o clique abre os nomes daquele dia. Os dias abertos continuam abertos quando a tela é repintada.
 const estAbertos=new Set;
@@ -212,7 +209,7 @@ function previstos(l,d){
 }
 function semana(){
  const ini=segunda(sem),ds=diasDe(ini).map(d=>d[1]),ats=da('atendimentos').filter(a=>ds.includes(a.data)),at=da('estagiarios').filter(e=>e.status==='Ativo');
- const evs=[...ats.map(a=>({...a,abre:'atendimentos',titulo:nm('pacientes',a.paciente),curto:a.estagiario?nm('estagiarios',a.estagiario).split(' ')[0]:'',quem:a.estagiario?nm('estagiarios',a.estagiario):a.psicologo,papel:a.estagiario?nmPapel(a.estagiario):''})),...da('reunioes').map(r=>({...r,abre:'reunioes',titulo:'Reunião '+r.tipo.toLowerCase(),quem:r.clinica})),...da('supervisoes').filter(valeSup).map(s=>({...s,situacao:'',sup:s.situacao,abre:'supervisoes',titulo:'Supervisão',curto:nm('estagiarios',s.estagiario).split(' ')[0],quem:nm('estagiarios',s.estagiario)+(s.forma==='On-line'?', on-line':'')}))];
+ const evs=[...ats.map(a=>({...a,abre:'atendimentos',titulo:nm('pacientes',a.paciente),curto:a.estagiario?curtoDe(a.estagiario):(a.psicologo||'').split(' ')[0],quem:a.estagiario?nm('estagiarios',a.estagiario):a.psicologo,papel:a.estagiario?nmPapel(a.estagiario):''})),...da('reunioes').map(r=>({...r,abre:'reunioes',titulo:'Reunião '+r.tipo.toLowerCase(),quem:r.clinica,curto:r.clinica})),...da('supervisoes').filter(valeSup).map(s=>({...s,situacao:'',sup:s.situacao,abre:'supervisoes',titulo:'Supervisão',curto:curtoDe(s.estagiario),quem:nm('estagiarios',s.estagiario)+(s.forma==='On-line'?', on-line':'')}))];
  const rodape=(n,d)=>previstos(at.filter(e=>(e.dias||[]).includes(n)&&(!e.inicio||d>=e.inicio)&&(!e.fim||d<=e.fim)),d);
  const n=ats.length,f=ats.filter(a=>a.situacao==='Realizado').length;
  return barraSemana(ini,`${n} ${n===1?'atendimento':'atendimentos'}, ${f} ${f===1?'realizado':'realizados'}`)+avisoSup()+(COLS.every(c=>!D[c].length)?inicio():grade(ini,evs,rodape,true));
