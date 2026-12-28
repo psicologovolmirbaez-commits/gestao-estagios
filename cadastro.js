@@ -48,7 +48,7 @@ window.telasDeEntrada = (() => {
       ul.innerHTML = itens.map((x, i) => `<li id="${ul.id}_${i}" role="option" aria-selected="false">${esc(x)}</li>`).join('') || '<li class="nada">Sem sugestão. Pode usar o nome digitado.</li>';
       ul.hidden = false; ul.scrollTop = 0; inp.setAttribute('aria-expanded', 'true'); marca(-1);
     };
-    const escolhe = x => { inp.value = x; inp.setCustomValidity(''); fecha(); };
+    const escolhe = x => { inp.value = x; inp.setCustomValidity(''); fecha(); inp.dispatchEvent(new Event('change', { bubbles: true })); };
     inp.addEventListener('focus', () => abre(!!naLista(lista, inp.value)));
     inp.addEventListener('click', () => { if (ul.hidden) abre(!!naLista(lista, inp.value)); });
     inp.addEventListener('input', () => { inp.setCustomValidity(''); abre(); });
@@ -81,6 +81,7 @@ window.telasDeEntrada = (() => {
       if (r.erro) { dica.textContent = 'CEP não encontrado. Confira o número.'; return; }
       const cidade = r.uf === 'RS' ? naLista(CIDADES_RS, r.localidade || '') || r.localidade : r.localidade && `${r.localidade} - ${r.uf}`;
       for (const [campo, v] of [[e.endereco, r.logradouro], [e.bairro, r.bairro], [e.cidade, cidade]]) if (v) { campo.value = v; campo.setCustomValidity(''); }
+      e.cep.dispatchEvent(new Event('change', { bubbles: true }));
       dica.textContent = r.logradouro ? 'Endereço preenchido. Confira os dados.' : 'Cidade preenchida. Complete a rua e o bairro.';
       if (document.activeElement === e.cep) (r.logradouro ? e.numero : e.endereco).focus();
     });
@@ -193,7 +194,8 @@ window.telasDeEntrada = (() => {
 
   // Com "c.ficha", é o novo estágio de quem já fez outro: vem preenchido, e tipo e clínica são do administrador.
   const TRAVADOS = ['tipo', 'clinica'];
-  function cadastro(caixa, c, email, enviar, sair) {
+  // Com "rasc" (rascunho.js), o que foi digitado fica neste navegador até concluir ou sair. Os aceites nunca ficam.
+  function cadastro(caixa, c, email, enviar, sair, rasc) {
     const passos = [], fim = c.ficha ? 'Confirmar e entrar' : 'Concluir cadastro';
     for (const f of CAMPOS_FICHA) {
       if (f.adm) continue;
@@ -205,7 +207,7 @@ window.telasDeEntrada = (() => {
     passos.forEach(p => { p.h += '</fieldset>'; });
     passos.at(-1).h += `<fieldset><legend>Leitura e confirmação</legend><p class="w">Leia os dois textos antes de confirmar. O que você preencheu fica guardado enquanto lê.</p><div class="w ler"><button type="button" data-ler="politica">Ler a política de uso</button><button type="button" data-ler="manual">Ler o manual do estagiário</button></div></fieldset><div class="ace">${aceitePolitica}${caixaDe('manual', MANUAL.declaracao)}</div>`;
     caixa.classList.add('cad');
-    caixa.innerHTML = `<div class="telaform">${c.ficha ? '<h1>Seu novo estágio</h1><p>Os dados vieram do estágio anterior. Confira e altere o que mudou.</p>' : '<h1>Cadastro de estagiário</h1><p>O convite só é usado quando você concluir.</p>'}<form novalidate autocomplete="on"><p class="etapa" tabindex="-1"></p><div class="barra" aria-hidden="true">${passos.map(() => '<i></i>').join('')}</div>${passos.map(p => `<section>${p.h}</section>`).join('')}<p class="err" role="alert" hidden></p><div class="act"><button type="button" class="volta">Voltar</button><button class="pri"></button></div><small>Conta: ${esc(email)} <button type="button" class="link sairc">Sair</button></small></form></div>
+    caixa.innerHTML = `<div class="telaform">${c.ficha ? '<h1>Seu novo estágio</h1><p>Os dados vieram do estágio anterior. Confira e altere o que mudou.</p>' : '<h1>Cadastro de estagiário</h1><p>O convite só é usado quando você concluir.</p>'}${rasc ? `<p class="rasc" role="status">${rasc.guardado ? '<b>Recuperamos o que você já tinha preenchido.</b> ' : ''}O preenchimento fica guardado neste navegador por até 7 dias. Para continuar depois, abra o link do convite outra vez. O botão Sair apaga o que você preencheu.</p>` : ''}<form novalidate autocomplete="on"><p class="etapa" tabindex="-1"></p><div class="barra" aria-hidden="true">${passos.map(() => '<i></i>').join('')}</div>${passos.map(p => `<section>${p.h}</section>`).join('')}<p class="err" role="alert" hidden></p><div class="act"><button type="button" class="volta">Voltar</button><button class="pri"></button></div><small>Conta: ${esc(email)} <button type="button" class="link sairc">Sair</button></small></form></div>
       ${[['politica', 'Política de uso', '', c.politica.texto], ['manual', MANUAL.titulo, MANUAL.local, MANUAL.texto]].map(([k, t, sub, x]) => `<div class="pagpol" data-doc="${k}" hidden><h1 tabindex="-1">${esc(t)}</h1><article>${sub ? `<p><b>${esc(sub)}</b></p>` : ''}${politicaHtml(x)}<div class="act"><button type="button" class="pri">Voltar ao cadastro</button></div></article></div>`).join('')}`;
     const q = x => caixa.querySelector(x), form = q('form'), secs = [...form.querySelectorAll('section')], er = q('.err'), ok = form.querySelector('.pri'), docs = [...caixa.querySelectorAll('.pagpol')], tela = q('.telaform');
     let atual = 0, y = 0, lido = '';
@@ -218,18 +220,18 @@ window.telasDeEntrada = (() => {
       q('.etapa').innerHTML = `Etapa ${atual + 1} de ${secs.length}: <b>${passos[atual].n}</b>`;
       form.querySelectorAll('.barra i').forEach((x, n) => { x.className = n <= atual ? 'on' : ''; });
       q('.volta').hidden = !atual; ok.textContent = atual === secs.length - 1 ? fim : 'Continuar'; er.hidden = true;
+      guarda();
       if (!foco) return;
       const volta = !lendo && lido; lido = lendo ? e.doc : '';
       scrollTo(0, volta ? y : 0);
       (lendo ? lendo.querySelector('h1') : volta ? q(`[data-ler=${volta}]`) : q('.etapa')).focus({ preventScroll: true });
     }
     const vai = (passo, doc) => { history.pushState({ passo, doc }, ''); mostra(true); };
-    history.replaceState(null, ''); mostra();
     addEventListener('popstate', () => { if (caixa.contains(form)) mostra(true); });
     form.querySelectorAll('[data-ler]').forEach(b => { b.onclick = () => { y = scrollY; vai(atual, b.dataset.ler); }; });
     docs.forEach(d => { d.querySelector('.pri').onclick = () => history.back(); });
     q('.volta').onclick = () => history.back();
-    q('.sairc').onclick = sair;
+    q('.sairc').onclick = () => { rasc?.apaga(); return sair(); };
 
     const e = form.elements;
     const confereContato = ligaContato(form); datas(form);
@@ -237,6 +239,30 @@ window.telasDeEntrada = (() => {
       preenche(form, c.ficha);
       for (const k of TRAVADOS) { e[k].disabled = true; e[k].insertAdjacentHTML('afterend', '<em>Definido por Volmir Baez</em>'); }
     }
+    // ----- Rascunho -----
+    const CAMPOS = CAMPOS_FICHA.filter(f => f.k && !f.adm && !e[f.k].disabled);
+    let mexeu = !!rasc?.guardado;
+    function guarda() {
+      if (!rasc || !mexeu) return;
+      const fd = new FormData(form);
+      rasc.guarda({ passo: atual, campos: Object.fromEntries(CAMPOS.map(f => [f.k, f.t === 'dias' ? fd.getAll(f.k) : fd.get(f.k)])) }, deu => { form.toggleAttribute('data-guardado', deu); });
+    }
+    function recupera({ passo, campos }) {
+      for (const f of CAMPOS) {
+        const v = campos[f.k];
+        if (v === undefined) continue;
+        if (f.t === 'dias') form.querySelectorAll(`[name=${f.k}]`).forEach(x => { x.checked = v.includes(x.value); });
+        else { e[f.k].value = v; if (f.t === 'date') e[f.k].dispatchEvent(new Event('input')); }
+      }
+      // Refaz as etapas no histórico, para o botão voltar funcionar. Quem só recarregou ainda tem as suas.
+      if ((history.state?.passo || 0) === passo) return;
+      history.replaceState(null, '');
+      for (let n = 1; n <= passo; n++) history.pushState({ passo: n }, '');
+    }
+    if (rasc?.guardado) recupera(rasc.guardado); else history.replaceState(null, '');
+    mostra();
+    // "focusout" pega o que o navegador ou as sugestões mudam sem avisar que houve digitação.
+    for (const t of ['input', 'change', 'focusout']) form.addEventListener(t, ev => { if (t !== 'focusout') mexeu = true; guarda(); });
     const limite = new Date(); limite.setFullYear(limite.getFullYear() - 18);
     const adulto = [limite.getFullYear(), limite.getMonth() + 1, limite.getDate()].map(x => String(x).padStart(2, '0')).join('-');
     function confere(n) {

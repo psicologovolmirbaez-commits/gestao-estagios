@@ -41,7 +41,7 @@
         const s = Math.ceil(falta / 1000), form = document.querySelector('#dlg[open] form, #porta form');
         meu = false;
         diz(h, 'Você ainda está aí?');
-        diz(p, `O sistema vai desconectar em ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} por falta de uso.` + (form ? ' O que ainda não foi salvo no formulário aberto será perdido.' : ''));
+        diz(p, `O sistema vai desconectar em ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} por falta de uso.` + (form?.hasAttribute('data-guardado') ? ' O que você preencheu fica guardado neste navegador: depois, entre de novo com a mesma conta para continuar.' : form ? ' O que ainda não foi salvo no formulário aberto será perdido.' : ''));
         document.title = `Desconecta em ${Math.ceil(s / 60)} min · ${titulo}`;
         if (!cx.open) { cx.showModal(); botao.focus(); }
       } else {

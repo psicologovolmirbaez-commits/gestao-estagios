@@ -123,23 +123,23 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
     const { data, error } = await sb.rpc('meu_papel');
     if (error) return porta('Sem conexão', 'Não foi possível conferir seu acesso. Verifique a internet.', [['Tentar de novo', () => location.reload()], ['Sair', sair]]);
     const email = session.user.email, caixa = () => { porta('', '', []); return document.getElementById('porta').lastElementChild; };
-    if (data === 'aguardando') { esquecer(); return porta('Cadastro recebido', 'Agora é só esperar a autorização de Volmir Baez. Depois dela, entre de novo com a conta ' + email + '.', [['Conferir de novo', () => location.reload()], ['Sair', sair]]); }
+    if (data === 'aguardando') { esquecer(); rascunho.apaga(); return porta('Cadastro recebido', 'Agora é só esperar a autorização de Volmir Baez. Depois dela, entre de novo com a conta ' + email + '.', [['Conferir de novo', () => location.reload()], ['Sair', sair]]); }
     if (data === 'aceite') {
       const { data: p } = await sb.from('politicas').select('versao,texto').order('versao', { ascending: false }).limit(1).single();
       if (!p) return porta('Sem conexão', 'Não foi possível abrir a política de uso.', [['Tentar de novo', () => location.reload()], ['Sair', sair]]);
       return telasDeEntrada.aceite(caixa(), p, email, async f => { await rpc('politica_aceitar', { p_versao: p.versao, p_confirma: !!f.aceita, p_aceita: !!f.aceita }); location.reload(); }, sair);
     }
+    const rasc = data === 'novo_estagio' || !data ? await rascunho.abre(token(), session.user.id) : null;
     // Quem já fez um estágio e tem outro aberto pelo administrador confere a ficha antes de entrar.
     if (data === 'novo_estagio') {
-      esquecer();
       let c;
       try { c = await rpc('novo_estagio_ver', {}); }
       catch (x) { return porta('Sem conexão', x.m, [['Tentar de novo', () => location.reload()], ['Sair', sair]]); }
       return telasDeEntrada.cadastro(caixa(), c, email, async f => {
         const { aceita, manual, ...dados } = f;
         await rpc('novo_estagio_concluir', { p_dados: dados, p_versao: c.politica.versao, p_confirma: !!aceita, p_aceita: !!aceita, p_manual: manual ? MANUAL.versao : null });
-        location.reload();
-      }, sair);
+        rasc?.apaga(); location.reload();
+      }, sair, rasc);
     }
     if (!data && token()) {
       const t = token();
@@ -150,8 +150,8 @@ if (window.top !== window.self) throw new Error('Este site não abre dentro de o
       return telasDeEntrada.cadastro(caixa(), c, email, async f => {
         const { aceita, manual, ...dados } = f;
         await rpc('convite_concluir', { p_token: t, p_dados: dados, p_versao: c.politica.versao, p_confirma: !!aceita, p_aceita: !!aceita, p_manual: manual ? MANUAL.versao : null });
-        esquecer(); location.reload();
-      }, sair);
+        rasc?.apaga(); esquecer(); location.reload();
+      }, sair, rasc);
     }
     if (data) esquecer();
     if (!data) return porta('Acesso não liberado', 'A conta ' + session.user.email + ' não tem acesso a este sistema.', [['Usar outra conta', sair]]);
