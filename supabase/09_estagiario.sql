@@ -104,8 +104,26 @@ declare v_est text := privado.meu_estagiario();
 begin
   if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
   return (select privado.so_campos(r.dados, privado.campos_da_pessoa() || array['semestre','modalidade','tipo','clinica','inicio','fim','meta','semanal','dias','ampliada','conferido','mudou','novoInicio','novoFim','novoMeta','novoSemanal','novoDias'])
-      || jsonb_build_object('faculdade', (select f.dados->>'nome' from public.registros f where f.colecao = 'faculdades' and f.id = r.dados->>'faculdade'))
+      || jsonb_build_object('faculdade', (select f.dados->>'nome' from public.registros f where f.colecao = 'faculdades' and f.id = r.dados->>'faculdade'),
+        'pediuExclusao', (select quando from public.pedidos_exclusao where estagiario = v_est))
     from privado.fichas r where r.id = v_est);
+end $$;
+
+-- O estagiário não apaga nada: pede, e o administrador encerra o estágio e apaga os dados pessoais. Até lá, nada muda e dá para desistir.
+create or replace function public.exclusao_pedir() returns timestamptz language plpgsql security definer set search_path = '' as $$
+declare v_est text := privado.meu_estagiario();
+begin
+  if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
+  if not privado.limitar('exclusao:' || v_est, 10, 86400) then raise exception 'Muitos pedidos em um dia. Tente amanhã.'; end if;
+  insert into public.pedidos_exclusao (estagiario) values (v_est) on conflict do nothing;
+  return (select quando from public.pedidos_exclusao where estagiario = v_est);
+end $$;
+
+create or replace function public.exclusao_desistir() returns void language plpgsql security definer set search_path = '' as $$
+declare v_est text := privado.meu_estagiario();
+begin
+  if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
+  delete from public.pedidos_exclusao where estagiario = v_est;
 end $$;
 
 -- Só o contato. Qualquer outro campo que vier no pedido é ignorado.

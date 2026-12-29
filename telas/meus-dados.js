@@ -3,6 +3,7 @@ import { dataBr } from '../base/datas.js?v=66';
 import { $, toast } from '../base/dom.js?v=66';
 import { telasDeEntrada } from './entrada.js?v=66';
 import { espera, lido } from './lido.js?v=66';
+import { blocoExclusao } from './pedido-exclusao.js?v=66';
 
 // O formulário fica em entrada.js.
 export function telaDados() {
@@ -38,6 +39,7 @@ export function telaDados() {
         },
         lido.cumpridas,
       );
+    if (cx && !$('mexc')) cx.firstElementChild.insertAdjacentHTML('beforeend', blocoExclusao(d.pediuExclusao));
   });
   return '<div id="md"></div>';
 }

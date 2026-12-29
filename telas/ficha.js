@@ -11,7 +11,7 @@ import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=66';
 import { ENCERRADOS } from '../regras/opcoes.js?v=66';
 import { fh } from '../regras/tempo.js?v=66';
 import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=66';
-import { fichaTempo } from './ficha-tempo.js?v=66';
+import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=66';
 import { avisoDoTermino } from './supervisao.js?v=66';
 
 // Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
@@ -138,7 +138,7 @@ export function abreFicha(c, id) {
           estado.dados.atendimentos.filter(p => p.paciente === id),
         ),
       );
-  $('dlg').innerHTML = `<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2>${c === 'estagiarios' ? fichaTempo(x) : ''}<dl>${s.f
+  $('dlg').innerHTML = `<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2>${c === 'estagiarios' ? fichaPedido(x) + fichaTempo(x) : ''}<dl>${s.f
     .filter(f => f.k && !['nome', 'titulo'].includes(f.k) && !(c === 'atendimentos' && f.k === 'situacao') && !(f.k === 'ampliada' && !x.ampliada))
     .map(f => {
       const v = valorDe(c, f.k, x);

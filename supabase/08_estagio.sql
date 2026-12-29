@@ -122,9 +122,10 @@ begin
       'paciente', (select p.dados->>'nome' from public.registros p where p.colecao = 'pacientes' and p.id = s.dados->>'paciente')) order by s.dados->>'data', s.dados->>'hora', s.id), '[]') from privado.saida(p_id) s));
 end $$;
 
-create or replace function public.estagiario_encerrar(p_id text, p_versao timestamptz, p_situacao text, p_data text, p_marca text default null, p_cancelar text[] default '{}') returns jsonb
+-- Com p_apagar, os dados pessoais saem na mesma transação: ou acontece tudo, ou nada.
+create or replace function public.estagiario_encerrar(p_id text, p_versao timestamptz, p_situacao text, p_data text, p_marca text default null, p_cancelar text[] default '{}', p_apagar boolean default false) returns jsonb
   language plpgsql security definer set search_path = '' as $$
-declare v jsonb; v_novo jsonb;
+declare v jsonb; v_novo jsonb; v_saida jsonb;
 begin
   perform privado.so_adm();
   perform privado.travar_agenda();
@@ -134,7 +135,10 @@ begin
   if coalesce(p_situacao, '') <> all (array['Concluído','Afastado']) then raise exception 'Escolha a situação.'; end if;
   perform privado.conferir_termino(v->>'inicio', p_data);
   v_novo := privado.gravar_evento('estagiarios', p_id, v || jsonb_build_object('status', p_situacao, 'encerrado', p_data), p_versao);
-  return v_novo || jsonb_build_object('saida', privado.sair(p_id, p_marca, p_cancelar));
+  v_saida := privado.sair(p_id, p_marca, p_cancelar);
+  if p_apagar then v_novo := public.estagiario_apagar_dados(p_id, privado.versao_de('estagiarios', p_id)); end if;
+  delete from public.pedidos_exclusao where estagiario = p_id;
+  return v_novo || jsonb_build_object('saida', v_saida);
 end $$;
 
 -- O que o último encerramento mudou na agenda. "motivo" diz por que o compromisso não pode voltar; vazio quando pode.
@@ -277,7 +281,7 @@ begin
   delete from public.convites where estagiario = any (v_ids) or email = any (v_emails);
   select array_agg(distinct colecao || '/' || registro) into v_ligados from public.historico
     where (colecao = 'estagiarios' and registro = any (v_ids)) or (colecao = 'pessoas' and registro = v_pessoa and privado.dados_de('pessoas', v_pessoa) is null)
-      or (colecao in ('supervisoes', 'horas', 'relatorios') and coalesce(depois, antes)->>'estagiario' = any (v_ids))
+      or (colecao in ('supervisoes', 'horas', 'relatorios', 'pedidos_exclusao') and coalesce(depois, antes)->>'estagiario' = any (v_ids))
       or (colecao = 'convites' and (coalesce(depois, antes)->>'estagiario' = any (v_ids) or coalesce(depois, antes)->>'email' = any (v_emails)));
   delete from public.historico where colecao || '/' || registro = any (v_ligados)
     -- Uma supervisão que passou para outro estagiário continua com ele.

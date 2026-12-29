@@ -61,11 +61,12 @@ export async function abreSaida(id, tipo, versao = estado.servicos?.versao('esta
     );
   const de = (c, e) => r.itens.filter(i => i.colecao === c && i.efeito === e),
     hoje = iso(new Date()),
-    sit = antes.sit || (x.fim && x.fim > hoje ? 'Afastado' : 'Concluído'),
+    pediu = enc && x.pediuExclusao,
+    sit = antes.sit || ((x.fim ? x.fim > hoje : pediu) ? 'Afastado' : 'Concluído'),
     data = antes.data || hoje;
   mostra(
     (enc
-      ? `<p>${nome} deixa de ter acesso ao sistema. O nome e o histórico continuam guardados.</p><fieldset><div class="f w" role="radiogroup" aria-label="Situação">Situação<div class="sits">${[
+      ? `<p>${nome} deixa de ter acesso ao sistema. O nome e o histórico continuam guardados.</p>${pediu ? `<p class="guarda av"><b>${esc(x.nome)} pediu a exclusão do cadastro</b> em ${dataBr(iso(new Date(pediu)))}.</p>` : ''}<fieldset><div class="f w" role="radiogroup" aria-label="Situação">Situação<div class="sits">${[
           ['Concluído', 'Terminou o estágio'],
           ['Afastado', 'Saiu antes do previsto'],
         ]
@@ -74,7 +75,7 @@ export async function abreSaida(id, tipo, versao = estado.servicos?.versao('esta
           )
           .join(
             '',
-          )}</div></div><label class="f">Data de término<input type="date" name="data" required max="${hoje}" ${x.inicio ? `min="${esc(x.inicio)}"` : ''} value="${esc(data)}">${x.fim ? `<em>Previsto no cadastro: ${dataBr(x.fim)}</em>` : ''}</label></fieldset>${semConferir(x)}`
+          )}</div></div><label class="f">Data de término<input type="date" name="data" required max="${hoje}" ${x.inicio ? `min="${esc(x.inicio)}"` : ''} value="${esc(data)}">${x.fim ? `<em>Previsto no cadastro: ${dataBr(x.fim)}</em>` : ''}</label></fieldset>${semConferir(x)}${pediu ? `<section><ul><li><label><input type="checkbox" name="apagar" ${antes.apagar === false ? '' : 'checked'}>Apagar também os dados pessoais</label></li></ul><p>Telefone, endereço, nascimento, contato de emergência, preferências e observações. Não dá para desfazer.</p></section>` : ''}`
       : `<p>O cadastro de ${nome} será apagado. ${r.itens.length ? 'Veja o que muda na agenda:' : 'Nada muda na agenda.'}</p>`) +
       blocoSaida(
         de('atendimentos', 'fica'),
@@ -112,9 +113,9 @@ $('dlg2').addEventListener('submit', async e => {
     if (s.tipo === 'encerrar') {
       const r = estado.demo
         ? gravaNoExemplo('estagiarios', x.id, { ...x, status: f.get('sit'), encerrado: f.get('data') })
-        : await servico().encerrar(s.id, s.versao, f.get('sit'), f.get('data'), vai);
+        : await servico().encerrar(s.id, s.versao, f.get('sit'), f.get('data'), { ...vai, p_apagar: f.has('apagar') });
       fecha();
-      toast('Estágio encerrado.' + n(r?.cancelados), () => abreReabre(x.id));
+      toast((f.has('apagar') ? 'Estágio encerrado e dados pessoais apagados.' : 'Estágio encerrado.') + n(r?.cancelados), () => abreReabre(x.id));
       if (estado.tela === 'historico') historico.le(true);
     } else {
       const [canc, desfaz] = await exclui('estagiarios', s.id, x, s.versao, vai);
@@ -122,6 +123,6 @@ $('dlg2').addEventListener('submit', async e => {
       toast('Excluído.' + n(canc), () => desfeita(desfaz));
     }
   } catch (er) {
-    if (saida === s) abreSaida(s.id, s.tipo, s.versao, er?.m || FALHA, { sit: f.get('sit'), data: f.get('data') });
+    if (saida === s) abreSaida(s.id, s.tipo, s.versao, er?.m || FALHA, { sit: f.get('sit'), data: f.get('data'), apagar: f.has('apagar') });
   }
 });

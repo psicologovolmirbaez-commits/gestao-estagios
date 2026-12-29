@@ -73,9 +73,10 @@ export function pintaResumo() {
   const n = s => daClinica('estagiarios').filter(e => e.status === s).length,
     t = daClinica('pacientes').filter(p => p.status === 'Em tratamento').length,
     a = n('Ativo'),
-    g = n('Aguardando autorização');
+    g = n('Aguardando autorização'),
+    p = daClinica('estagiarios').filter(e => e.pediuExclusao && e.status === 'Ativo').length;
   $('sub').textContent =
     estado.tela === 'semana'
-      ? `${a} ${a === 1 ? 'estagiário ativo' : 'estagiários ativos'} e ${t} ${t === 1 ? 'paciente' : 'pacientes'} em tratamento`
+      ? `${a} ${a === 1 ? 'estagiário ativo' : 'estagiários ativos'} e ${t} ${t === 1 ? 'paciente' : 'pacientes'} em tratamento${p ? `. ${p === 1 ? '1 pedido' : p + ' pedidos'} de exclusão de cadastro em Estagiários` : ''}`
       : `${a} ${a === 1 ? 'ativo' : 'ativos'}${g ? ` e ${g} aguardando autorização` : ''}`;
 }

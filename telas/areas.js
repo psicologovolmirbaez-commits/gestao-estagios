@@ -15,6 +15,7 @@ import { telaDados } from './meus-dados.js?v=66';
 import { formColegas, formEnvio, meus, verMeu } from './meus-relatorios.js?v=66';
 import { acaoAgenda, agenda } from './minha-agenda.js?v=66';
 import { abreArquivo } from './pecas-relatorio.js?v=66';
+import { cliqueNaExclusao } from './pedido-exclusao.js?v=66';
 import { formSup } from './pedido-supervisao.js?v=66';
 import { formPolitica } from './politica.js?v=66';
 import { ferrRecebidos, filtraSituacao, formAvalia, recebidos } from './relatorios.js?v=66';
@@ -78,7 +79,8 @@ async function cliqueNasAreas(b) {
         'Registro excluído.',
         'horas',
       );
-  } else if (d.abre) abreArquivo(b);
+  } else if (d.excluime) cliqueNaExclusao(b);
+  else if (d.abre) abreArquivo(b);
   else if (d.aval) formAvalia(d.aval);
   else if (d.rver) verMeu(d.rver);
   else if ('rsit' in d) {

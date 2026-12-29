@@ -4,6 +4,20 @@ import { dataBr, iso } from '../base/datas.js?v=66';
 import { esc } from '../base/dom.js?v=66';
 import { avisoTempo, informado, porConferir, TEMPO } from '../regras/tempo.js?v=66';
 
+// Quem pediu a exclusão do cadastro e espera o encerramento.
+const abreEnc = x => `<button data-encerra="${esc(x.id)}">Encerrar estágio</button>`;
+const quando = x => dataBr(iso(new Date(x.pediuExclusao)));
+export const avisoPedidos = () =>
+  ordem(
+    'estagiarios',
+    daClinica('estagiarios').filter(x => x.pediuExclusao && x.status === 'Ativo'),
+  )
+    .map(x => `<div class="cfg"><div><b>${esc(x.nome)} pediu a exclusão do cadastro</b><p>Em ${quando(x)}.</p></div>${abreEnc(x)}</div>`)
+    .join('');
+export const fichaPedido = x =>
+  x.pediuExclusao && x.status === 'Ativo'
+    ? `<p class="guarda av"><b>Pediu a exclusão do cadastro</b> em ${quando(x)}. Para atender, use “Encerrar estágio”.</p>`
+    : '';
 export function avisoTempos() {
   const l = ordem('estagiarios', daClinica('estagiarios').filter(porConferir));
   if (!l.length) return '';

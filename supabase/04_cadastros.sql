@@ -70,6 +70,7 @@ create or replace function privado.estagio_excluir(p_id text) returns void langu
 declare v_pessoa text := privado.dados_de('estagiarios', p_id)->>'pessoa';
 begin
   delete from public.registros where colecao = 'estagiarios' and id = p_id;
+  delete from public.pedidos_exclusao where estagiario = p_id;
   delete from public.registros where colecao = 'pessoas' and id = v_pessoa and not exists (select 1 from public.registros where colecao = 'estagiarios' and dados->>'pessoa' = v_pessoa);
 end $$;
 

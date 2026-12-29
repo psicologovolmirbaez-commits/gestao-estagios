@@ -65,6 +65,12 @@ create table privado.apagados (
   primary key (colecao, id)
 );
 
+-- Pedidos do estagiário para sair e ter os dados pessoais apagados. Ficam aqui até o administrador encerrar o estágio ou o estagiário desistir.
+create table public.pedidos_exclusao (
+  estagiario text primary key,
+  quando timestamptz not null default now()
+);
+
 create table public.politicas (
   versao integer primary key,
   texto text not null check (length(texto) between 200 and 40000),

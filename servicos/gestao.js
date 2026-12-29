@@ -38,10 +38,12 @@ export const criarServicos = ({ rpc, dados }) => {
       await dados.recarregar(['horas']).catch(() => {});
       return n;
     },
-    // "saida" vem da confirmação de que o estagiário sai: { p_marca, p_cancelar }.
+    // "saida" vem da confirmação de que o estagiário sai: { p_marca, p_cancelar, p_apagar }.
     encerrar: async (id, p_versao, p_situacao, p_data, saida) => {
       const r = await chama('estagiarios', 'estagiario_encerrar', { p_id: id, p_versao, p_situacao, p_data, ...saida });
       dados.guardar('estagiarios', id, r);
+      // Os dados apagados saem de todos os estágios da pessoa.
+      if (saida.p_apagar) await dados.recarregar(['estagiarios']).catch(() => {});
       if (saida.p_marca) await dados.recarregar(AGENDA).catch(() => {});
       return r.saida;
     },

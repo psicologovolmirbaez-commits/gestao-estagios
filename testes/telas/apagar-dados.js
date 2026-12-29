@@ -46,7 +46,10 @@ await foto(p, 'de-vez');
 await p.click('#dlg2 .perigo');
 await calma(p);
 const h = await texto(p, '#hlista');
-ok('saiu do histórico', !/Carla/.test(h) && /Cadastro apagado/.test(h) && t.sql("select count(*) from historico h where h::text ~ 'Carla|carla|51988880005'") === '0');
+ok(
+  'saiu do histórico',
+  !/Carla/.test(h) && /Cadastro apagado/.test(h) && t.sql("select count(*) from historico h where h::text ~ 'Carla|carla|51988880005'") === '0',
+);
 await foto(p, 'historico-depois');
 await p.fill('#hbusca', 'apagou');
 await calma(p, 600);

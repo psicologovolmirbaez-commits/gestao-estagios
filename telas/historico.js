@@ -26,12 +26,14 @@ const EXTRA = {
     ['cancelado_em', 'Cancelado em'],
   ],
   politicas: [],
+  pedidos_exclusao: [],
   entrada: [['ligada', 'Entrada ligada']],
 };
 const ONDE = {
   pessoas: 'Dados pessoais',
   relatorios: 'Relatórios',
   convites: 'Convites',
+  pedidos_exclusao: 'Pedido de exclusão do cadastro',
   politicas: 'Política de uso',
   entrada: 'Convites',
   config: 'Horários de supervisão',
@@ -175,7 +177,8 @@ const nome = r => {
     c = r.colecao;
   if (c === 'pessoas') return x.nome;
   if (r.acao === 'apagou') return 'Cadastro apagado';
-  if (c === 'estagiarios') return estado.dados.estagiarios.find(e => e.id === r.registro)?.nome || pag.nomes[r.registro] || r.registro;
+  if (c === 'estagiarios' || c === 'pedidos_exclusao')
+    return estado.dados.estagiarios.find(e => e.id === r.registro)?.nome || pag.nomes[r.registro] || r.registro;
   if (c === 'relatorios') return x.titulo;
   if (c === 'convites') return x.email || 'Convite por link';
   if (c === 'politicas') return 'Versão ' + x.versao;

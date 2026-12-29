@@ -74,6 +74,8 @@ const sistema = {
   meusDados: () => rpc('meus_dados', {}),
   meusDadosSalvar: p_dados => rpc('meus_dados_salvar', { p_dados }),
   meuTempoSalvar: p_dados => rpc('meu_tempo_salvar', { p_dados }),
+  exclusaoPedir: () => rpc('exclusao_pedir', {}),
+  exclusaoDesistir: () => rpc('exclusao_desistir', {}),
   entradaLigada: () => rpc('entrada_ligada', {}),
   entrada: p_ligada => rpc('entrada_mudar', { p_ligada }),
 };
@@ -100,8 +102,13 @@ async function buscar(c) {
 }
 // As telas mostram cada estágio com os dados da pessoa. É a mesma junção de privado.fichas no banco, inclusive na versão.
 async function buscarFichas() {
-  const [estagios, pessoas] = await Promise.all([buscar('estagiarios'), buscar('pessoas')]),
-    de = new Map(pessoas.map(p => [p.id, p]));
+  const [estagios, pessoas, pedidos] = await Promise.all([
+      buscar('estagiarios'),
+      buscar('pessoas'),
+      ler(sb.from('pedidos_exclusao').select('estagiario,quando')),
+    ]),
+    de = new Map(pessoas.map(p => [p.id, p])),
+    pediu = new Map(pedidos.map(p => [p.estagiario, p.quando]));
   // Um estágio incluído entre as duas leituras fica para a próxima.
   return estagios
     .filter(e => de.has(e.dados.pessoa))
@@ -109,7 +116,7 @@ async function buscarFichas() {
       const p = de.get(e.dados.pessoa);
       return {
         id: e.id,
-        dados: { ...p.dados, ...e.dados },
+        dados: { ...p.dados, ...e.dados, pediuExclusao: pediu.get(e.id) },
         atualizado_em: Date.parse(p.atualizado_em) > Date.parse(e.atualizado_em) ? p.atualizado_em : e.atualizado_em,
       };
     });
@@ -144,7 +151,9 @@ const servicos = criarServicos({
     versao: (c, id) => versoes[c]?.[id] || null,
     guardar: (c, id, r) => {
       if (cache[c]) {
-        cache[c][id] = r.dados;
+        // O pedido de exclusão não faz parte da ficha: continua até o estágio ser encerrado.
+        const pediuExclusao = r.dados.status === 'Ativo' && cache[c][id]?.pediuExclusao;
+        cache[c][id] = pediuExclusao ? { ...r.dados, pediuExclusao } : r.dados;
         versoes[c][id] = r.versao;
         avisar(c);
       }

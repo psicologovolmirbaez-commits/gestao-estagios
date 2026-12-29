@@ -10,7 +10,7 @@ import { areas } from './areas.js?v=66';
 import { semana } from './calendario.js?v=66';
 import { telasDeEntrada } from './entrada.js?v=66';
 import { portal, SUGESTOES } from './estudos.js?v=66';
-import { avisoTempos } from './ficha-tempo.js?v=66';
+import { avisoPedidos, avisoTempos } from './ficha-tempo.js?v=66';
 import { historico } from './historico.js?v=66';
 import { chipsFase, daFase, DATADAS, linhas, tabela } from './lista.js?v=66';
 import { listaPedidos } from './supervisao.js?v=66';
@@ -95,7 +95,7 @@ function pintaTela() {
     h = `<section class="vazio"><h2>Monte a biblioteca do estágio</h2><p>Adicione livros e temas, ou comece com ${SUGESTOES.length} obras conhecidas de TCC, sistêmica, entrevista motivacional e prevenção de recaída. Você pode editar ou excluir cada uma.</p><div><button class="pri" data-sug="1">Adicionar as ${SUGESTOES.length} sugestões</button></div></section>`;
   else
     h +=
-      (estado.tela === 'supervisoes' ? listaPedidos() : estado.tela === 'estagiarios' ? avisoTempos() : '') +
+      (estado.tela === 'supervisoes' ? listaPedidos() : estado.tela === 'estagiarios' ? avisoPedidos() + avisoTempos() : '') +
       (datada ? chipsFase(l) : '') +
       (r.length
         ? (f => tabela(estado.tela, f.itens) + f.rodape)(

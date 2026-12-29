@@ -58,3 +58,30 @@ select t.fora($f$insert into t.cadastro values ('estagiarios','e5','{"nome":"Qua
 select t.fora($f$insert into aceites (email, estagiario, versao, confirmou_envio, aceitou_politica) values ('e4@x.com','e5',1,true,true)$f$) \g /dev/null
 select estagiario_apagar_de_vez('e4') \g /dev/null
 select t.ok('o cadastro novo e o aceite dele ficam', t.dado('estagiarios','e5')->>'email' = 'e4@x.com' and exists (select 1 from aceites where estagiario = 'e5') and not exists (select 1 from historico where registro = 'e4' and acao <> 'apagou'));
+
+\echo --- Pedido do estagiário
+select t.como('e1@x.com') \g /dev/null
+select exclusao_pedir() as um \gset
+select t.ok('pede, e pedir de novo não muda a data', exclusao_pedir() = :'um');
+select t.ok('e o pedido aparece em Meus dados', (meus_dados()->>'pediuExclusao')::timestamptz = :'um');
+select t.ok('não lê os pedidos', (select count(*) = 0 from pedidos_exclusao));
+select t.recusa('nem grava direto', $$insert into pedidos_exclusao values ('e2')$$, 'permission denied');
+select t.ok('nada mudou na ficha', t.dado('estagiarios','e1') @> '{"status":"Ativo","cidade":"SEGREDO"}');
+select exclusao_desistir() \g /dev/null
+select t.ok('desiste', meus_dados()->>'pediuExclusao' is null);
+select exclusao_pedir() \g /dev/null
+select t.como('sem@x.com') \g /dev/null
+select t.recusa('quem não é estagiário não pede', $$select exclusao_pedir()$$, 'sem acesso');
+select t.como('adm@x.com') \g /dev/null
+select t.ok('o administrador vê o pedido', (select count(*) = 1 from pedidos_exclusao where estagiario = 'e1'));
+select t.recusa('data errada não encerra nem apaga', $$select estagiario_encerrar('e1', t.versao('estagiarios','e1'), 'Afastado', '2099-01-01', estagiario_saida('e1')->>'marca', '{}', true)$$, 'futura');
+select t.ok('nada saiu', t.dado('estagiarios','e1')->>'cidade' = 'SEGREDO' and exists (select 1 from pedidos_exclusao));
+select t.ok('encerra e apaga juntos', estagiario_encerrar('e1', t.versao('estagiarios','e1'), 'Afastado', '2026-12-01', estagiario_saida('e1')->>'marca', '{}', true)->'dados' @> '{"status":"Afastado","encerrado":"2026-12-01","cidade":"","nome":"Um"}');
+select t.ok('o pedido foi atendido e nada resta', not exists (select 1 from pedidos_exclusao) and not exists (select 1 from historico where registro = 'e1' and historico::text ~ 'SEGREDO'));
+select t.ok('ainda dá para reabrir', estagiario_reabrir('e1', t.versao('estagiarios','e1'), estagiario_reabertura('e1')->>'marca', '{}')->'dados'->>'status' = 'Ativo');
+select t.como('e1@x.com') \g /dev/null
+select exclusao_pedir() \g /dev/null
+select meus_dados_salvar(meus_dados() || '{"telefone":"51988887777","cidade":"Canoas","endereco":"R","numero":"1","complemento":"C","bairro":"B","urgNome":"U","urgPar":"Outro","urgTel":"5134701234"}') \g /dev/null
+select t.como('adm@x.com') \g /dev/null
+select t.ok('sem marcar, encerra e mantém os dados', estagiario_encerrar('e1', t.versao('estagiarios','e1'), 'Afastado', '2026-12-01', estagiario_saida('e1')->>'marca')->'dados' @> '{"status":"Afastado","cidade":"Canoas"}');
+select t.ok('e o pedido sai', not exists (select 1 from pedidos_exclusao));
