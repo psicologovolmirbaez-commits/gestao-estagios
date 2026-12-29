@@ -1,0 +1,29 @@
+# Consulta o banco uma vez por dia, porque o plano gratuito pausa projetos sem uso. Só leitura: não vê nem grava dados.
+# A chave é a pública, a mesma que o site usa. Em repositório público, o GitHub desliga esta rotina após 60 dias sem
+# atividade no repositório: para religar, abra Actions, "Banco ativo", "Enable workflow".
+name: Banco ativo
+on:
+  schedule:
+    - cron: '17 9 * * *' # 6h17 em Brasília
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/banco-ativo.yml']
+permissions:
+  contents: read
+jobs:
+  consulta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Consultar o banco
+        run: |
+          url=$(grep -oE 'https://[a-z0-9]+\.supabase\.co' servicos/conexao.js | head -1)
+          chave=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+' servicos/conexao.js | head -1)
+          test -n "$url" && test -n "$chave"
+          # GET faz o banco abrir uma transação só de leitura; nela, esta função termina sem fazer nada.
+          for i in 1 2 3; do
+            curl -sS --fail-with-body --max-time 30 --retry 4 --retry-delay 20 --retry-all-errors \
+              -o /dev/null -w "Consulta $i: resposta %{http_code}\n" -H "apikey: $chave" "$url/rest/v1/rpc/limite_de_uso"
+            sleep 5
+          done
