@@ -1,24 +1,24 @@
 // Junta as telas que falam com o servidor: como abrir, pintar e tratar o clique de cada uma.
-import { fecha } from '../base/dialogo.js?v=66';
-import { $, toast } from '../base/dom.js?v=66';
-import { estado } from '../base/estado.js?v=66';
-import { textoDoErro } from '../base/formulario.js?v=66';
-import { conexao } from '../servicos/conexao.js?v=66';
-import { abrir } from './abrir.js?v=66';
-import { cliqueNaAgenda, rotaDaAgenda, venceAgenda } from './agenda.js?v=66';
-import { entendi, verAvisos } from './avisos-supervisao.js?v=66';
-import { autoriza, convites, formConvite, mostraLink, recusa } from './convites.js?v=66';
-import { formRegra } from './horarios-supervisao.js?v=66';
-import { formHoras, horas } from './horas.js?v=66';
-import { lido } from './lido.js?v=66';
-import { telaDados } from './meus-dados.js?v=66';
-import { formColegas, formEnvio, meus, verMeu } from './meus-relatorios.js?v=66';
-import { acaoAgenda, agenda } from './minha-agenda.js?v=66';
-import { abreArquivo } from './pecas-relatorio.js?v=66';
-import { cliqueNaExclusao } from './pedido-exclusao.js?v=66';
-import { formSup } from './pedido-supervisao.js?v=66';
-import { formPolitica } from './politica.js?v=66';
-import { ferrRecebidos, filtraSituacao, formAvalia, recebidos } from './relatorios.js?v=66';
+import { fecha } from '../base/dialogo.js?v=67';
+import { $, toast } from '../base/dom.js?v=67';
+import { estado } from '../base/estado.js?v=67';
+import { textoDoErro } from '../base/formulario.js?v=67';
+import { conexao } from '../servicos/conexao.js?v=67';
+import { abrir } from './abrir.js?v=67';
+import { cliqueNaAgenda, rotaDaAgenda, venceAgenda } from './agenda.js?v=67';
+import { entendi, verAvisos } from './avisos-supervisao.js?v=67';
+import { autoriza, convites, formConvite, mostraLink, recusa } from './convites.js?v=67';
+import { formRegra } from './horarios-supervisao.js?v=67';
+import { formHoras, horas } from './horas.js?v=67';
+import { lido } from './lido.js?v=67';
+import { telaDados } from './meus-dados.js?v=67';
+import { formColegas, formEnvio, meus, verMeu } from './meus-relatorios.js?v=67';
+import { acaoAgenda, agenda } from './minha-agenda.js?v=67';
+import { abreArquivo } from './pecas-relatorio.js?v=67';
+import { cliqueNaExclusao } from './pedido-exclusao.js?v=67';
+import { formSup } from './pedido-supervisao.js?v=67';
+import { formPolitica } from './politica.js?v=67';
+import { ferrRecebidos, filtraSituacao, formAvalia, recebidos } from './relatorios.js?v=67';
 
 async function cliqueNasAreas(b) {
   const d = b.dataset,

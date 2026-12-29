@@ -1,12 +1,12 @@
 // Reabrir um estágio encerrado.
-import { mostraErro } from '../base/campo.js?v=66';
-import { dataBr } from '../base/datas.js?v=66';
-import { fecha } from '../base/dialogo.js?v=66';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=66';
-import { estado } from '../base/estado.js?v=66';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=66';
-import { linhaDoEvento } from './eventos.js?v=66';
-import { historico } from './historico.js?v=66';
+import { mostraErro } from '../base/campo.js?v=67';
+import { dataBr } from '../base/datas.js?v=67';
+import { fecha } from '../base/dialogo.js?v=67';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=67';
+import { estado } from '../base/estado.js?v=67';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=67';
+import { linhaDoEvento } from './eventos.js?v=67';
+import { historico } from './historico.js?v=67';
 
 // Reabrir um estágio encerrado por engano. O banco diz o que pode voltar para a agenda e por que o resto não pode; a tela mostra e pede a confirmação.
 let reabertura = null;

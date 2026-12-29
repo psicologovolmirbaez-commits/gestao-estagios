@@ -1,10 +1,10 @@
 // Relatórios recebidos: lista, avaliação e arquivo ao lado. Só do administrador.
-import { fecha } from '../base/dialogo.js?v=66';
-import { $, BOTAO_FILTROS, esc, ico, toast } from '../base/dom.js?v=66';
-import { estado, pinta } from '../base/estado.js?v=66';
-import { abreDialogo, aoEnviar, opcoesHtml, textoDoErro } from '../base/formulario.js?v=66';
-import { abrir } from './abrir.js?v=66';
-import { espera, lido } from './lido.js?v=66';
+import { fecha } from '../base/dialogo.js?v=67';
+import { $, BOTAO_FILTROS, esc, ico, toast } from '../base/dom.js?v=67';
+import { estado, pinta } from '../base/estado.js?v=67';
+import { abreDialogo, aoEnviar, opcoesHtml, textoDoErro } from '../base/formulario.js?v=67';
+import { abrir } from './abrir.js?v=67';
+import { espera, lido } from './lido.js?v=67';
 import {
   abreVersao,
   anteriores,
@@ -23,7 +23,7 @@ import {
   TIPOS,
   tituloDe,
   VAI,
-} from './pecas-relatorio.js?v=66';
+} from './pecas-relatorio.js?v=67';
 
 const RECENTES = 5; // quantos devolvidos e aprovados aparecem com todos os grupos na tela
 const dono = r => estado.dados.estagiarios.find(e => e.id === r.estagiario);

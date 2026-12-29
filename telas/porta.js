@@ -1,10 +1,10 @@
 // Login com Google e o que aparece antes de entrar: convite, aceite da política e avisos.
-import { estado } from '../base/estado.js?v=66';
-import { MANUAL } from '../base/manual.js?v=66';
-import { rascunho } from '../base/rascunho.js?v=66';
-import { sessao } from '../base/sessao.js?v=66';
-import { entrou, rpc, sb, URL_BD } from '../servicos/conexao.js?v=66';
-import { telasDeEntrada } from './entrada.js?v=66';
+import { estado } from '../base/estado.js?v=67';
+import { MANUAL } from '../base/manual.js?v=67';
+import { rascunho } from '../base/rascunho.js?v=67';
+import { sessao } from '../base/sessao.js?v=67';
+import { entrou, rpc, sb, URL_BD } from '../servicos/conexao.js?v=67';
+import { telasDeEntrada } from './entrada.js?v=67';
 
 // Só se cumpre quando a pessoa entra.
 let liberar;
@@ -22,6 +22,19 @@ if (convite) {
   } catch (_) {}
   history.replaceState(null, '', location.pathname + location.search);
 }
+// O link de um aviso por e-mail diz a tela (#agenda). Quem ainda precisa entrar volta a ela depois do login do Google.
+if (/^#[a-z]+$/.test(location.hash)) {
+  try {
+    sessionStorage.destino = location.hash;
+  } catch (_) {}
+}
+const voltarAoDestino = () => {
+  try {
+    const d = sessionStorage.destino;
+    delete sessionStorage.destino;
+    if (d && !location.hash) history.replaceState(null, '', d);
+  } catch (_) {}
+};
 const token = () => {
   try {
     return convite || sessionStorage.convite || '';
@@ -230,6 +243,7 @@ async function comecar() {
   }
   if (data) esquecer();
   if (!data) return porta('Acesso não liberado', 'A conta ' + session.user.email + ' não tem acesso a este sistema.', [['Usar outra conta', sair]]);
+  voltarAoDestino();
   entrou(data);
   document.getElementById('porta')?.remove();
   document.getElementById('app').hidden = false;

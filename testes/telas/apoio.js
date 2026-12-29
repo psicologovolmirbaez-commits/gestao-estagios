@@ -14,13 +14,13 @@ const TIPOS = { '.js': 'text/javascript', '.html': 'text/html', '.svg': 'image/s
 const FOTOS = process.env.FOTOS; // pasta para guardar as imagens; sem ela, nenhuma é feita
 
 export const lit = x => (x === null || x === undefined ? 'null' : "'" + (typeof x === 'object' ? JSON.stringify(x) : String(x)).replace(/'/g, "''") + "'");
-const TEXTOS = ['p_cancelar', 'p_devolver']; // parâmetros que no banco são text[]
+const TEXTOS = ['p_cancelar', 'p_devolver', 'p_ids']; // parâmetros que no banco são listas
 const parametros = a =>
   Object.entries(a)
     .map(([k, v]) => `${k}=>${TEXTOS.includes(k) ? lit(`{${v.join(',')}}`) : lit(v)}`)
     .join(',');
 
-// "dados" é um arquivo da pasta dados; "comServidor" liga a função "servidor" de verdade, com Drive e e-mail imitados.
+// "dados" é um arquivo da pasta dados; "comServidor" liga a função "servidor" de verdade, com Drive e e-mail imitados; com o nome de outra função, liga essa.
 export async function iniciar(nome, dados, { comServidor = false } = {}) {
   let servidor = null;
   const banco = 'tela_' + nome.replace(/\W/g, '_') + '_' + process.pid;
@@ -90,7 +90,7 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
   });
   await new Promise(f => site.listen(0, '127.0.0.1', f));
   const url = `http://127.0.0.1:${site.address().port}`;
-  if (comServidor) servidor = await ligaServidor(url, rpc);
+  if (comServidor) servidor = await ligaServidor(url, rpc, comServidor === true ? 'servidor' : comServidor);
   const b = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
 
   let falhas = 0,

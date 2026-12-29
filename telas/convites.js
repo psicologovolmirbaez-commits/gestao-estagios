@@ -1,12 +1,12 @@
 // Convites, autorização de cadastros e entrada dos estagiários.
-import { $, esc, tag } from '../base/dom.js?v=66';
-import { estado } from '../base/estado.js?v=66';
-import { abreDialogo, acoes, aoEnviar } from '../base/formulario.js?v=66';
-import { fatiaDaTela } from '../base/paginas.js?v=66';
-import { gravaNoExemplo, servico } from '../servicos/gravar.js?v=66';
-import { abrir } from './abrir.js?v=66';
-import { espera, lido } from './lido.js?v=66';
-import { dataHora } from './pecas-relatorio.js?v=66';
+import { $, esc, tag } from '../base/dom.js?v=67';
+import { estado } from '../base/estado.js?v=67';
+import { abreDialogo, acoes, aoEnviar } from '../base/formulario.js?v=67';
+import { fatiaDaTela } from '../base/paginas.js?v=67';
+import { gravaNoExemplo, servico } from '../servicos/gravar.js?v=67';
+import { abrir } from './abrir.js?v=67';
+import { espera, lido } from './lido.js?v=67';
+import { dataHora } from './pecas-relatorio.js?v=67';
 
 const situacaoDoConvite = c => (c.concluido_em ? 'Concluído' : c.cancelado_em ? 'Cancelado' : new Date(c.expira_em) < new Date() ? 'Vencido' : 'Pendente');
 export function convites() {

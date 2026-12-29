@@ -139,6 +139,7 @@ declare r record; a privado.apagados; v jsonb; v_n integer := 0; v_eventos text[
 begin
   perform privado.so_adm();
   perform privado.travar_agenda();
+  perform set_config('app.sem_aviso', '1', true); -- voltar uma cópia não manda e-mail a ninguém
   if jsonb_typeof(p_registros) is distinct from 'array' then raise exception 'Este arquivo não é uma cópia de segurança válida.'; end if;
   -- As pessoas entram antes, porque os estágios apontam para elas.
   for r in select x->>'colecao' as colecao, x->>'id' as id, x->'dados' as dados from jsonb_array_elements(p_registros) x order by x->>'colecao' is distinct from 'pessoas' loop

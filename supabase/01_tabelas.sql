@@ -1,4 +1,4 @@
--- Tabelas, chaves e índices. O navegador só lê, e só o que as políticas de 13_permissoes.sql deixam; toda gravação passa pelas funções dos outros arquivos.
+-- Tabelas, chaves e índices. O navegador só lê, e só o que as políticas de 14_permissoes.sql deixam; toda gravação passa pelas funções dos outros arquivos.
 create schema if not exists privado;
 
 -- Quem administra, incluído à mão: insert into privado.administradores values ('email@gmail.com', 'Nome e Sobrenome', true);
@@ -12,7 +12,8 @@ create unique index administradores_um_responsavel on privado.administradores (r
 
 -- Chaves de funcionamento. Enquanto 'portal_estagiarios' estiver desligada, só o administrador entra.
 create table privado.ajustes (chave text primary key, ligado boolean not null);
-insert into privado.ajustes values ('portal_estagiarios', false);
+-- 'avisos_email' só deve ser ligada junto com o envio, no script do Google.
+insert into privado.ajustes values ('portal_estagiarios', false), ('avisos_email', false);
 
 -- Contador do limite de uso. Pode se perder em uma queda do banco.
 create unlogged table privado.uso (chave text primary key, inicio timestamptz not null default now(), n integer not null default 1);
@@ -128,6 +129,19 @@ create table public.relatorio_versoes (
   criada_em timestamptz not null default now(),
   unique (relatorio, numero)
 );
+
+-- Avisos por e-mail esperando o envio. "para" é o código do estágio ou 'responsavel'. Não guarda e-mail nem dado de paciente.
+create table privado.avisos (
+  id bigint generated always as identity primary key,
+  tipo text not null check (tipo in ('saida','supervisao_cancelada','cadastro','supervisao','atendimento','relatorio')),
+  registro text not null,
+  para text not null,
+  antes jsonb, -- como a pessoa conhecia o cadastro antes da mudança
+  criado_em timestamptz not null default now(),
+  tentativas integer not null default 0,
+  proxima timestamptz not null default now()
+);
+create unique index avisos_um_por_cadastro on privado.avisos (tipo, registro, para) where tentativas = 0;
 
 -- Arquivos do portal de estudos.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

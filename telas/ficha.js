@@ -1,18 +1,18 @@
 // Ficha de um cadastro, só para ver, com as ações dela.
-import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=66';
-import { mostraErro } from '../base/campo.js?v=66';
-import { dataBr, iso } from '../base/datas.js?v=66';
-import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=66';
-import { estado } from '../base/estado.js?v=66';
-import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=66';
-import { ATIVIDADES, CAMPOS_APAGAVEIS, ESTUDO } from '../regras/campos.js?v=66';
-import { conflito } from '../regras/conflito.js?v=66';
-import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=66';
-import { ENCERRADOS } from '../regras/opcoes.js?v=66';
-import { fh } from '../regras/tempo.js?v=66';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=66';
-import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=66';
-import { avisoDoTermino } from './supervisao.js?v=66';
+import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=67';
+import { mostraErro } from '../base/campo.js?v=67';
+import { dataBr, iso } from '../base/datas.js?v=67';
+import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=67';
+import { estado } from '../base/estado.js?v=67';
+import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=67';
+import { ATIVIDADES, CAMPOS_APAGAVEIS, ESTUDO } from '../regras/campos.js?v=67';
+import { conflito } from '../regras/conflito.js?v=67';
+import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=67';
+import { ENCERRADOS } from '../regras/opcoes.js?v=67';
+import { fh } from '../regras/tempo.js?v=67';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=67';
+import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=67';
+import { avisoDoTermino } from './supervisao.js?v=67';
 
 // Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
 const versoesDe = l => Object.fromEntries(l.map(h => [h.id, estado.servicos?.versao('horas', h.id)]));

@@ -1,5 +1,5 @@
 // O que as telas que falam com o servidor já leram. Nas outras, os dados chegam sozinhos e ficam em estado.dados.
-import { esc } from '../base/dom.js?v=66';
+import { esc } from '../base/dom.js?v=67';
 
 export const lido = {
   sistema: null, // os serviços do servidor

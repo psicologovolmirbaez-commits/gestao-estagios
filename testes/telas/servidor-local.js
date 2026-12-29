@@ -1,4 +1,4 @@
-// A função "servidor" de verdade, rodando no Deno, com o Google Drive e o e-mail imitados na memória.
+// Uma função do Supabase ("servidor" ou "avisos") de verdade, rodando no Deno, com o Google Drive e o e-mail imitados na memória.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
@@ -7,6 +7,7 @@ import path from 'node:path';
 
 const AQUI = import.meta.dirname;
 const DENO = process.env.DENO || [path.join(AQUI, '../node_modules/.bin/deno')].find(existsSync) || 'deno';
+export const CHAVE = 'z'.repeat(64);
 const portaLivre = () =>
   new Promise(f => {
     const s = net.createServer().listen(0, '127.0.0.1', () => {
@@ -15,11 +16,11 @@ const portaLivre = () =>
     });
   });
 
-export async function ligaServidor(site, rpc) {
+export async function ligaServidor(site, rpc, funcao = 'servidor') {
   const porta = await portaLivre(),
     pasta = mkdtempSync(path.join(os.tmpdir(), 'servidor-')),
     arquivo = path.join(pasta, 'servidor.ts');
-  const codigo = readFileSync(path.join(AQUI, '../../supabase/functions/servidor/index.ts'), 'utf8');
+  const codigo = readFileSync(path.join(AQUI, '../../supabase/functions', funcao, 'index.ts'), 'utf8');
   writeFileSync(arquivo, codigo.replace('Deno.serve(async', `Deno.serve({ port: ${porta}, hostname: '127.0.0.1' }, async`));
   const env = {
     ...process.env,
@@ -27,7 +28,7 @@ export async function ligaServidor(site, rpc) {
     SUPABASE_ANON_KEY: 'x',
     SUPABASE_SERVICE_ROLE_KEY: 'y',
     SCRIPT_URL: site + '/script',
-    SCRIPT_CHAVE: 'z',
+    SCRIPT_CHAVE: CHAVE,
     NO_PROXY: '127.0.0.1',
     no_proxy: '127.0.0.1',
     DENO_NO_UPDATE_CHECK: '1',
@@ -75,7 +76,7 @@ export async function ligaServidor(site, rpc) {
       () => 0,
     ))
   ) {
-    if (filho.exitCode !== null || Date.now() > fim) throw new Error('A função "servidor" não ligou: ' + saida);
+    if (filho.exitCode !== null || Date.now() > fim) throw new Error('A função "' + funcao + '" não ligou: ' + saida);
     await new Promise(f => setTimeout(f, 200));
   }
   return local;

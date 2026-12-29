@@ -10,6 +10,11 @@ create trigger anotar after insert or update or delete on public.relatorios for 
 create trigger anotar after insert or update or delete on public.pedidos_exclusao for each row execute function privado.anotar_tabela('estagiario');
 create trigger anotar after insert or update or delete on public.politicas for each row execute function privado.anotar_tabela('versao');
 
+-- Avisos por e-mail (13_avisos). O nome começa com "z" para rodar depois do histórico.
+create trigger z_avisar after insert or update or delete on public.registros for each row execute function privado.avisar();
+create trigger z_avisar after update of situacao on public.relatorios for each row execute function privado.avisar();
+create trigger z_avisar after insert on public.pedidos_exclusao for each row execute function privado.avisar();
+
 -- O que for criado daqui para a frente também nasce fechado.
 alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
 alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
@@ -30,6 +35,7 @@ alter table privado.administradores enable row level security;
 alter table privado.ajustes enable row level security;
 alter table privado.uso enable row level security;
 alter table privado.apagados enable row level security;
+alter table privado.avisos enable row level security;
 alter table public.registros enable row level security;
 alter table public.historico enable row level security;
 alter table public.politicas enable row level security;
@@ -163,7 +169,9 @@ grant execute on function
   public.relatorio_confirmar(uuid, text),
   public.relatorio_desistir(uuid),
   public.arquivo_local(uuid),
-  public.relatorio_apagar(uuid, text)
+  public.relatorio_apagar(uuid, text),
+  public.avisos_pegar(),
+  public.avisos_enviados(bigint[])
   to service_role;
 
 -- A API confere o limite de uso antes de cada chamada.

@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 source testes/postgres.sh
 if [ $# -gt 0 ]; then T=("$@"); else
-  T=(); for f in testes/telas/*.js; do n=$(basename "$f" .js); case $n in apoio|cliente|servidor-local) ;; *) T+=("$n"); if grep -q "import.*celular" "$f"; then T+=("$n:celular"); fi ;; esac; done
+  T=(); for f in testes/telas/*.js; do n=$(basename "$f" .js); case $n in apoio|cliente|servidor-local|script-google) ;; *) T+=("$n"); if grep -q "import.*celular" "$f"; then T+=("$n:celular"); fi ;; esac; done
 fi
 L=$(mktemp -d); export L
 um() { local a=$SECONDS; node "testes/telas/${1%%:*}.js" $([[ $1 == *:* ]] && echo "${1#*:}") >"$L/$1" 2>&1; r=$?; if [ $r = 0 ]; then echo "ok      $1: $(tail -1 "$L/$1"), $((SECONDS-a)) s"; else echo "FALHOU  $1"; grep -v '^ok' "$L/$1" | sed 's/^/        /' | head -${LINHAS:-12} | cut -c1-600; fi; return $r; }
