@@ -132,8 +132,10 @@ begin
 end $$;
 
 -- Restaura a cópia de segurança inteira, ou nada. Choque de horário não impede, para a cópia servir em uma emergência: volta contado, para conferência.
-create or replace function public.copia_restaurar(p_registros jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare r record; v jsonb; v_n integer := 0; v_eventos text[] := '{}'; v_regra text;
+-- p_criada é a data da cópia. O que foi apagado a pedido da pessoa depois dela não volta: o campo fica como está hoje, e o cadastro apagado inteiro é pulado.
+-- Sem a data, a cópia conta como antiga.
+create or replace function public.copia_restaurar(p_registros jsonb, p_criada timestamptz default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare r record; a privado.apagados; v jsonb; v_n integer := 0; v_eventos text[] := '{}'; v_regra text;
 begin
   perform privado.so_adm();
   perform privado.travar_agenda();
@@ -143,6 +145,9 @@ begin
     if r.colecao is null or r.id is null or r.id !~ '^[A-Za-z0-9_-]{1,80}$' or r.colecao not in ('pessoas','estagiarios','faculdades','pacientes','atendimentos','supervisoes','reunioes','estudos','horas','config')
       or (r.colecao = 'config' and r.id <> 'supervisao') then raise exception 'A cópia tem um cadastro que o sistema não reconhece. Nada foi restaurado.'; end if;
     if jsonb_typeof(r.dados) is distinct from 'object' or not privado.formato_certo(r.colecao, r.dados) then raise exception 'Esta cópia é de outra versão do sistema. Nada foi restaurado.'; end if;
+    select * into a from privado.apagados where colecao = r.colecao and id = r.id and quando > coalesce(p_criada, '-infinity');
+    if a.id is not null and a.campos is null then continue; end if;
+    if a.id is not null then r.dados := r.dados || privado.so_campos(coalesce(privado.dados_de(r.colecao, r.id), privado.modelo(r.colecao)), a.campos); end if;
     begin
       v := privado.conferido(r.colecao, r.dados, r.dados, true);
       insert into public.registros (colecao, id, dados, atualizado_em) values (r.colecao, r.id, v, clock_timestamp())

@@ -1,18 +1,18 @@
 // Ficha de um cadastro, só para ver, com as ações dela.
-import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=65';
-import { mostraErro } from '../base/campo.js?v=65';
-import { dataBr, iso } from '../base/datas.js?v=65';
-import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=65';
-import { estado } from '../base/estado.js?v=65';
-import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=65';
-import { ATIVIDADES, ESTUDO } from '../regras/campos.js?v=65';
-import { conflito } from '../regras/conflito.js?v=65';
-import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=65';
-import { ENCERRADOS } from '../regras/opcoes.js?v=65';
-import { fh } from '../regras/tempo.js?v=65';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=65';
-import { fichaTempo } from './ficha-tempo.js?v=65';
-import { avisoDoTermino } from './supervisao.js?v=65';
+import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=66';
+import { mostraErro } from '../base/campo.js?v=66';
+import { dataBr, iso } from '../base/datas.js?v=66';
+import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=66';
+import { estado } from '../base/estado.js?v=66';
+import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=66';
+import { ATIVIDADES, CAMPOS_APAGAVEIS, ESTUDO } from '../regras/campos.js?v=66';
+import { conflito } from '../regras/conflito.js?v=66';
+import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=66';
+import { ENCERRADOS } from '../regras/opcoes.js?v=66';
+import { fh } from '../regras/tempo.js?v=66';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=66';
+import { fichaTempo } from './ficha-tempo.js?v=66';
+import { avisoDoTermino } from './supervisao.js?v=66';
 
 // Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
 const versoesDe = l => Object.fromEntries(l.map(h => [h.id, estado.servicos?.versao('horas', h.id)]));
@@ -148,7 +148,7 @@ export function abreFicha(c, id) {
     })
     .join(
       '',
-    )}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c === 'pacientes' && x.status === 'Em tratamento' ? `<button data-transf="${esc(id)}">Transferir de clínica</button>` : ''}${c === 'estagiarios' && x.status === 'Ativo' ? `<button data-encerra="${esc(id)}">Encerrar estágio</button>` : ''}${c === 'estagiarios' && ENCERRADOS.includes(x.status) ? `<button data-reabre="${esc(id)}">Reabrir estágio</button>` : ''}${c === 'estagiarios' && podeNovo(estado.dados.estagiarios, x) ? `<button data-novoest="${esc(id)}">Novo estágio</button>` : ''}<button class="${m.includes('id="fresp"') ? '' : 'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${BOTAO_FECHAR}</div>`;
+    )}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c === 'pacientes' && x.status === 'Em tratamento' ? `<button data-transf="${esc(id)}">Transferir de clínica</button>` : ''}${c === 'estagiarios' && x.status === 'Ativo' ? `<button data-encerra="${esc(id)}">Encerrar estágio</button>` : ''}${c === 'estagiarios' && podeNovo(estado.dados.estagiarios, x) && CAMPOS_APAGAVEIS.some(k => x[k]) ? `<button data-apagadados="${esc(id)}">Apagar dados pessoais</button>` : ''}${c === 'estagiarios' && ENCERRADOS.includes(x.status) ? `<button data-reabre="${esc(id)}">Reabrir estágio</button>` : ''}${c === 'estagiarios' && podeNovo(estado.dados.estagiarios, x) ? `<button data-novoest="${esc(id)}">Novo estágio</button>` : ''}<button class="${m.includes('id="fresp"') ? '' : 'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${BOTAO_FECHAR}</div>`;
   if (!$('dlg').open) $('dlg').showModal();
   $('dlg').scrollTop = 0;
 }

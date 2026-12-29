@@ -1,19 +1,19 @@
 // Formulário de inclusão e edição dos cadastros.
-import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=65';
-import { ligaNumero, mostraErro } from '../base/campo.js?v=65';
-import { fecha } from '../base/dialogo.js?v=65';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=65';
-import { estado } from '../base/estado.js?v=65';
-import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=65';
-import { confereAgenda } from '../regras/conflito.js?v=65';
-import { emailRepetido, mesmoEmail } from '../regras/estagio.js?v=65';
-import { limpaNumero, pontua } from '../regras/numeros.js?v=65';
-import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=65';
-import { confereLimite } from '../regras/tempo.js?v=65';
-import { aDesmarcar, desfeita, exclui, FALHA, salva } from '../servicos/gravar.js?v=65';
-import { abreSaida } from './saida.js?v=65';
-import { avisoDoTermino, respondeSup } from './supervisao.js?v=65';
-import { transfere } from './transferencia.js?v=65';
+import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=66';
+import { ligaNumero, mostraErro } from '../base/campo.js?v=66';
+import { fecha } from '../base/dialogo.js?v=66';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=66';
+import { estado } from '../base/estado.js?v=66';
+import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=66';
+import { confereAgenda } from '../regras/conflito.js?v=66';
+import { emailRepetido, mesmoEmail } from '../regras/estagio.js?v=66';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=66';
+import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=66';
+import { confereLimite } from '../regras/tempo.js?v=66';
+import { aDesmarcar, desfeita, exclui, FALHA, salva } from '../servicos/gravar.js?v=66';
+import { abreSaida } from './saida.js?v=66';
+import { avisoDoTermino, respondeSup } from './supervisao.js?v=66';
+import { transfere } from './transferencia.js?v=66';
 
 // formulário
 // "so" limita a lista a uma situação. Quem já está no registro continua aparecendo, mesmo que a situação tenha mudado.

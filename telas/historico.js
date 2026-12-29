@@ -1,12 +1,12 @@
 // Histórico: pesquisa e lista das alterações. Quem procura é o banco (public.historico_buscar), em todo o histórico; aqui fica só a página aberta.
-import { CADASTROS, nomeDe, valorDe } from '../base/cadastros.js?v=65';
-import { iso } from '../base/datas.js?v=65';
-import { $, esc, toast } from '../base/dom.js?v=65';
-import { alvo, estado, noPortal } from '../base/estado.js?v=65';
-import * as paginas from '../base/paginas.js?v=65';
-import { palavras, simples, trechos } from '../regras/busca.js?v=65';
-import { CAMPOS_DA_PESSOA } from '../regras/campos.js?v=65';
-import { FALHA, servico } from '../servicos/gravar.js?v=65';
+import { CADASTROS, nomeDe, valorDe } from '../base/cadastros.js?v=66';
+import { iso } from '../base/datas.js?v=66';
+import { $, esc, toast } from '../base/dom.js?v=66';
+import { alvo, estado, noPortal } from '../base/estado.js?v=66';
+import * as paginas from '../base/paginas.js?v=66';
+import { palavras, simples, trechos } from '../regras/busca.js?v=66';
+import { CAMPOS_DA_PESSOA } from '../regras/campos.js?v=66';
+import { FALHA, servico } from '../servicos/gravar.js?v=66';
 
 const COPIA = `<section class="copia"><div><h2>Cópia de segurança</h2><p>Contém dados pessoais: guarde em local seguro. Arquivos em PDF, Word e vídeo não entram, e a restauração traz só os cadastros.</p></div><div class="bar"><button id="copiar">Baixar cópia</button><button id="escolhe">Restaurar</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section>`;
 // Campos que não têm formulário.
@@ -36,7 +36,7 @@ const ONDE = {
   entrada: 'Convites',
   config: 'Horários de supervisão',
 };
-const ACAO = { incluiu: 'Incluiu', alterou: 'Alterou', excluiu: 'Excluiu' };
+const ACAO = { incluiu: 'Incluiu', alterou: 'Alterou', excluiu: 'Excluiu', apagou: 'Apagou' };
 const PERIODOS = [
   ['', 'Todas as datas'],
   ['7', 'Últimos 7 dias'],
@@ -174,6 +174,7 @@ const nome = r => {
   const x = r.depois || r.antes || {},
     c = r.colecao;
   if (c === 'pessoas') return x.nome;
+  if (r.acao === 'apagou') return 'Cadastro apagado';
   if (c === 'estagiarios') return estado.dados.estagiarios.find(e => e.id === r.registro)?.nome || pag.nomes[r.registro] || r.registro;
   if (c === 'relatorios') return x.titulo;
   if (c === 'convites') return x.email || 'Convite por link';
@@ -204,6 +205,7 @@ function mudou(r) {
       })
       .join('')}</dl>`;
   const acao = pals.some(p => p.acoes.includes(r.acao)) ? `<mark>${ACAO[r.acao]}</mark>` : ACAO[r.acao];
+  if (r.acao === 'apagou') return `<p>${acao} ${c === 'pessoas' ? 'os dados pessoais' : 'de vez, a pedido da pessoa'}</p>`;
   // Na inclusão e na exclusão, só aparece o campo que explica por que a linha foi encontrada.
   if (r.acao !== 'alterou') {
     const n = nome(r),
@@ -235,7 +237,7 @@ const linha = r => {
   const cad = CADASTROS[c]?.n || ONDE[c] || c,
     ps = pals.filter(p => p.colecoes.includes(c)),
     dia = quando(r.quando);
-  return `<tr><td><span class="hq">${dia}</span><small class="hj">${dia}, por ${marca(r.quem)}</small></td><td class="hq">${marca(r.quem)}</td><td><b>${marca(nome(r))}</b><br><small>${marcaNome(cad, ps)}${marca(q)}</small></td><td>${mudou(r)}${r.acao === 'excluiu' && CADASTROS[c] && !estado.dados[c].some(y => y.id === r.registro) ? `<button data-recupera="${+r.id}">Recuperar</button>` : ''}${encerrou(r) ? `<button data-reabre="${esc(r.registro)}">Reabrir estágio</button>` : ''}</td></tr>`;
+  return `<tr><td><span class="hq">${dia}</span><small class="hj">${dia}, por ${marca(r.quem)}</small></td><td class="hq">${marca(r.quem)}</td><td><b>${marca(nome(r))}</b><br><small>${marcaNome(cad, ps)}${marca(q)}</small></td><td>${mudou(r)}${r.acao === 'excluiu' && CADASTROS[c] && !estado.dados[c].some(y => y.id === r.registro) ? `<button data-recupera="${+r.id}">Recuperar</button>${c === 'estagiarios' ? ` <button data-apagavez="${esc(r.registro)}" data-nome="${esc(nome(r))}">Apagar de vez</button>` : ''}` : ''}${encerrou(r) ? `<button data-reabre="${esc(r.registro)}">Reabrir estágio</button>` : ''}</td></tr>`;
 };
 const lista = () => {
   if (erro) return `<p class="err" role="alert">${esc(erro)}</p><p><button data-hist="de-novo">Tentar de novo</button></p>`;

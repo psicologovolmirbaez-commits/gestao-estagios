@@ -1,11 +1,11 @@
 // Relatórios do estagiário: lista, envio e correção.
-import { dataBr, iso } from '../base/datas.js?v=65';
-import { fecha } from '../base/dialogo.js?v=65';
-import { $, esc, ico, toast } from '../base/dom.js?v=65';
-import { estado } from '../base/estado.js?v=65';
-import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=65';
-import { abrir } from './abrir.js?v=65';
-import { espera, lido } from './lido.js?v=65';
+import { dataBr, iso } from '../base/datas.js?v=66';
+import { fecha } from '../base/dialogo.js?v=66';
+import { $, esc, ico, toast } from '../base/dom.js?v=66';
+import { estado } from '../base/estado.js?v=66';
+import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=66';
+import { abrir } from './abrir.js?v=66';
+import { espera, lido } from './lido.js?v=66';
 import {
   anteriores,
   arquivo,
@@ -22,7 +22,7 @@ import {
   TIPOS_ESPECIFICO,
   tituloDe,
   VAI,
-} from './pecas-relatorio.js?v=65';
+} from './pecas-relatorio.js?v=66';
 
 export function meus() {
   const p = espera(lido.relatorios);

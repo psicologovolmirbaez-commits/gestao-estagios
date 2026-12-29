@@ -1,6 +1,6 @@
 // Os dois diálogos da página: "dlg", para fichas e formulários, e "dlg2", por cima dele, para confirmações.
-import { $ } from './dom.js?v=65';
-import { estado } from './estado.js?v=65';
+import { $ } from './dom.js?v=66';
+import { estado } from './estado.js?v=66';
 
 export const fecha = () => {
   estado.edicao = estado.ficha = null;

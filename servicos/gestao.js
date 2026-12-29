@@ -54,6 +54,15 @@ export const criarServicos = ({ rpc, dados }) => {
       if (p_devolver.length) await dados.recarregar(AGENDA).catch(() => {});
       return r.voltaram;
     },
+    // Os dados pessoais são da pessoa: mudam em todos os estágios dela.
+    apagarDados: async (p_id, p_versao) => {
+      dados.guardar('estagiarios', p_id, await chama('estagiarios', 'estagiario_apagar_dados', { p_id, p_versao }));
+      await dados.recarregar(['estagiarios']).catch(() => {});
+    },
+    apagarDeVez: async p_id => {
+      await rpc('estagiario_apagar_de_vez', { p_id });
+      await dados.recarregar(['supervisoes']).catch(() => {});
+    },
     situacao: (id, p_situacao) => grava('atendimentos', id, 'atendimento_situacao', { p_situacao }),
     responder: (id, p_situacao, p_resposta) => grava('supervisoes', id, 'supervisao_responder', { p_situacao, p_resposta }),
     transferir: (id, p_clinica, p_data) => grava('pacientes', id, 'paciente_transferir', { p_clinica, p_data }),
@@ -78,8 +87,8 @@ export const criarServicos = ({ rpc, dados }) => {
       await dados.recarregar().catch(() => {});
       return r;
     },
-    restaurar: async p_registros => {
-      const r = await rpc('copia_restaurar', { p_registros });
+    restaurar: async (p_registros, p_criada) => {
+      const r = await rpc('copia_restaurar', { p_registros, p_criada });
       await dados.recarregar().catch(() => {});
       return r;
     },

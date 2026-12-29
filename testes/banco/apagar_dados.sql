@@ -1,0 +1,60 @@
+-- Apagar os dados pessoais de quem saiu e apagar de vez um cadastro já excluído.
+\ir preparo.sql
+create function t.resto(palavra text) returns bigint language sql security definer as $$ select (select count(*) from public.historico h where h::text ~ palavra) + (select count(*) from public.registros r where r::text ~ palavra) $$;
+create function t.cp(c text, i text, d jsonb) returns jsonb language sql as $$ select jsonb_build_object('colecao', c, 'id', i, 'dados', d) $$;
+create function t.bruto(c text, i text) returns jsonb language sql security definer as $$ select dados from public.registros where colecao = c and id = i $$;
+grant execute on all functions in schema t to authenticated;
+select t.fora($f$update registros set dados = dados || '{"telefone":"51999990000","cidade":"SEGREDO","urgNome":"SEGREDO","nascimento":"2000-01-02"}' where colecao = 'pessoas' and id in ('e1','e3')$f$) \g /dev/null
+select t.fora($f$update registros set dados = dados || '{"obs":"SEGREDO","supDia":"Segunda","docsOutros":"Fica"}' where colecao = 'estagiarios' and id = 'e3'$f$) \g /dev/null
+insert into t.cadastro values ('horas','h1','{"estagiario":"e3","data":"2026-05-01","horas":4,"atividade":"Observação da rotina"}');
+
+select t.como('e1@x.com') \g /dev/null
+set role authenticated;
+select t.recusa('estagiário não apaga', $$select estagiario_apagar_dados('e1', now())$$, 'administrador');
+select t.recusa('nem de vez', $$select estagiario_apagar_de_vez('e1')$$, 'administrador');
+select t.recusa('nem lê o que foi apagado', $$select * from privado.apagados$$, 'permission denied');
+select t.como('adm@x.com') \g /dev/null
+
+\echo --- Dados pessoais de quem saiu
+select t.recusa('estágio em aberto', $$select estagiario_apagar_dados('e1', t.versao('estagiarios','e1'))$$, 'estágio em aberto');
+select t.recusa('tela desatualizada', $$select estagiario_apagar_dados('e3', '2020-01-01')$$, 'mudou depois');
+select t.bruto('pessoas','e3') as pessoa, t.bruto('estagiarios','e3') as estagio, clock_timestamp() as antes \gset
+select t.resto('SEGREDO') as com \gset
+select t.ok('devolve a ficha sem os dados', estagiario_apagar_dados('e3', t.versao('estagiarios','e3'))->'dados' @> '{"nome":"Três","email":"e3@x.com","telefone":"","cidade":"","urgNome":"","nascimento":"","obs":"","supDia":"","docsOutros":"Fica","status":"Concluído","encerrado":"2026-07-10"}');
+select t.ok('as horas ficam', t.bruto('horas','h1')->>'horas' = '4');
+select t.ok('nada resta no histórico dela', not exists (select 1 from historico where registro = 'e3' and historico::text ~ 'SEGREDO|51999990000|2000-01-02'));
+select t.ok('o do outro estagiário fica', t.resto('SEGREDO') > 0 and t.resto('SEGREDO') < :com and t.dado('estagiarios','e1')->>'cidade' = 'SEGREDO');
+select t.ok('fica anotado quem apagou', (select quem = 'adm@x.com' and acao = 'apagou' and antes is null from historico where registro = 'e3' order by id desc limit 1));
+select t.recusa('não se recupera', format('select historico_recuperar(%s)', (select max(id) from historico where registro = 'e3' and acao = 'apagou')), 'não pode ser recuperado');
+
+\echo --- Cópia de segurança
+select t.ok('a cópia antiga volta sem o que foi apagado', copia_restaurar(jsonb_build_array(t.cp('pessoas','e3',:'pessoa'), t.cp('estagiarios','e3',:'estagio')), :'antes')->>'total' = '2' and t.dado('estagiarios','e3') @> '{"nome":"Três","telefone":"","cidade":"","obs":"","supDia":"","docsOutros":"Fica"}');
+select t.ok('sem data, conta como antiga', copia_restaurar(jsonb_build_array(t.cp('pessoas','e3',:'pessoa'))) is not null and t.dado('estagiarios','e3')->>'cidade' = '');
+select t.ok('e nada volta pelo histórico', not exists (select 1 from historico where registro = 'e3' and historico::text ~ 'SEGREDO'));
+select estagiario_salvar('e3', t.dado('estagiarios','e3') || '{"telefone":"51988887777"}', t.versao('estagiarios','e3')) \g /dev/null
+select t.ok('telefone informado depois é mantido', copia_restaurar(jsonb_build_array(t.cp('pessoas','e3',:'pessoa')), :'antes') is not null and t.dado('estagiarios','e3')->>'telefone' = '51988887777');
+select t.ok('cópia feita depois volta inteira', copia_restaurar(jsonb_build_array(t.cp('pessoas','e3',:'pessoa'::jsonb || '{"cidade":"Nova"}')), clock_timestamp()) is not null and t.dado('estagiarios','e3')->>'cidade' = 'Nova');
+
+\echo --- Apagar de vez
+select t.recusa('quem ainda está cadastrado', $$select estagiario_apagar_de_vez('e2')$$, 'ainda está cadastrado');
+select t.recusa('quem nunca existiu', $$select estagiario_apagar_de_vez('nada')$$, 'não está mais no histórico');
+select supervisao_salvar('s1', t.su('{"estagiario":"e2","obs":"SEGREDO2"}'), null) \g /dev/null
+select t.fora($f$update registros set dados = dados || '{"cidade":"SEGREDO2"}' where colecao = 'pessoas' and id = 'e2'$f$) \g /dev/null
+select t.fora($f$insert into convites (resumo, email, concluido_em, estagiario) values ('x', 'e2@x.com', now(), 'e2')$f$) \g /dev/null
+select t.bruto('pessoas','e2') as pessoa, t.bruto('estagiarios','e2') as estagio, clock_timestamp() as antes \gset
+select cadastro_excluir('estagiarios', 'e2', t.versao('estagiarios','e2'), estagiario_saida('e2')->>'marca') \g /dev/null
+select t.ok('excluído, continua no histórico', t.resto('SEGREDO2') > 0 and t.resto('e2@x.com') > 0);
+select estagiario_apagar_de_vez('e2') \g /dev/null
+select t.ok('não resta nada', t.resto('SEGREDO2') = 0 and t.resto('e2@x.com') = 0 and not exists (select 1 from aceites where estagiario = 'e2') and not exists (select 1 from convites where estagiario = 'e2') and t.bruto('supervisoes','s1') is null);
+select t.ok('fica só a anotação', (select count(*) = 1 and min(acao) = 'apagou' and min(depois::text) = '{}' from historico where registro = 'e2'));
+select t.recusa('não se desfaz', $$select exclusao_desfazer('estagiarios','e2')$$, 'Não há exclusão');
+select t.recusa('nem se apaga duas vezes', $$select estagiario_apagar_de_vez('e2')$$, 'não está mais no histórico');
+select t.ok('a cópia antiga não o traz de volta', copia_restaurar(jsonb_build_array(t.cp('pessoas','e2',:'pessoa'), t.cp('estagiarios','e2',:'estagio'), t.cp('faculdades','f0',t.bruto('faculdades','f0'))), :'antes')->>'total' = '1' and t.bruto('pessoas','e2') is null);
+select t.ok('os outros não mudaram', t.dado('estagiarios','e1')->>'cidade' = 'SEGREDO' and exists (select 1 from aceites where estagiario = 'e1'));
+
+\echo --- Quem voltou com outro cadastro
+select cadastro_excluir('estagiarios', 'e4', t.versao('estagiarios','e4')) \g /dev/null
+select t.fora($f$insert into t.cadastro values ('estagiarios','e5','{"nome":"Quatro","email":"e4@x.com","status":"Ativo","clinica":"Canoas","tipo":"Estágio básico","faculdade":"f0"}')$f$) \g /dev/null
+select t.fora($f$insert into aceites (email, estagiario, versao, confirmou_envio, aceitou_politica) values ('e4@x.com','e5',1,true,true)$f$) \g /dev/null
+select estagiario_apagar_de_vez('e4') \g /dev/null
+select t.ok('o cadastro novo e o aceite dele ficam', t.dado('estagiarios','e5')->>'email' = 'e4@x.com' and exists (select 1 from aceites where estagiario = 'e5') and not exists (select 1 from historico where registro = 'e4' and acao <> 'apagou'));

@@ -1,29 +1,30 @@
 // Começa o sistema depois da entrada e leva cada clique à ação dele.
-import { fecha } from './base/dialogo.js?v=65';
-import { $, toast } from './base/dom.js?v=65';
-import { alvo, bloqueado, estado, pinta } from './base/estado.js?v=65';
-import { menuCel, pintaRecolhe, pintaTema, recolheMenu, trocaTema } from './base/menu.js?v=65';
-import { anda } from './base/paginas.js?v=65';
-import { CLINICAS } from './regras/opcoes.js?v=65';
-import { conexao } from './servicos/conexao.js?v=65';
-import { areas } from './telas/areas.js?v=65';
-import { diasAbertos } from './telas/calendario.js?v=65';
-import { cliqueDeConferencia, formCorrige } from './telas/conferencia.js?v=65';
-import { baixaCopia, leCopia, restauraCopia } from './telas/copia.js?v=65';
-import { incluiSugestoes } from './telas/estudos.js?v=65';
-import { exemplo } from './telas/exemplo.js?v=65';
-import { abreFicha, mudaSit } from './telas/ficha.js?v=65';
-import { abreFormulario, excluiAberto, troca } from './telas/formulario.js?v=65';
-import { historico } from './telas/historico.js?v=65';
-import { baixaPlanilha } from './telas/lista.js?v=65';
-import { formNovoEstagio } from './telas/novo-estagio.js?v=65';
-import { pintaTudo } from './telas/pintura.js?v=65';
-import { entrada } from './telas/porta.js?v=65';
-import { abreReabre } from './telas/reabrir.js?v=65';
-import { rota } from './telas/rota.js?v=65';
-import { abreSaida, saida } from './telas/saida.js?v=65';
-import { pintaTopo } from './telas/topo.js?v=65';
-import { formTransf } from './telas/transferencia.js?v=65';
+import { fecha } from './base/dialogo.js?v=66';
+import { $, toast } from './base/dom.js?v=66';
+import { alvo, bloqueado, estado, pinta } from './base/estado.js?v=66';
+import { menuCel, pintaRecolhe, pintaTema, recolheMenu, trocaTema } from './base/menu.js?v=66';
+import { anda } from './base/paginas.js?v=66';
+import { CLINICAS } from './regras/opcoes.js?v=66';
+import { conexao } from './servicos/conexao.js?v=66';
+import { abreApagaDados, abreApagaDeVez } from './telas/apagar.js?v=66';
+import { areas } from './telas/areas.js?v=66';
+import { diasAbertos } from './telas/calendario.js?v=66';
+import { cliqueDeConferencia, formCorrige } from './telas/conferencia.js?v=66';
+import { baixaCopia, leCopia, restauraCopia } from './telas/copia.js?v=66';
+import { incluiSugestoes } from './telas/estudos.js?v=66';
+import { exemplo } from './telas/exemplo.js?v=66';
+import { abreFicha, mudaSit } from './telas/ficha.js?v=66';
+import { abreFormulario, excluiAberto, troca } from './telas/formulario.js?v=66';
+import { historico } from './telas/historico.js?v=66';
+import { baixaPlanilha } from './telas/lista.js?v=66';
+import { formNovoEstagio } from './telas/novo-estagio.js?v=66';
+import { pintaTudo } from './telas/pintura.js?v=66';
+import { entrada } from './telas/porta.js?v=66';
+import { abreReabre } from './telas/reabrir.js?v=66';
+import { rota } from './telas/rota.js?v=66';
+import { abreSaida, saida } from './telas/saida.js?v=66';
+import { pintaTopo } from './telas/topo.js?v=66';
+import { formTransf } from './telas/transferencia.js?v=66';
 
 // Clicar em qualquer ponto da linha de uma tabela aciona o botão dela. Links e botões da linha seguem com a própria ação.
 document.addEventListener('click', async e => {
@@ -71,6 +72,8 @@ document.addEventListener('click', async e => {
   else if (d.transf) formTransf(d.transf);
   else if (d.encerra) abreSaida(d.encerra, 'encerrar', estado.edicao?.id === d.encerra ? estado.edicao.versao : saida?.versao);
   else if (d.reabre) abreReabre(d.reabre);
+  else if (d.apagadados) abreApagaDados(d.apagadados);
+  else if (d.apagavez) abreApagaDeVez(d.apagavez, d.nome);
   else if (d.novoest) formNovoEstagio(d.novoest);
   else if (d.corrige) formCorrige(d.corrige);
   else if (d.confere || d.confereh || d.libera) cliqueDeConferencia(b);

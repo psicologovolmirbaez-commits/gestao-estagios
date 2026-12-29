@@ -1,14 +1,14 @@
 // Encerrar ou excluir um estagiário.
-import { mostraErro } from '../base/campo.js?v=65';
-import { dataBr, iso } from '../base/datas.js?v=65';
-import { fecha } from '../base/dialogo.js?v=65';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=65';
-import { estado } from '../base/estado.js?v=65';
-import { porConferir } from '../regras/tempo.js?v=65';
-import { desfeita, exclui, FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=65';
-import { linhaDoEvento } from './eventos.js?v=65';
-import { historico } from './historico.js?v=65';
-import { abreReabre } from './reabrir.js?v=65';
+import { mostraErro } from '../base/campo.js?v=66';
+import { dataBr, iso } from '../base/datas.js?v=66';
+import { fecha } from '../base/dialogo.js?v=66';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=66';
+import { estado } from '../base/estado.js?v=66';
+import { porConferir } from '../regras/tempo.js?v=66';
+import { desfeita, exclui, FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=66';
+import { linhaDoEvento } from './eventos.js?v=66';
+import { historico } from './historico.js?v=66';
+import { abreReabre } from './reabrir.js?v=66';
 
 // Saída do estagiário, em um modal próprio por cima do que estiver aberto. O banco diz o que muda e tem a palavra final; a tela mostra e pede a confirmação.
 export let saida = null;
@@ -16,12 +16,14 @@ const blocoSaida = (l, um, varios, sub, opcao) =>
   l.length
     ? `<section><h3>${l.length === 1 ? um : varios} (${l.length})</h3>${sub ? `<p>${sub}</p>` : ''}<ul>${l.map(i => `<li><span>${linhaDoEvento(i)}</span>${opcao ? `<label><input type="checkbox" name="cancelar" value="${esc(i.id)}">Cancelar este</label>` : ''}</li>`).join('')}</ul></section>`
     : '';
-const avisoDaGuarda = d => {
+// O fim da guarda: cinco anos depois do término, como diz a política de uso.
+export const fimDaGuarda = d => {
   if (!/^20\d\d-\d\d-\d\d$/.test(d)) return '';
   const x = new Date(d + 'T00:00');
   x.setFullYear(x.getFullYear() + 5);
-  return 'Pela política de uso, os dados ficam guardados por cinco anos, até ' + dataBr(iso(x)) + '.';
+  return dataBr(iso(x));
 };
+const avisoDaGuarda = d => fimDaGuarda(d) && `Pela política de uso, os dados ficam guardados por cinco anos, até ${fimDaGuarda(d)}.`;
 const semConferir = x => {
   const n = estado.dados.horas.filter(h => h.estagiario === x.id && !h.conferido).length,
     l = [porConferir(x) && 'datas e horas da ficha', n && (n === 1 ? '1 registro de horas' : n + ' registros de horas')].filter(Boolean);

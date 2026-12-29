@@ -221,3 +221,69 @@ begin
     privado.so_campos(v, array['pessoa','faculdade','semestre','modalidade'])
       || jsonb_build_object('tipo', p_tipo, 'clinica', p_clinica, 'status', 'Aguardando o aluno'), true), null);
 end $$;
+
+-- O que não comprova o estágio e sai quando a pessoa pede a exclusão. Nome, e-mail e o resto ficam pelo prazo da política. Mudou aqui, mude também CAMPOS_APAGAVEIS em regras/campos.js.
+create or replace function privado.campos_apagaveis(p_colecao text) returns text[] language sql immutable set search_path = '' as $$
+  select case p_colecao when 'pessoas' then array(select campo from privado.campos('pessoas') where campo not in ('nome', 'email'))
+    when 'estagiarios' then array['supDia','supHora','supDia2','supHora2','supForma','pendencias','info','obs'] end
+$$;
+
+-- Apaga os dados pessoais de quem já saiu, em todos os estágios da pessoa e também no histórico. Não tem volta.
+create or replace function public.estagiario_apagar_dados(p_id text, p_versao timestamptz) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_pessoa text; r record; v_vazio jsonb;
+begin
+  perform privado.so_adm();
+  perform privado.travar_agenda();
+  perform privado.conferir_versao('estagiarios', p_id, p_versao);
+  v_pessoa := privado.dados_de('estagiarios', p_id)->>'pessoa';
+  if v_pessoa is null then raise exception 'Este estagiário não está mais cadastrado.'; end if;
+  if exists (select 1 from public.registros where colecao = 'estagiarios' and dados->>'pessoa' = v_pessoa and not privado.saiu(dados)) then
+    raise exception 'Esta pessoa tem um estágio em aberto. Encerre-o antes de apagar os dados pessoais.'; end if;
+  -- Entram também os estágios já excluídos, que só existem no histórico.
+  for r in select 'pessoas' as colecao, v_pessoa as id union select 'estagiarios', id from public.registros where colecao = 'estagiarios' and dados->>'pessoa' = v_pessoa
+      union select 'estagiarios', registro from public.historico where colecao = 'estagiarios' and coalesce(antes, depois)->>'pessoa' = v_pessoa loop
+    v_vazio := privado.so_campos(privado.modelo(r.colecao), privado.campos_apagaveis(r.colecao));
+    update public.registros set dados = dados || v_vazio, atualizado_em = clock_timestamp() where colecao = r.colecao and id = r.id and dados <> dados || v_vazio;
+    update public.historico set antes = antes || v_vazio, depois = depois || v_vazio where colecao = r.colecao and registro = r.id;
+    -- A linha que o gatilho acabou de anotar ficou sem nada a mostrar.
+    delete from public.historico where colecao = r.colecao and registro = r.id and acao = 'alterou' and antes = depois;
+    insert into privado.apagados (colecao, id, campos) values (r.colecao, r.id, privado.campos_apagaveis(r.colecao))
+      on conflict (colecao, id) do update set campos = excluded.campos, quando = excluded.quando where privado.apagados.campos is not null;
+  end loop;
+  insert into public.historico (quem, acao, colecao, registro, depois) values (privado.quem(), 'apagou', 'pessoas', v_pessoa, privado.dados_de('pessoas', v_pessoa));
+  return (select jsonb_build_object('dados', dados, 'versao', atualizado_em) from privado.fichas where id = p_id);
+end $$;
+
+-- Apaga de vez um estagiário já excluído, que até aqui continuava no histórico. Só sai quem não teve histórico no estágio, porque os outros não podem ser excluídos.
+-- Se a pessoa ainda tem outro estágio, sai só este.
+create or replace function public.estagiario_apagar_de_vez(p_id text) returns void language plpgsql security definer set search_path = '' as $$
+declare v_pessoa text; v_ids text[] := array[p_id]; v_emails text[] := '{}'; v_ligados text[];
+begin
+  perform privado.so_adm();
+  perform privado.travar_agenda();
+  if privado.dados_de('estagiarios', p_id) is not null then raise exception 'Este estagiário ainda está cadastrado.'; end if;
+  select antes->>'pessoa' into v_pessoa from public.historico where colecao = 'estagiarios' and registro = p_id and acao = 'excluiu' order by id desc limit 1;
+  if v_pessoa is null then raise exception 'Este cadastro não está mais no histórico.'; end if;
+  if privado.saida_historico(p_id) <> '{}' then raise exception 'Este cadastro tem histórico (%) e não pode ser apagado.', array_to_string(privado.saida_historico(p_id), ', '); end if;
+  if privado.dados_de('pessoas', v_pessoa) is null then
+    select array_agg(distinct registro) into v_ids from public.historico where colecao = 'estagiarios' and coalesce(antes, depois)->>'pessoa' = v_pessoa;
+    -- Se a pessoa voltou com outro cadastro, o que está ligado ao e-mail continua sendo dela.
+    select coalesce(array_agg(distinct e), '{}') into v_emails from (select lower(trim(x->>'email')) e from public.historico h, unnest(array[h.antes, h.depois]) x
+      where h.colecao = 'pessoas' and h.registro = v_pessoa) y where e <> '' and not exists (select 1 from public.registros where colecao = 'pessoas' and lower(trim(dados->>'email')) = e);
+  end if;
+  -- Supervisões canceladas e o que mais apontava só para ele.
+  delete from public.registros where colecao = 'supervisoes' and dados->>'estagiario' = any (v_ids);
+  delete from public.aceites where estagiario = any (v_ids) or email = any (v_emails);
+  delete from public.convites where estagiario = any (v_ids) or email = any (v_emails);
+  select array_agg(distinct colecao || '/' || registro) into v_ligados from public.historico
+    where (colecao = 'estagiarios' and registro = any (v_ids)) or (colecao = 'pessoas' and registro = v_pessoa and privado.dados_de('pessoas', v_pessoa) is null)
+      or (colecao in ('supervisoes', 'horas', 'relatorios') and coalesce(depois, antes)->>'estagiario' = any (v_ids))
+      or (colecao = 'convites' and (coalesce(depois, antes)->>'estagiario' = any (v_ids) or coalesce(depois, antes)->>'email' = any (v_emails)));
+  delete from public.historico where colecao || '/' || registro = any (v_ligados)
+    -- Uma supervisão que passou para outro estagiário continua com ele.
+    and not exists (select 1 from public.registros r where r.colecao = historico.colecao and r.id = historico.registro);
+  update public.historico set quem = 'cadastro apagado' where quem = any (v_emails);
+  insert into privado.apagados (colecao, id) select 'estagiarios', unnest(v_ids) union all select 'pessoas', v_pessoa where privado.dados_de('pessoas', v_pessoa) is null
+    on conflict (colecao, id) do update set campos = null, quando = excluded.quando;
+  insert into public.historico (quem, acao, colecao, registro, depois) select privado.quem(), 'apagou', 'estagiarios', i, '{}' from unnest(v_ids) i;
+end $$;

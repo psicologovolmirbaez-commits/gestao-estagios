@@ -6,7 +6,8 @@ const LIGACAO = ['a', 'o', 'e', 'as', 'os', 'de', 'da', 'do', 'das', 'dos', 'em'
 const ACOES = [
   [/^(inclu|cadastrou)/, 'incluiu'],
   [/^(alter(ou|ad|ac|ar)|mudou|mudanca)/, 'alterou'],
-  [/^(exclu|apagou)/, 'excluiu'],
+  [/^exclu/, 'excluiu'],
+  [/^apag(ou|ad)/, 'apagou'],
 ];
 // Separa o que a pessoa digitou em palavras e diz a que cada uma pode se referir.
 // dic = { campos: [['estagiarios.telefone', 'Telefone']], colecoes: [['estagiarios', 'Estagiários estagiário']] }

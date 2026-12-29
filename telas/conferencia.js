@@ -1,13 +1,13 @@
 // Conferência e correção das datas e horas do estágio.
-import { CADASTROS } from '../base/cadastros.js?v=65';
-import { mostraErro } from '../base/campo.js?v=65';
-import { iso } from '../base/datas.js?v=65';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=65';
-import { estado } from '../base/estado.js?v=65';
-import { confereLimite, informado, TEMPO } from '../regras/tempo.js?v=65';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=65';
-import { abreFicha, confereHoras, versoesHoras } from './ficha.js?v=65';
-import { campo } from './formulario.js?v=65';
+import { CADASTROS } from '../base/cadastros.js?v=66';
+import { mostraErro } from '../base/campo.js?v=66';
+import { iso } from '../base/datas.js?v=66';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=66';
+import { estado } from '../base/estado.js?v=66';
+import { confereLimite, informado, TEMPO } from '../regras/tempo.js?v=66';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=66';
+import { abreFicha, confereHoras, versoesHoras } from './ficha.js?v=66';
+import { campo } from './formulario.js?v=66';
 
 // "Corrigir" abre só estes campos, com o que o aluno informou. Salvar já deixa conferido.
 export function formCorrige(id) {

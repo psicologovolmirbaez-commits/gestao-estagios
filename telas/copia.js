@@ -1,14 +1,15 @@
 // Cópia de segurança: baixar e restaurar.
-import { iso } from '../base/datas.js?v=65';
-import { fecha } from '../base/dialogo.js?v=65';
-import { $, esc, toast } from '../base/dom.js?v=65';
-import { COLECOES, estado } from '../base/estado.js?v=65';
-import { compara, defeitoDaCopia, FORMATO_COPIA, VERSAO_COPIA } from '../regras/copia.js?v=65';
-import { servico } from '../servicos/gravar.js?v=65';
-import { historico } from './historico.js?v=65';
+import { iso } from '../base/datas.js?v=66';
+import { fecha } from '../base/dialogo.js?v=66';
+import { $, esc, toast } from '../base/dom.js?v=66';
+import { COLECOES, estado } from '../base/estado.js?v=66';
+import { compara, defeitoDaCopia, FORMATO_COPIA, VERSAO_COPIA } from '../regras/copia.js?v=66';
+import { servico } from '../servicos/gravar.js?v=66';
+import { historico } from './historico.js?v=66';
 
 // histórico e cópia de segurança
-let copia = null;
+let copia = null,
+  criada = null;
 export async function baixaCopia(b) {
   if (!estado.seguranca || !estado.downloads) return toast('Os dados ainda não abriram. Tente de novo em instantes.');
   b.disabled = true;
@@ -39,9 +40,10 @@ export async function leCopia(t) {
     if (defeito) throw 0;
     const { novos, mudados: dif } = compara(j.registros, await estado.seguranca.copia());
     copia = [...novos, ...dif];
+    criada = j.criada_em;
     estado.edicao = estado.ficha = null;
     $('dlg').innerHTML =
-      `<div><h2 id="dt">Restaurar cópia de segurança</h2>${copia.length ? `<p>Cópia de ${esc(new Date(j.criada_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))}.</p><p>Cadastros que serão incluídos de volta: <b>${novos.length}</b><br>Cadastros atuais que voltarão ao que eram na cópia: <b>${dif.length}</b></p><p>Nenhum cadastro será excluído. Tudo fica registrado no histórico.</p>` : '<p>Os cadastros atuais já são iguais aos da cópia. Não há nada para restaurar.</p>'}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">${copia.length ? 'Cancelar' : 'Fechar'}</button>${copia.length ? '<button class="pri" id="restaura">Restaurar</button>' : ''}</div></div>`;
+      `<div><h2 id="dt">Restaurar cópia de segurança</h2>${copia.length ? `<p>Cópia de ${esc(new Date(j.criada_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))}.</p><p>Cadastros que serão incluídos de volta: <b>${novos.length}</b><br>Cadastros atuais que voltarão ao que eram na cópia: <b>${dif.length}</b></p><p>Nenhum cadastro será excluído. Dados apagados a pedido da pessoa depois desta cópia não voltam. Tudo fica registrado no histórico.</p>` : '<p>Os cadastros atuais já são iguais aos da cópia. Não há nada para restaurar.</p>'}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">${copia.length ? 'Cancelar' : 'Fechar'}</button>${copia.length ? '<button class="pri" id="restaura">Restaurar</button>' : ''}</div></div>`;
     $('dlg').showModal();
   } catch (_) {
     copia = null;
@@ -53,7 +55,7 @@ export async function restauraCopia(b) {
   b.disabled = true;
   b.textContent = 'Restaurando…';
   try {
-    const { choques: n } = await servico().restaurar(copia);
+    const { choques: n } = await servico().restaurar(copia, criada);
     copia = null;
     fecha();
     toast('Cópia restaurada.' + (n ? ` Confira a agenda: ${n === 1 ? '1 evento está' : n + ' eventos estão'} em choque de horário.` : ''));

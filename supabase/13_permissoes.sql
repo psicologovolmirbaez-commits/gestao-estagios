@@ -28,6 +28,7 @@ grant select (id, relatorio, numero, nome, mime, tamanho, comentario, criada_em)
 alter table privado.administradores enable row level security;
 alter table privado.ajustes enable row level security;
 alter table privado.uso enable row level security;
+alter table privado.apagados enable row level security;
 alter table public.registros enable row level security;
 alter table public.historico enable row level security;
 alter table public.politicas enable row level security;
@@ -114,7 +115,9 @@ grant execute on function
   public.estagiario_encerrar(text, timestamptz, text, text, text, text[]),
   public.estagiario_reabertura(text),
   public.estagiario_reabrir(text, timestamptz, text, text[]),
-  public.estagiario_novo_estagio(text, text, text, text)
+  public.estagiario_novo_estagio(text, text, text, text),
+  public.estagiario_apagar_dados(text, timestamptz),
+  public.estagiario_apagar_de_vez(text)
   to authenticated;
 -- 09_estagiario
 grant execute on function
@@ -148,7 +151,7 @@ grant execute on function
 grant execute on function
   public.historico_buscar(jsonb, date, date, bigint, integer, integer),
   public.historico_recuperar(bigint),
-  public.copia_restaurar(jsonb)
+  public.copia_restaurar(jsonb, timestamptz)
   to authenticated;
 -- Só o servidor.
 grant execute on function

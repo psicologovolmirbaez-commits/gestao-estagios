@@ -47,13 +47,23 @@ create table public.historico (
   id bigint generated always as identity primary key,
   quando timestamptz not null default now(),
   quem text not null,
-  acao text not null check (acao in ('incluiu','alterou','excluiu')),
+  acao text not null check (acao in ('incluiu','alterou','excluiu','apagou')),
   colecao text not null,
   registro text not null,
   antes jsonb,
   depois jsonb
 );
 create index historico_registro on public.historico (colecao, registro);
+
+-- O que foi apagado a pedido da pessoa, sem o conteúdo: só o código do cadastro e os campos. Restaurar uma cópia mais antiga não traz de volta.
+-- "campos" nulo quer dizer o cadastro inteiro.
+create table privado.apagados (
+  colecao text not null,
+  id text not null,
+  campos text[],
+  quando timestamptz not null default clock_timestamp(),
+  primary key (colecao, id)
+);
 
 create table public.politicas (
   versao integer primary key,
