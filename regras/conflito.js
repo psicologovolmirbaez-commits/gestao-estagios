@@ -20,28 +20,29 @@ const pessoas = (nome, a) => [
 const pessoasSup = ({ nome, responsavel }, s) => [[s.estagiario, nome('estagiarios', s.estagiario)], psi(responsavel)];
 // Supervisão on-line fica sem local, porque não exige deslocamento.
 const localSup = s => (s.forma === 'On-line' ? '' : s.clinica);
-// O que já ocupa as pessoas. Reunião não tem duração: conta como 1 hora, só para a supervisão.
-// Mudou aqui, mude também privado.ocupado no banco.
-const ocupacoes = ({ dados, nome, responsavel }, c) => [
+// O que já ocupa as pessoas. Reunião não entra: ela nunca impede, só avisa, em avisoReuniao().
+const ocupacoes = ({ dados, nome, responsavel }) => [
   ...dados.atendimentos
     .filter(a => a.situacao !== 'Cancelado')
     .sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora))
-    .map(a => ({ ...a, local: a.clinica, gente: pessoas(nome, a), onde: 'no atendimento de ' + nome('pacientes', a.paciente) })),
+    .map(a => ({ ...a, tipoDe: 'atendimento', local: a.clinica, gente: pessoas(nome, a), onde: 'no atendimento de ' + nome('pacientes', a.paciente) })),
   ...dados.supervisoes
     .filter(s => s.situacao === 'Confirmada')
-    .map(s => ({ ...s, local: localSup(s), gente: pessoasSup({ nome, responsavel }, s), onde: 'na supervisão de ' + nome('estagiarios', s.estagiario) })),
-  ...(c === 'supervisoes'
-    ? dados.reunioes
-        .filter(r => r.hora)
-        .map(r => ({
-          ...r,
-          duracao: 60,
-          local: r.clinica,
-          gente: [psi(responsavel), ...r.presentes.map(i => [i, nome('estagiarios', i)])],
-          onde: 'na reunião ' + r.tipo.toLowerCase(),
-        }))
-    : []),
+    .map(s => ({
+      ...s,
+      tipoDe: 'supervisão',
+      local: localSup(s),
+      gente: pessoasSup({ nome, responsavel }, s),
+      onde: 'na supervisão de ' + nome('estagiarios', s.estagiario),
+    })),
 ];
+// "junto" quando os horários se cruzam, "perto" quando falta tempo entre as clínicas, ou nada.
+const encontro = (x, a) => {
+  const [i, f] = faixa(x),
+    [j, g] = faixa(a),
+    folga = !a.local || !x.local || a.local === x.local ? 0 : TROCA * 6e4;
+  return i < g && j < f ? 'junto' : i < g + folga && j < f + folga ? 'perto' : '';
+};
 
 // Devolve { m: aviso } ou nada. "curto" é o mesmo aviso sem a data, para a lista de datas da repetição.
 // "id" é o do próprio cadastro, que não conflita com ele mesmo.
@@ -52,13 +53,12 @@ export function conflito(agenda, id, x, c = 'atendimentos') {
     eu = sup ? pessoasSup(agenda, x) : pessoas(nome, x);
   if (!(+x.duracao > 0)) return { m: 'A duração precisa ser maior que zero.' };
   if (sup ? x.situacao !== 'Confirmada' : x.situacao === 'Cancelado') return;
-  const [i, f] = faixa(x);
-  for (const a of ocupacoes(agenda, c)) {
+  for (const a of ocupacoes(agenda)) {
     if (a.id === id) continue;
+    const e = encontro({ ...x, local }, a);
+    if (!e) continue;
     const [j, g] = faixa(a),
-      folga = !a.local || !local || a.local === local ? 0 : TROCA * 6e4;
-    if (!(i < g + folga && j < f + folga)) continue;
-    const junto = i < g && j < f,
+      junto = e === 'junto',
       onde = `das ${hora(j)} às ${hora(g)}, ${a.local ? 'em ' + a.local : 'on-line'}.${junto ? '' : ` Entre uma clínica e outra, deixe pelo menos ${TROCA} minutos.`}`,
       quando = `em ${dataBr(a.data)}, ${onde}`,
       curto = q => `${q}${a.data === x.data ? '' : ' em ' + dataBr(a.data).slice(0, 5)}, ${onde}`,
@@ -73,6 +73,54 @@ export function conflito(agenda, id, x, c = 'atendimentos') {
     const p = a.gente.find(p => eu.some(y => y[0] === p[0]));
     if (p) return { m: `${txt}: ${p[1]} já está ${a.onde} ${quando}`, curto: curto(`${p[1]} já está ${a.onde}`) };
   }
+}
+
+const lista = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l.at(-1)}` : (l[0] ?? ''));
+// Reunião não tem hora certa para acabar e pode ser marcada em uma emergência, por isso só avisa. Sem duração informada, conta 1 hora.
+const comoReuniao = ({ nome, responsavel }, r) => ({
+  ...r,
+  tipoDe: 'reunião',
+  duracao: +r.duracao || 60,
+  local: r.clinica,
+  gente: [...(r.presentes || []).map(i => [i, nome('estagiarios', i)]), psi(responsavel)],
+});
+// Texto do aviso, ou vazio. Vale para os dois lados: o atendimento ou a supervisão no horário de uma reunião, e a reunião no horário de outros compromissos.
+export function avisoReuniao(agenda, c, id, x) {
+  if (!x.data || !x.hora || ['Cancelado', 'Cancelada', 'Recusada'].includes(x.situacao)) return '';
+  const reunioes = agenda.dados.reunioes.filter(r => r.hora && !(c === 'reunioes' && r.id === id)).map(r => comoReuniao(agenda, r)),
+    eu =
+      c === 'reunioes'
+        ? comoReuniao(agenda, x)
+        : { ...x, local: c === 'supervisoes' ? localSup(x) : x.clinica, gente: c === 'supervisoes' ? pessoasSup(agenda, x) : pessoas(agenda.nome, x) };
+  const l = (c === 'reunioes' ? [...ocupacoes(agenda), ...reunioes] : reunioes)
+    .map(a => ({ ...a, e: encontro(eu, a), quem: a.gente.filter(p => eu.gente.some(y => y[0] === p[0])).map(p => p[1]) }))
+    .filter(a => a.e && a.quem.length)
+    .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+  if (!l.length) return '';
+  const dia = a => (a.data === x.data ? '' : ` em ${dataBr(a.data)}`),
+    onde = a => (a.local ? 'em ' + a.local : 'on-line'),
+    perto = l.some(a => a.e === 'perto') ? ` Entre uma clínica e outra, o ideal são ${TROCA} minutos.` : '';
+  if (c !== 'reunioes')
+    return (
+      l
+        .map(a => {
+          const [i, f] = faixa(a).map(hora),
+            r = agenda.dados.reunioes.find(y => y.id === a.id);
+          return `${lista(a.quem)} ${a.quem.length > 1 ? 'têm' : 'tem'} reunião ${a.tipo.toLowerCase()}${dia(a) || ' neste dia'} ${+r.duracao ? `das ${i} às ${f}, ${onde(a)}` : `às ${i}, ${onde(a)}, sem duração informada`}.`;
+        })
+        .join(' ') + perto
+    );
+  // Junta os compromissos iguais: "atendimentos de Fulano às 14:00 e às 15:00, em Canoas".
+  const grupos = new Map();
+  for (const a of l) {
+    const k = [a.tipoDe, a.quem, a.local, a.data].join('|');
+    grupos.set(k, [...(grupos.get(k) || []), a]);
+  }
+  const plural = { atendimento: 'atendimentos', supervisão: 'supervisões', reunião: 'reuniões' },
+    texto = [...grupos.values()].map(
+      g => `${g.length > 1 ? plural[g[0].tipoDe] : g[0].tipoDe} de ${lista(g[0].quem)}${dia(g[0])} ${lista(g.map(a => 'às ' + a.hora))}, ${onde(g[0])}`,
+    );
+  return `Já há ${l.length === 1 ? 'um compromisso' : l.length + ' compromissos'} ${perto ? 'neste horário ou perto dele' : 'neste horário'}: ${texto.join('; ')}.${perto}`;
 }
 
 // O atendimento nunca vem antes do início do tratamento (o mesmo dia vale).

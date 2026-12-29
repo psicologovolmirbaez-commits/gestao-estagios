@@ -1,11 +1,11 @@
 // O que cada cadastro tem (campos, colunas, nomes) e as consultas sobre os dados abertos.
-import { ATIVIDADES, CAMPOS_FICHA } from '../regras/campos.js?v=73';
-import { horasDe, nomeCurto, papel } from '../regras/estagio.js?v=73';
-import { pontua } from '../regras/numeros.js?v=73';
-import { ABORDAGENS, ASSUNTOS, CLINICAS, ENCERRADOS, EXTERNA, SITUACOES, SITUACOES_SUPERVISAO, TIPOS_ESTAGIO } from '../regras/opcoes.js?v=73';
-import { fh } from '../regras/tempo.js?v=73';
-import { dataBr, iso } from './datas.js?v=73';
-import { estado } from './estado.js?v=73';
+import { ATIVIDADES, CAMPOS_FICHA } from '../regras/campos.js?v=74';
+import { horasDe, nomeCurto, papel } from '../regras/estagio.js?v=74';
+import { pontua } from '../regras/numeros.js?v=74';
+import { ABORDAGENS, ASSUNTOS, CLINICAS, ENCERRADOS, EXTERNA, SITUACOES, SITUACOES_SUPERVISAO, TIPOS_ESTAGIO } from '../regras/opcoes.js?v=74';
+import { fh } from '../regras/tempo.js?v=74';
+import { dataBr, iso } from './datas.js?v=74';
+import { estado } from './estado.js?v=74';
 
 const clinica = { k: 'clinica', l: 'Clínica', t: 'sel', o: CLINICAS, req: 1 };
 const psi = { k: 'psicologo', l: 'Psicólogo encarregado', t: 'text', req: 1, d: () => estado.responsavel, list: 1 };
@@ -164,11 +164,12 @@ export const CADASTROS = {
       clinica,
       { k: 'data', l: 'Data', t: 'date', req: 1, d: () => iso(new Date()) },
       { k: 'hora', l: 'Horário', t: 'time' },
+      { k: 'duracao', l: 'Duração em minutos', t: 'number', min: 1 },
       { k: 'pauta', l: 'Pauta', t: 'area', w: 1, req: 1 },
-      { k: 'presentes', l: 'Estagiários presentes', t: 'multi', r: 'estagiarios', w: 1, ativos: 1 },
+      { k: 'presentes', l: 'Estagiários participantes', t: 'multi', r: 'estagiarios', w: 1, ativos: 1 },
       { k: 'encaminhamentos', l: 'Encaminhamentos', t: 'area', w: 1 },
     ],
-    c: ['data', 'tipo', 'clinica', 'pauta', ['Presentes', x => x.presentes.length]],
+    c: ['data', 'tipo', 'clinica', 'pauta', ['Participantes', x => x.presentes.length]],
   },
   estudos: {
     n: 'Estudos',

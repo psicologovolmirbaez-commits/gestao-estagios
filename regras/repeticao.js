@@ -1,6 +1,6 @@
 // Atendimento que se repete, dias do estágio e limite de horas ao marcar. Só avisos: quem decide é o banco.
-import { situacao } from './atendimento.js?v=73';
-import { limiteDe, nomeDoDia } from './tempo.js?v=73';
+import { situacao } from './atendimento.js?v=74';
+import { limiteDe, nomeDoDia } from './tempo.js?v=74';
 
 const soma = (data, n) => {
   const d = new Date(data + 'T00:00Z');

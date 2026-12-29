@@ -1,9 +1,9 @@
 // No formulário de atendimento: repetir, mudar a série e os avisos de dia do estágio e de limite de horas.
-import { agenda } from '../base/cadastros.js?v=73';
-import { dataBr } from '../base/datas.js?v=73';
-import { $, esc } from '../base/dom.js?v=73';
-import { estado } from '../base/estado.js?v=73';
-import { conflito } from '../regras/conflito.js?v=73';
+import { agenda } from '../base/cadastros.js?v=74';
+import { dataBr } from '../base/datas.js?v=74';
+import { $, esc } from '../base/dom.js?v=74';
+import { estado } from '../base/estado.js?v=74';
+import { conflito } from '../regras/conflito.js?v=74';
 import {
   ateSugerido,
   avisoDeLimite,
@@ -16,8 +16,8 @@ import {
   posicaoNoMes,
   seguintes,
   temEstagioEm,
-} from '../regras/repeticao.js?v=73';
-import { avisoTermino, nomeDoDia } from '../regras/tempo.js?v=73';
+} from '../regras/repeticao.js?v=74';
+import { avisoTermino, nomeDoDia } from '../regras/tempo.js?v=74';
 
 // As escolhas da pessoa: datas que ela tirou, datas depois do término que ela quis marcar e se já mexeu no "Até".
 // Em vários dias por semana, os dias escolhidos, ou nulo enquanto valem os sugeridos.
@@ -217,16 +217,21 @@ function veDatas(x) {
   $('ok').textContent = `Marcar ${contaAtendimentos(n)}`;
   $('ok').disabled = !n;
 }
+// As datas que o formulário vai gravar: a do atendimento, as da repetição ou as da série.
+export const datasDoFormulario = x =>
+  mudaToda() && valeData(x.data)
+    ? [
+        x.data,
+        ...daSerie()
+          .map(mudancaDaSerie(estado.edicao.base, x))
+          .map(a => a.data),
+      ]
+    : datasEscolhidas(x) || [x.data];
 function veLimite(x) {
-  const { id, base } = estado.edicao,
-    e = estagiarioDe(x);
-  let datas = datasEscolhidas(x) || [x.data],
-    fora = id ? [id] : [];
-  if (mudaToda() && valeData(x.data)) {
-    const l = daSerie();
-    datas = [x.data, ...l.map(mudancaDaSerie(base, x)).map(a => a.data)];
-    fora = [id, ...l.map(a => a.id)];
-  }
+  const { id } = estado.edicao,
+    e = estagiarioDe(x),
+    datas = datasDoFormulario(x),
+    fora = mudaToda() && valeData(x.data) ? [id, ...daSerie().map(a => a.id)] : id ? [id] : [];
   const t = e && datas.every(valeData) && !['Faltou', 'Cancelado'].includes(x.situacao) ? avisoDeLimite(estado.dados, e, datas, x.duracao, fora) : '',
     p = $('r_limite');
   p.textContent = t;

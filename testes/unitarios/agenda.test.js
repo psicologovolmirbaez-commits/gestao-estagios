@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
 import { opcoesDeSituacao, pedidaPeloAluno, situacao, supervisaoVale } from '../../regras/atendimento.js';
-import { confereAgenda, conflito } from '../../regras/conflito.js';
+import { avisoReuniao, confereAgenda, conflito } from '../../regras/conflito.js';
 
 mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-28T12:00:00-03:00') });
 const a = (id, x = {}) => ({
@@ -80,11 +80,34 @@ test('supervisão ocupa o Volmir, on-line não exige deslocamento', () => {
   assert.equal(conflito(on, null, a('x', { estagiario: 'e2', clinica: 'Cachoeirinha', hora: '10:50' })), undefined);
   assert.equal(conflito(agenda([], [s('s1')]), null, s('x', { situacao: 'Pedida' }), 'supervisoes'), undefined, 'pedido não ocupa');
 });
-test('reunião conta uma hora, só para a supervisão', () => {
+test('reunião nunca impede, só avisa', () => {
   const l = agenda([], [], [{ id: 'r', tipo: 'Semanal', clinica: 'Canoas', data: '2027-01-11', hora: '10:00', presentes: ['e2'] }]);
-  assert.match(conflito(l, null, s('x', { hora: '10:59' }), 'supervisoes').m, /na reunião semanal/);
-  assert.equal(conflito(l, null, s('x', { hora: '11:00' }), 'supervisoes'), undefined);
+  assert.equal(conflito(l, null, s('x'), 'supervisoes'), undefined);
   assert.equal(conflito(l, null, a('x', { estagiario: 'e2' })), undefined);
+  const v = (c, x) => avisoReuniao(l, c, null, x);
+  assert.equal(v('supervisoes', s('x', { hora: '10:59' })), 'e2 e Volmir Baez têm reunião semanal neste dia às 10:00, em Canoas, sem duração informada.');
+  assert.equal(v('supervisoes', s('x', { hora: '11:00' })), '', 'sem duração, conta uma hora');
+  assert.match(v('atendimentos', a('x', { estagiario: 'e2' })), /^e2 tem reunião/, 'o psicólogo não participa');
+  assert.equal(v('atendimentos', a('x')), '', 'ninguém em comum');
+  assert.equal(v('atendimentos', a('x', { estagiario: 'e2', situacao: 'Cancelado' })), '');
+  assert.match(v('atendimentos', a('x', { estagiario: 'e2', clinica: 'Cachoeirinha', hora: '11:30' })), /Entre uma clínica e outra, o ideal são 60 minutos\.$/);
+  l.dados.reunioes[0].duracao = 90;
+  assert.match(v('supervisoes', s('x', { hora: '11:29' })), /das 10:00 às 11:30, em Canoas\.$/);
+});
+test('reunião no horário de outros compromissos', () => {
+  const l = agenda(
+      [a('a1', { participa: true, estagiario: '', hora: '14:00' }), a('a2', { estagiario: '', hora: '15:00' })],
+      [s('s1', { hora: '15:10', forma: 'On-line' })],
+      [{ id: 'r', tipo: 'Mensal', clinica: 'Canoas', data: '2027-01-11', hora: '16:00', presentes: [] }],
+    ),
+    r = x => avisoReuniao(l, 'reunioes', 'r', { clinica: 'Canoas', data: '2027-01-11', presentes: ['e2'], duracao: '', ...x });
+  assert.equal(
+    r({ hora: '14:30' }),
+    'Já há 3 compromissos neste horário: atendimentos de Volmir Baez às 14:00 e às 15:00, em Canoas; supervisão de e2 e Volmir Baez às 15:10, on-line.',
+  );
+  assert.match(r({ hora: '13:30', duracao: 60 }), /^Já há um compromisso neste horário: atendimento de Volmir Baez às 14:00/);
+  assert.equal(r({ hora: '16:00' }), '', 'não conflita com ela mesma');
+  assert.equal(r({ hora: '' }), '');
 });
 test('duração e início do tratamento', () => {
   assert.match(conflito(agenda(), null, a('x', { duracao: 0 })).m, /maior que zero/);

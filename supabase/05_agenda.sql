@@ -16,18 +16,17 @@ $$;
 create or replace function privado.gente(p_colecao text, p jsonb) returns jsonb language sql stable security definer set search_path = '' as $$
   with nomes as (
     select x.id, coalesce((select dados->>'nome' from privado.fichas where id = x.id), 'Cadastro excluído') as nome, x.n
-    from (select p->>'estagiario' as id, 1::bigint as n where p_colecao <> 'reunioes' and p->>'estagiario' <> ''
-      union all select t.v, t.n from jsonb_array_elements_text(case when p_colecao = 'reunioes' then p->'presentes' else '[]' end) with ordinality t(v, n)) x),
+    from (select p->>'estagiario' as id, 1 as n where p->>'estagiario' <> '') x),
   psi as (select case when p_colecao = 'atendimentos' then p->>'psicologo' else privado.responsavel() end as nome
     where p_colecao <> 'atendimentos' or p->>'estagiario' = '' or p->'participa' = 'true')
   select coalesce(jsonb_agg(jsonb_build_array(chave, nome) order by ordem), '[]') from (
     select id as chave, nome, n as ordem from nomes
-    union all select 'psi:' || lower(trim(nome)), nome, case when p_colecao = 'reunioes' then 0 else 2 end from psi) t
+    union all select 'psi:' || lower(trim(nome)), nome, 2 from psi) t
 $$;
 
 -- Primeiro choque de horário de um atendimento ou de uma supervisão, já com o aviso para a pessoa. Nulo quando está livre.
 -- Cancelado não ocupa. Supervisão só ocupa depois de confirmada. Entre clínicas, sobra o intervalo de privado.troca(); on-line não exige deslocamento.
--- Reunião não tem duração: conta como 1 hora, e só para a supervisão. Olha só os dias vizinhos, porque um evento dura no máximo 24 horas.
+-- Reunião nunca impede: a tela só avisa, em avisoReuniao(), de regras/conflito.js. Olha só os dias vizinhos, porque um evento dura no máximo 24 horas.
 -- A tela repete em conflito(), de regras/conflito.js. Mudou aqui, mude também lá.
 create or replace function privado.choque(p_colecao text, p_id text, p jsonb) returns text language sql stable security definer set search_path = '' as $$
   with eu as (select ini, ini + (p->>'duracao')::numeric * interval '1 minute' as fim, privado.gente(p_colecao, p) as gente,
@@ -35,14 +34,13 @@ create or replace function privado.choque(p_colecao text, p_id text, p jsonb) re
     from (select concat(p->>'data', ' ', p->>'hora')::timestamp as ini) t
     where case when p_colecao = 'supervisoes' then p->>'situacao' = 'Confirmada' else p->>'situacao' <> 'Cancelado' end),
   outros as (select r.colecao, r.id, r.dados, t.ini,
-      t.ini + case when r.colecao = 'reunioes' then 60 else (r.dados->>'duracao')::numeric end * interval '1 minute' as fim,
+      t.ini + (r.dados->>'duracao')::numeric * interval '1 minute' as fim,
       case when r.colecao = 'supervisoes' and r.dados->>'forma' = 'On-line' then '' else r.dados->>'clinica' end as local
     from public.registros r
     cross join lateral (select case when r.dados->>'hora' <> '' then ((r.dados->>'data') || ' ' || (r.dados->>'hora'))::timestamp end as ini) t
     where r.dados->>'data' between ((p->>'data')::date - 2)::text and ((p->>'data')::date + 2)::text and t.ini is not null and not (r.colecao = p_colecao and r.id = p_id) and (
       (r.colecao = 'atendimentos' and r.dados->>'situacao' <> 'Cancelado')
-      or (r.colecao = 'supervisoes' and r.dados->>'situacao' = 'Confirmada')
-      or (r.colecao = 'reunioes' and p_colecao = 'supervisoes'))),
+      or (r.colecao = 'supervisoes' and r.dados->>'situacao' = 'Confirmada'))),
   achado as (select o.*, eu.ini < o.fim and o.ini < eu.fim as cruza,
       p_colecao = 'atendimentos' and o.colecao = 'atendimentos' and o.dados->>'paciente' = p->>'paciente' as mesmo_paciente,
       (select g->>1 from jsonb_array_elements(privado.gente(o.colecao, o.dados)) with ordinality x(g, n)
@@ -53,12 +51,12 @@ create or replace function privado.choque(p_colecao text, p_id text, p jsonb) re
   select case when cruza then 'Conflito de horário: ' else 'Intervalo curto entre as clínicas: ' end
     || case when mesmo_paciente then nome_paciente || ' já tem atendimento com ' || (select string_agg(g->>1, ' e ' order by n) from jsonb_array_elements(privado.gente(colecao, dados)) with ordinality x(g, n))
       else pessoa || ' já está ' || case colecao when 'atendimentos' then 'no atendimento de ' || nome_paciente
-        when 'supervisoes' then 'na supervisão de ' || (privado.gente(colecao, dados)->0->>1) else 'na reunião ' || lower(dados->>'tipo') end end
+        else 'na supervisão de ' || (privado.gente(colecao, dados)->0->>1) end end
     || ' em ' || to_char(ini, 'DD/MM/YYYY') || ', das ' || to_char(ini, 'HH24:MI') || ' às ' || to_char(fim, 'HH24:MI') || ', ' || case when local = '' then 'on-line' else 'em ' || local end || '.'
     || case when cruza then '' else ' Entre uma clínica e outra, deixe pelo menos ' || (extract(epoch from privado.troca()) / 60)::int || ' minutos.' end
   from (select a.*, coalesce((select dados->>'nome' from public.registros where colecao = 'pacientes' and id = a.dados->>'paciente'), 'Cadastro excluído') as nome_paciente from achado a) a
   where mesmo_paciente or pessoa is not null
-  order by array_position(array['atendimentos','supervisoes','reunioes'], colecao), ini desc, id limit 1
+  order by array_position(array['atendimentos','supervisoes'], colecao), ini desc, id limit 1
 $$;
 
 create or replace function public.atendimento_salvar(p_id text, p_dados jsonb, p_versao timestamptz) returns jsonb language sql security definer set search_path = '' as $$ select privado.salvar('atendimentos', p_id, p_dados, p_versao) $$;

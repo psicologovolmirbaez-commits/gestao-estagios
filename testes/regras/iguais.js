@@ -85,6 +85,7 @@ const compara = (nome, casos, tela, banco, minimo = 1) => {
       clinica: b.clinica,
       data: b.data,
       hora: um([b.hora, '']),
+      duracao: um(['', 90]),
       tipo: um(['Semanal', 'Mensal']),
       presentes: ['e1', 'e2', 'e3'].filter(() => sorte() < 0.4),
     };

@@ -1,11 +1,11 @@
 // Agenda do estagiário, só para consulta: dia, semana e mês no computador; semana e mês no celular.
 // O endereço guarda a visão e o dia: #agenda/mes/2026-12-25.
-import { dataBr, hoje, iso } from '../base/datas.js?v=73';
-import { esc, ico, telaGrande } from '../base/dom.js?v=73';
-import { estado } from '../base/estado.js?v=73';
-import { papel } from '../regras/estagio.js?v=73';
-import { CLINICAS } from '../regras/opcoes.js?v=73';
-import { classeDoEvento, contaEventos, evento, mioloDoEvento } from './eventos.js?v=73';
+import { dataBr, hoje, iso } from '../base/datas.js?v=74';
+import { esc, ico, telaGrande } from '../base/dom.js?v=74';
+import { estado } from '../base/estado.js?v=74';
+import { papel } from '../regras/estagio.js?v=74';
+import { CLINICAS } from '../regras/opcoes.js?v=74';
+import { classeDoEvento, contaEventos, evento, mioloDoEvento } from './eventos.js?v=74';
 
 const VISOES = [
     ['dia', 'Dia'],
@@ -84,8 +84,8 @@ function eventos(r, s) {
       titulo: a.paciente || 'Paciente',
       quem: [`Você ${faz}${a.participa ? ', com ' + a.psicologo : ''}`, a.clinica].filter(Boolean).join(' · '),
     })),
-    // Reunião não tem duração no cadastro: mostra só o início e ocupa uma hora na grade.
-    ...r.reunioes.map(x => ({ ...x, quando: x.hora || '', titulo: 'Reunião ' + x.tipo.toLowerCase(), quem: x.clinica })),
+    // Reunião sem duração informada mostra só o início e ocupa uma hora na grade.
+    ...r.reunioes.map(x => ({ ...x, quando: x.duracao ? ate(x) : x.hora || '', titulo: 'Reunião ' + x.tipo.toLowerCase(), quem: x.clinica })),
     ...(r.supervisoes || [])
       .filter(x => x.data >= s && x.data <= fim && ['Pedida', 'Confirmada'].includes(x.situacao))
       .map(x => ({ ...x, situacao: '', sup: x.situacao, quando: ate(x), titulo: 'Supervisão', quem: x.forma === 'On-line' ? 'On-line' : x.clinica })),
@@ -126,7 +126,7 @@ function barra(l) {
     .map(([k, n]) => `<button ${vai(k, dia, 'v-' + k)} aria-pressed="${k === v}">${n}</button>`)
     .join('')}</div><button ${vai(v, hoje(), 'hoje', 1)}>Hoje</button>${seta(-1, q[0], 'M15 5l-7 7 7 7')}${seta(1, q[1], 'M9 5l7 7-7 7')}</div>`;
 }
-const dura = e => (e.situacao || e.sup ? +e.duracao || 50 : REUNIAO);
+const dura = e => +e.duracao || (e.situacao || e.sup ? 50 : REUNIAO);
 // Horários que se cruzam dividem a largura da coluna.
 function faixas(l) {
   const r = [];

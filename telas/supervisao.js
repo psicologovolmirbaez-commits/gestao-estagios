@@ -1,20 +1,25 @@
 // Pedidos de supervisão, para o administrador.
-import { agenda, daClinica, nomeDe } from '../base/cadastros.js?v=73';
-import { mostraErro } from '../base/campo.js?v=73';
-import { dataBr, paraData } from '../base/datas.js?v=73';
-import { fecha } from '../base/dialogo.js?v=73';
-import { $, esc, tag, toast } from '../base/dom.js?v=73';
-import { estado } from '../base/estado.js?v=73';
-import { pedidoVencido, supervisaoVale } from '../regras/atendimento.js?v=73';
-import { conflito } from '../regras/conflito.js?v=73';
-import { avisoTermino } from '../regras/tempo.js?v=73';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=73';
+import { agenda, daClinica, nomeDe } from '../base/cadastros.js?v=74';
+import { mostraErro } from '../base/campo.js?v=74';
+import { dataBr, paraData } from '../base/datas.js?v=74';
+import { fecha } from '../base/dialogo.js?v=74';
+import { $, esc, tag, toast } from '../base/dom.js?v=74';
+import { estado } from '../base/estado.js?v=74';
+import { pedidoVencido, supervisaoVale } from '../regras/atendimento.js?v=74';
+import { avisoReuniao, conflito } from '../regras/conflito.js?v=74';
+import { avisoTermino } from '../regras/tempo.js?v=74';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=74';
 
 // Pedidos de supervisão que esperam a resposta do psicólogo, também os que venceram sem ela.
 export const pedidos = () => daClinica('supervisoes').filter(s => s.situacao === 'Pedida');
 export const avisoVencido = s => (pedidoVencido(s) ? 'O horário deste pedido já passou. Confirme só se a supervisão aconteceu. Se não, recuse.' : '');
 // O pedido depois do término previsto só recebe um aviso. Recusada ou cancelada, a data já não importa.
 export const avisoDoTermino = s => (supervisaoVale(s) ? avisoTermino(estado.dados.estagiarios.find(e => e.id === s.estagiario)?.fim, s.data) : '');
+// Reunião no horário do pedido: não impede a confirmação.
+export const avisoDaReuniao = s => {
+  const t = s.situacao === 'Pedida' ? avisoReuniao(agenda(), 'supervisoes', s.id, s) : '';
+  return t && t + ' Você pode confirmar assim mesmo.';
+};
 export function listaPedidos() {
   const l = pedidos().sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
   return l.length
@@ -26,9 +31,10 @@ export function listaPedidos() {
               .replace(/^./, c => c.toUpperCase())}, ${dataBr(s.data)}, às ${esc(s.hora)} · ${esc(s.forma)}</p>${s.obs ? `<p>${esc(s.obs)}</p>` : ''}${[
               avisoVencido(s),
               avisoDoTermino(s),
+              avisoDaReuniao(s),
             ]
               .filter(Boolean)
-              .map(m => `<p class="guarda av">${m}</p>`)
+              .map(m => `<p class="guarda av">${esc(m)}</p>`)
               .join('')}<div class="bar"><button class="pri" data-ver="supervisoes" data-id="${esc(s.id)}">Responder</button></div></article>`,
         )
         .join('')}</div><h2>Lista de supervisões</h2>`

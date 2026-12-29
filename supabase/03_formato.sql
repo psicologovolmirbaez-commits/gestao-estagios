@@ -54,7 +54,7 @@ create or replace function privado.campos(p_colecao text) returns table (campo t
     ('pacientes','nome','Nome do paciente','texto',true,null), ('pacientes','clinica','Clínica','opcao',true,array['Cachoeirinha','Canoas']), ('pacientes','psicologo','Psicólogo encarregado','texto',true,null),
     ('pacientes','inicio','Início do tratamento','data',true,null), ('pacientes','status','Situação','opcao',true,array['Em tratamento','Alta','Desistência','Transferência externa']), ('pacientes','obs','Observações','area',false,null),
     ('reunioes','tipo','Tipo de reunião','opcao',true,array['Semanal','Mensal']), ('reunioes','clinica','Clínica','opcao',true,array['Cachoeirinha','Canoas']), ('reunioes','data','Data','data',true,null),
-    ('reunioes','hora','Horário','hora',false,null), ('reunioes','pauta','Pauta','area',true,null), ('reunioes','presentes','Estagiários presentes','presentes',false,null), ('reunioes','encaminhamentos','Encaminhamentos','area',false,null),
+    ('reunioes','hora','Horário','hora',false,null), ('reunioes','duracao','Duração em minutos','numero',false,null), ('reunioes','pauta','Pauta','area',true,null), ('reunioes','presentes','Estagiários participantes','presentes',false,null), ('reunioes','encaminhamentos','Encaminhamentos','area',false,null),
     ('estudos','titulo','Título','texto',true,null), ('estudos','formato','Formato','opcao',true,array['Livro','Tema','Artigo','Vídeo']), ('estudos','autor','Autor','texto',false,null),
     ('estudos','abordagem','Abordagem','opcao',true,array['TCC','Sistêmica','Entrevista motivacional','Prevenção de recaída','Psicanálise','Humanista','Outra']),
     ('estudos','para','Para qual estágio','opcao',true,array['Todos','Estágio básico','Estágio específico']), ('estudos','prazo','Estudar até','data',false,null),
@@ -98,7 +98,7 @@ begin
         if c.tipo = 'presentes' and p_antes->c.campo ? i then continue; end if;
         if c.tipo = 'lista' then v_ok := i = any (c.opcoes);
         else v_ok := exists (select 1 from public.registros where colecao = 'estagiarios' and id = i and dados->>'status' = 'Ativo' and dados->>'clinica' = p->>'clinica'); end if;
-        if not v_ok then raise exception '%', case c.tipo when 'lista' then format('Confira o campo "%s".', c.rotulo) else 'Só estagiários ativos desta clínica podem ser marcados como presentes.' end; end if;
+        if not v_ok then raise exception '%', case c.tipo when 'lista' then format('Confira o campo "%s".', c.rotulo) else 'Só estagiários ativos desta clínica podem ser marcados como participantes.' end; end if;
       end loop;
       v := v || jsonb_build_object(c.campo, x); continue;
     elsif c.tipo = 'arquivo' then
@@ -145,6 +145,8 @@ begin
   end if;
   -- A soma do dia e a da semana são conferidas em privado.conferir_jornada. Aqui, o que não vale para ninguém.
   if p_colecao = 'horas' and (v->>'horas')::numeric > 8 then raise exception 'Um registro não pode passar de 8 h.'; end if;
+  if p_colecao = 'reunioes' and v->>'duracao' <> '' and ((v->>'duracao')::numeric not between 1 and 1440 or (v->>'duracao')::numeric <> trunc((v->>'duracao')::numeric)) then
+    raise exception 'Confira a duração, em minutos inteiros.'; end if;
   -- As transferências entre clínicas só mudam por paciente_transferir.
   if p_colecao = 'pacientes' then v := v || jsonb_build_object('transferencias', coalesce(p_antes->'transferencias', '[]')); end if;
   return v;

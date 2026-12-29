@@ -2,7 +2,7 @@
 \ir preparo.sql
 create function t.pa(o jsonb default '{}') returns jsonb language sql as $$ select '{"nome":"Novo","clinica":"Canoas","psicologo":"Volmir Baez","inicio":"2026-01-01","status":"Em tratamento","obs":""}'::jsonb || o $$;
 create function t.es(o jsonb default '{}') returns jsonb language sql as $$ select '{"nome":"Nova","email":"nova@x.com","status":"Ativo","clinica":"Canoas","tipo":"Estágio básico","faculdade":"f0"}'::jsonb || o $$;
-create function t.re(o jsonb default '{}') returns jsonb language sql as $$ select '{"tipo":"Semanal","clinica":"Canoas","data":"2040-04-01","hora":"","pauta":"Casos","presentes":["e1"],"encaminhamentos":""}'::jsonb || o $$;
+create function t.re(o jsonb default '{}') returns jsonb language sql as $$ select '{"tipo":"Semanal","clinica":"Canoas","data":"2040-04-01","hora":"","duracao":"","pauta":"Casos","presentes":["e1"],"encaminhamentos":""}'::jsonb || o $$;
 create function t.li(o jsonb default '{}') returns jsonb language sql as $$ select '{"titulo":"Livro","formato":"Livro","autor":"","abordagem":"TCC","para":"Todos","prazo":"","assunto":"Outro","link":"","obs":""}'::jsonb || o $$;
 create function t.cp(c text, i text, d jsonb) returns jsonb language sql as $$ select jsonb_build_object('colecao', c, 'id', i, 'dados', d) $$;
 grant usage on schema t to anon; grant execute on all functions in schema t to authenticated, anon;
@@ -125,9 +125,10 @@ select t.recusa('faculdade sem dizer se aceita estudo', $$select faculdade_salva
 select t.ok('campos opcionais ficam vazios, não ausentes', faculdade_salvar('f1', '{"nome":"F","estudo":true}', null)->'dados' = privado_modelo.v || '{"nome":"F"}') from (select t.modelo('faculdades') v) privado_modelo;
 select t.recusa('faculdade com estagiários não é excluída', $$select cadastro_excluir('faculdades', 'f0', t.versao('faculdades','f0'))$$, 'porque tem [0-9]+ estagiário');
 select t.ok('faculdade sem estagiários pode ser excluída', cadastro_excluir('faculdades', 'f1', t.versao('faculdades','f1')) is not null and t.dado('faculdades','f1') is null);
-select t.recusa('reunião com quem já concluiu', $$select reuniao_salvar('n1', t.re('{"presentes":["e3"]}'), null)$$, 'ativos desta clínica');
-select t.recusa('reunião com quem é de outra clínica', $$select reuniao_salvar('n1', t.re('{"presentes":["e4"]}'), null)$$, 'ativos desta clínica');
+select t.recusa('reunião com quem já concluiu', $$select reuniao_salvar('n1', t.re('{"presentes":["e3"]}'), null)$$, 'ativos desta clínica podem ser marcados como participantes');
+select t.recusa('reunião com quem é de outra clínica', $$select reuniao_salvar('n1', t.re('{"presentes":["e4"]}'), null)$$, 'ativos desta clínica podem ser marcados como participantes');
 select t.recusa('reunião sem pauta', $$select reuniao_salvar('n1', t.re('{"pauta":""}'), null)$$, 'Pauta');
+select t.recusa('duração da reunião: ' || d, format('select reuniao_salvar(''n1'', t.re(''{"duracao":%s}''), null)', d), '[dD]uração') from unnest(array['0', '1.5', '1441', '"x"']) d;
 select t.ok('grava a reunião', reuniao_salvar('n1', t.re(), null)->'dados' = t.re());
 select t.fora($f$update registros set dados = dados || '{"status":"Concluído","encerrado":"2026-06-01"}' where colecao = 'estagiarios' and id = 'e1'$f$) \g /dev/null
 select t.ok('presente que concluiu depois continua', reuniao_salvar('n1', t.re('{"pauta":"Outra"}'), t.versao('reunioes','n1')) is not null);

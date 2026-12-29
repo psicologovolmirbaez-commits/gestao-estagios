@@ -75,7 +75,7 @@ select t.fora($f$update registros set dados = dados || '{"status":"Ativo","encer
 select t.recusa('sem estagiário', $$select supervisao_salvar('s1', t.su('{"estagiario":""}'), null)$$, 'Escolha o estagiário');
 select t.recusa('forma inválida', $$select supervisao_salvar('s1', t.su('{"forma":"Carta"}'), null)$$, 'forma');
 select t.recusa('no horário de um atendimento', $$select supervisao_salvar('s1', t.su('{"data":"2040-01-10"}'), null)$$, 'já está no atendimento de');
-select t.recusa('no horário de uma reunião', $$select supervisao_salvar('s1', t.su('{"data":"2040-03-01","hora":"14:59"}'), null)$$, 'na reunião semanal');
+select t.ok('reunião não impede a supervisão', supervisao_salvar('sr', t.su('{"data":"2040-03-01","hora":"14:30"}'), null)->'dados'->>'situacao' = 'Confirmada');
 select t.ok('confirmada em horário livre', supervisao_salvar('s1', t.su(), null)->'dados' = t.su());
 select t.recusa('atendimento no horário da supervisão', $$select atendimento_salvar('a8', t.at('{"data":"2040-02-10"}'), null)$$, 'na supervisão de Um');
 select t.fora($f$insert into t.cadastro values ('supervisoes','s2', t.su('{"situacao":"Pedida","hora":"15:00"}')), ('supervisoes','s3', t.su('{"situacao":"Pedida","hora":"10:20","estagiario":"e2"}')), ('supervisoes','s4', t.su('{"situacao":"Pedida","hora":"16:00","estagiario":"e2"}'))$f$) \g /dev/null
@@ -105,3 +105,11 @@ reset role;
 create temp table livre as select o.online, to_char(l.ini, 'HH24:MI') as hora from (values (false), (true)) o(online), privado.livres('e1', '2040-05-08', '2040-05-08', o.online) l;
 select t.ok('presencial: só com 1 hora antes e depois', (select array_agg(hora order by hora) from livre where not online and hora between '09:30' and '14:30') = '{09:30,10:00,14:00,14:30}');
 select t.ok('on-line: não exige deslocamento', exists (select 1 from livre where online and hora = '13:00') and not exists (select 1 from livre where online and hora = '12:30'));
+
+\echo --- Reunião não impede, mas o aluno não recebe o horário dela como livre
+insert into t.cadastro values ('reunioes','rl1','{"tipo":"Semanal","clinica":"Canoas","data":"2040-05-09","hora":"09:00","pauta":"x","presentes":["e1"]}'),
+  ('reunioes','rl2','{"tipo":"Semanal","clinica":"Canoas","data":"2040-05-09","hora":"14:00","duracao":120,"pauta":"x","presentes":[]}');
+select t.ok('sem duração conta 1 hora; com duração, o que foi informado', (select array_agg(to_char(ini, 'HH24:MI') order by ini) from privado.livres('e1', '2040-05-09', '2040-05-09', false) where ini::time between '08:00' and '10:30' or ini::time between '13:00' and '16:30') = '{08:00,10:00,10:30,13:00,16:00,16:30}');
+select t.como('e1@x.com') \g /dev/null
+set role authenticated;
+select t.ok('a agenda do aluno traz a duração', (select jsonb_agg(r->'duracao' order by r->>'data') from jsonb_array_elements(minha_semana('2040-05-07')->'reunioes') r) = '[""]');

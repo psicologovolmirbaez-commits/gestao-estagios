@@ -191,7 +191,7 @@ begin
         'participa', a.dados->'participa', 'paciente', p.dados->>'nome')), '[]')
       from public.registros a left join public.registros p on p.colecao = 'pacientes' and p.id = a.dados->>'paciente'
       where a.colecao = 'atendimentos' and a.dados->>'estagiario' = v_est and a.dados->>'data' between v_de and v_ate),
-    'reunioes', (select coalesce(jsonb_agg(jsonb_build_object('data', dados->>'data', 'hora', dados->>'hora', 'clinica', dados->>'clinica', 'tipo', dados->>'tipo')), '[]')
+    'reunioes', (select coalesce(jsonb_agg(jsonb_build_object('data', dados->>'data', 'hora', dados->>'hora', 'duracao', dados->'duracao', 'clinica', dados->>'clinica', 'tipo', dados->>'tipo')), '[]')
       from public.registros where colecao = 'reunioes' and dados->'presentes' ? v_est and dados->>'data' between v_de and v_ate),
     -- As supervisões da semana e todas as que ainda vão acontecer, para acompanhar os pedidos.
     'supervisoes', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'data', dados->>'data', 'hora', dados->>'hora', 'duracao', dados->'duracao', 'clinica', dados->>'clinica',

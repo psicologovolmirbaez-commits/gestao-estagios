@@ -1,22 +1,24 @@
 // Formulário de inclusão e edição dos cadastros.
-import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=73';
-import { ligaNumero, mostraErro } from '../base/campo.js?v=73';
-import { fecha } from '../base/dialogo.js?v=73';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=73';
-import { estado } from '../base/estado.js?v=73';
-import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=73';
-import { confereAgenda } from '../regras/conflito.js?v=73';
-import { avisoDepoisDoTermino, emailRepetido, mesmoEmail } from '../regras/estagio.js?v=73';
-import { limpaNumero, pontua } from '../regras/numeros.js?v=73';
-import { lePreferencia } from '../regras/preferencia.js?v=73';
-import { seguintes } from '../regras/repeticao.js?v=73';
-import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=73';
-import { confereLimite } from '../regras/tempo.js?v=73';
-import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=73';
-import { contaAtendimentos, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=73';
-import { abreSaida } from './saida.js?v=73';
-import { avisoDoTermino, respondeSup } from './supervisao.js?v=73';
-import { transfere } from './transferencia.js?v=73';
+import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=74';
+import { ligaNumero, mostraErro } from '../base/campo.js?v=74';
+import { dataBr } from '../base/datas.js?v=74';
+import { fecha } from '../base/dialogo.js?v=74';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=74';
+import { estado } from '../base/estado.js?v=74';
+import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=74';
+import { avisoReuniao, confereAgenda } from '../regras/conflito.js?v=74';
+import { avisoDepoisDoTermino, emailRepetido, mesmoEmail } from '../regras/estagio.js?v=74';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=74';
+import { lePreferencia } from '../regras/preferencia.js?v=74';
+import { avisoNomeRepetido, mesmoNome } from '../regras/repetidos.js?v=74';
+import { seguintes } from '../regras/repeticao.js?v=74';
+import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=74';
+import { confereLimite } from '../regras/tempo.js?v=74';
+import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=74';
+import { contaAtendimentos, datasDoFormulario, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=74';
+import { abreSaida } from './saida.js?v=74';
+import { avisoDoTermino, respondeSup } from './supervisao.js?v=74';
+import { transfere } from './transferencia.js?v=74';
 
 // formulário
 // "so" limita a lista a uma situação. Quem já está no registro continua aparecendo, mesmo que a situação tenha mudado.
@@ -54,6 +56,7 @@ export function troca(c) {
   abreFormulario(c, null, { clinica: $('c_clinica').value, data: $('c_data').value, hora: $('c_hora').value });
   $('dlg').querySelector('[data-troca][aria-pressed=true]').focus();
 }
+const AVISO = '<p class="guarda av w" id="c_aviso" role="status" hidden></p>';
 export function abreFormulario(c, id, vals) {
   const s = CADASTROS[c],
     x = id
@@ -89,7 +92,7 @@ export function abreFormulario(c, id, vals) {
           .map(([k, n]) => `<button type="button" data-troca="${k}" aria-pressed="${k === c}">${n}</button>`)
           .join('')}</div>`
       : ''
-  }<datalist id="psis">${ps.map(p => `<option value="${esc(p)}">`).join('')}</datalist>${gs.map(([g, fs]) => `<fieldset>${g ? `<legend>${g}</legend>` : ''}${fs.map(f => campo(f, x[f.k], x.clinica) + (c === 'supervisoes' && f.k === 'estagiario' ? '<div class="f" id="c_pref" role="status"></div>' : '')).join('')}</fieldset>`).join('')}${c === 'supervisoes' || saiu ? '<p class="guarda av" id="c_termino" role="status" hidden></p>' : ''}<p class="err" id="ferro" role="alert" hidden></p><div class="act">${id && !(c === 'supervisoes' && pedidaPeloAluno(id)) ? '<button type="button" class="bad" id="exc">Excluir</button>' : ''}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">Salvar</button></div>${BOTAO_FECHAR}</form>`;
+  }<datalist id="psis">${ps.map(p => `<option value="${esc(p)}">`).join('')}</datalist>${gs.map(([g, fs]) => `<fieldset>${g ? `<legend>${g}</legend>` : ''}${fs.map(f => campo(f, x[f.k], x.clinica) + (c === 'supervisoes' && f.k === 'estagiario' ? '<div class="f" id="c_pref" role="status"></div>' : '')).join('')}</fieldset>`).join('')}${c === 'supervisoes' || saiu ? '<p class="guarda av" id="c_termino" role="status" hidden></p>' : ''}${['atendimentos', 'supervisoes', 'reunioes'].includes(c) ? AVISO : ''}<p class="err" id="ferro" role="alert" hidden></p><div class="act">${id && !(c === 'supervisoes' && pedidaPeloAluno(id)) ? '<button type="button" class="bad" id="exc">Excluir</button>' : ''}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">Salvar</button></div>${BOTAO_FECHAR}</form>`;
   for (const f of s.f) if (f.n && $('c_' + f.k)) ligaNumero($('c_' + f.k), f.n);
   if (c === 'atendimentos') montaRepeticao(id, estado.edicao.base);
   veParticipa();
@@ -97,8 +100,36 @@ export function abreFormulario(c, id, vals) {
   veTermino();
   vePreferencia();
   if (c === 'atendimentos') veRepeticao(leFormulario());
+  // O nome repetido aparece junto do nome; no fim, ficaria fora da tela.
+  if (['pacientes', 'faculdades'].includes(c)) $('c_nome').closest('.f').insertAdjacentHTML('afterend', AVISO);
+  veAviso();
   if (!$('dlg').open) $('dlg').showModal();
   $('dlg').scrollTop = 0;
+}
+// Reunião no mesmo horário ou cadastro com o mesmo nome. Nunca impede de salvar.
+function veAviso() {
+  const p = $('c_aviso');
+  if (!p) return;
+  const { c, id, base } = estado.edicao,
+    x = { ...base, ...leFormulario() };
+  let t = '';
+  if (['pacientes', 'faculdades'].includes(c)) {
+    if (!id || mesmoNome(x.nome) !== mesmoNome(base.nome)) t = avisoNomeRepetido(c, estado.dados[c], id, x.nome);
+  } else {
+    const l = (c === 'atendimentos' ? datasDoFormulario(x) : [x.data])
+      .map(data => ({ data, m: avisoReuniao(agenda(), c, id, { ...x, data }) }))
+      .filter(y => y.m);
+    t =
+      l.length > 1
+        ? `Há reunião no horário de ${l.length} dos atendimentos: ${l
+            .slice(0, 6)
+            .map(y => dataBr(y.data).slice(0, 5))
+            .join(', ')}${l.length > 6 ? ` e mais ${l.length - 6}` : ''}.`
+        : (l[0]?.m ?? '');
+    t &&= t + ' Você pode salvar assim mesmo.';
+  }
+  if (p.textContent !== t) p.textContent = t;
+  p.hidden = !t;
 }
 const veTermino = () => {
   const p = $('c_termino');
@@ -233,6 +264,8 @@ $('dlg').addEventListener('submit', async e => {
     }
   }
 });
+// A cada tecla, para o aviso já estar na tela quando a pessoa for salvar.
+$('dlg').addEventListener('input', () => estado.edicao && veAviso());
 $('dlg').addEventListener('change', e => {
   if (e.target.id === 'c_clinica') {
     const v = leFormulario();
@@ -264,6 +297,7 @@ $('dlg').addEventListener('change', e => {
     vePreferencia();
     if (e.target.id !== 'c_situacao') veSituacao();
     if (estado.edicao.c === 'atendimentos') veRepeticao(leFormulario(), e.target);
+    veAviso();
   }
 });
 $('dlg').addEventListener('click', e => {
@@ -271,6 +305,7 @@ $('dlg').addEventListener('click', e => {
   if (!b) return;
   escolheToda(b);
   veRepeticao(leFormulario());
+  veAviso();
 });
 // Botão Excluir do formulário: o primeiro toque pede a confirmação.
 export async function excluiAberto(b) {

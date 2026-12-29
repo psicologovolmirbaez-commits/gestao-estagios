@@ -14,12 +14,11 @@ begin
     on conflict (colecao, id) do update set dados = excluded.dados, atualizado_em = now();
 end $$;
 
--- O que ocupa o psicólogo ou o estagiário em um período. Reunião não tem duração no cadastro: conta como 1 hora.
+-- O que ocupa o psicólogo ou o estagiário em um período. Reunião sem duração informada conta como 1 hora. Ela não impede marcar, mas o aluno não recebe o horário dela como livre.
 -- Encontro on-line fica sem clínica, porque não exige deslocamento.
 create or replace function privado.ocupado(p_est text, p_de date, p_ate date) returns table (ini timestamp, fim timestamp, clinica text)
   language sql stable security definer set search_path = '' as $$
-  select t.ini, t.ini + case when r.colecao = 'reunioes' then interval '60 minutes'
-      else (r.dados->>'duracao')::numeric * interval '1 minute' end,
+  select t.ini, t.ini + coalesce(nullif(r.dados->>'duracao', '')::numeric, 60) * interval '1 minute',
     case when r.dados->>'forma' = 'On-line' then null else r.dados->>'clinica' end
   from public.registros r
   cross join lateral (select case when r.dados->>'hora' <> '' then ((r.dados->>'data') || ' ' || (r.dados->>'hora'))::timestamp end as ini) t

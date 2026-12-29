@@ -1,14 +1,15 @@
 // "Minhas horas", do estagiário.
-import { dataBr, hoje } from '../base/datas.js?v=73';
-import { fecha } from '../base/dialogo.js?v=73';
-import { $, esc, toast } from '../base/dom.js?v=73';
-import { estado } from '../base/estado.js?v=73';
-import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=73';
-import { fatiaDaTela } from '../base/paginas.js?v=73';
-import { ATIVIDADES, ESTUDO } from '../regras/campos.js?v=73';
-import { antesDoInicio, avisoTermino, fh, limiteDe } from '../regras/tempo.js?v=73';
-import { abrir } from './abrir.js?v=73';
-import { espera, lido } from './lido.js?v=73';
+import { dataBr, hoje } from '../base/datas.js?v=74';
+import { fecha } from '../base/dialogo.js?v=74';
+import { $, esc, toast } from '../base/dom.js?v=74';
+import { estado } from '../base/estado.js?v=74';
+import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=74';
+import { fatiaDaTela } from '../base/paginas.js?v=74';
+import { ATIVIDADES, ESTUDO } from '../regras/campos.js?v=74';
+import { avisoHorasRepetidas } from '../regras/repetidos.js?v=74';
+import { antesDoInicio, avisoTermino, fh, limiteDe } from '../regras/tempo.js?v=74';
+import { abrir } from './abrir.js?v=74';
+import { espera, lido } from './lido.js?v=74';
 
 export function horas() {
   const p = espera(lido.horas);
@@ -46,7 +47,7 @@ export function formHoras(id) {
     tot = Math.round((+r.horas || 0) * 60),
     mins = Array.from({ length: 12 }, (_, i) => i * 5);
   abreDialogo(
-    `<form><h2 id="dt" style="margin-bottom:18px">${r.id ? 'Editar registro' : 'Registrar horas'}</h2><fieldset><label class="f">Data<input name="data" type="date" required min="${esc(lido.horas.inicio || '2020-01-01')}" max="${hoje()}" value="${esc(r.data || hoje())}"></label><div class="hm"><label class="f">Horas<input name="horas" type="number" min="0" max="${L.dia}" step="1" inputmode="numeric" placeholder="0" value="${tot ? (tot / 60) | 0 : ''}"></label><label class="f">Minutos<select name="minutos">${mins.map(n => `<option ${n === tot % 60 ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div><p class="guarda av w" id="horafim" role="status" style="margin:0" hidden></p><p class="w none">Limite: ${L.dia} h por dia e ${L.semana} h por semana, com os atendimentos da agenda.</p><label class="f w">Atividade<select name="atividade" required>${opcoesHtml(r.atividade && !ATIVIDADES.includes(r.atividade) ? [...ATIVIDADES, r.atividade] : ATIVIDADES, r.atividade, 'Escolher')}</select><em>${lido.horas.estudo === false ? 'Estudo e relatórios podem ser registrados, mas a sua faculdade não os conta no total.' : 'Os atendimentos da agenda já contam sozinhos.'}</em></label><label class="f w">Observações <span class="op">(opcional)</span><textarea name="obs" maxlength="500">${esc(r.obs)}</textarea><em>${SIGLAS}</em></label></fieldset>${acoes('Salvar', r.id ? `<button type="button" class="bad" data-horaexc="${esc(r.id)}">Excluir</button>` : '')}</form>`,
+    `<form><h2 id="dt" style="margin-bottom:18px">${r.id ? 'Editar registro' : 'Registrar horas'}</h2><fieldset><label class="f">Data<input name="data" type="date" required min="${esc(lido.horas.inicio || '2020-01-01')}" max="${hoje()}" value="${esc(r.data || hoje())}"></label><div class="hm"><label class="f">Horas<input name="horas" type="number" min="0" max="${L.dia}" step="1" inputmode="numeric" placeholder="0" value="${tot ? (tot / 60) | 0 : ''}"></label><label class="f">Minutos<select name="minutos">${mins.map(n => `<option ${n === tot % 60 ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div><p class="guarda av w" id="horafim" role="status" style="margin:0" hidden></p><p class="guarda av w" id="horarep" role="status" style="margin:0" hidden></p><p class="w none">Limite: ${L.dia} h por dia e ${L.semana} h por semana, com os atendimentos da agenda.</p><label class="f w">Atividade<select name="atividade" required>${opcoesHtml(r.atividade && !ATIVIDADES.includes(r.atividade) ? [...ATIVIDADES, r.atividade] : ATIVIDADES, r.atividade, 'Escolher')}</select><em>${lido.horas.estudo === false ? 'Estudo e relatórios podem ser registrados, mas a sua faculdade não os conta no total.' : 'Os atendimentos da agenda já contam sozinhos.'}</em></label><label class="f w">Observações <span class="op">(opcional)</span><textarea name="obs" maxlength="500">${esc(r.obs)}</textarea><em>${SIGLAS}</em></label></fieldset>${acoes('Salvar', r.id ? `<button type="button" class="bad" data-horaexc="${esc(r.id)}">Excluir</button>` : '')}</form>`,
   );
   // O navegador recusa a data pelo "min"; o texto diz por quê.
   const d = $('dlg').querySelector('[name=data]'),
@@ -58,6 +59,17 @@ export function formHoras(id) {
     };
   d.addEventListener('input', veData);
   veData();
+  const fm = $('dlg').querySelector('form'),
+    veRepetida = () => {
+      const t = avisoHorasRepetidas(lido.horas.registros, r.id, {
+        data: fm.data.value,
+        atividade: fm.atividade.value,
+        minutos: fm.horas.value * 60 + +fm.minutos.value,
+      });
+      $('horarep').hidden = !t;
+      $('horarep').textContent = t;
+    };
+  fm.addEventListener('input', veRepetida);
   aoEnviar(async f => {
     const min = f.get('horas') * 60 + +f.get('minutos');
     if (!(min > 0)) throw { m: 'Informe o tempo. Ele precisa ser maior que zero.' };
