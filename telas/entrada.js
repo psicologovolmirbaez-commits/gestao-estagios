@@ -1,11 +1,12 @@
 // Telas de quem ainda não entrou: cadastro por convite e aceite da política de uso.
-import { CIDADES_RS } from '../regras/cidades.js?v=70';
-import { ligaNumero, mostraErro } from '../base/campo.js?v=70';
-import { estado } from '../base/estado.js?v=70';
-import { MANUAL } from '../base/manual.js?v=70';
-import { CAMPOS_FICHA } from '../regras/campos.js?v=70';
-import { limpaNumero, pontua } from '../regras/numeros.js?v=70';
-import { avisoTempo, confereTempo, limiteDe } from '../regras/tempo.js?v=70';
+import { CIDADES_RS } from '../regras/cidades.js?v=71';
+import { ligaNumero, mostraErro } from '../base/campo.js?v=71';
+import { estado } from '../base/estado.js?v=71';
+import { MANUAL } from '../base/manual.js?v=71';
+import { CAMPOS_FICHA } from '../regras/campos.js?v=71';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=71';
+import { conferePreferencia, PREFERENCIA, temPreferencia } from '../regras/preferencia.js?v=71';
+import { avisoTempo, confereTempo, limiteDe } from '../regras/tempo.js?v=71';
 
 export const telasDeEntrada = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -52,7 +53,7 @@ export const telasDeEntrada = (() => {
   }
   // ---------- Cadastro por convite, em etapas ----------
   const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-  const rotulo = f => f.l + (f.op ? ` <span class="op">(${f.op})</span>` : '');
+  const rotulo = f => (f.lc || f.l) + (typeof f.op === 'string' ? ` <span class="op">(${f.op})</span>` : '');
   // Compara nomes sem acento, espaço, hífen nem apóstrofo.
   const chave = s =>
     s
@@ -310,6 +311,12 @@ export const telasDeEntrada = (() => {
     }
   }
 
+  function avisaPreferencia(form) {
+    const e = form.elements,
+      x = conferePreferencia(Object.fromEntries(PREFERENCIA.map(k => [k, e[k].value])));
+    for (const k of PREFERENCIA) e[k].setCustomValidity(x?.k === k ? x.m : '');
+  }
+
   // ---------- Datas e horas: resumo que a pessoa confirma antes de salvar ----------
   const TEMPO = ['inicio', 'fim', 'meta', 'semanal', 'dias'],
     ROT = { inicio: 'Início', fim: 'Término previsto', meta: 'Carga horária total', semanal: 'Carga horária semanal', dias: 'Dias' };
@@ -364,9 +371,10 @@ export const telasDeEntrada = (() => {
       fim = c.ficha ? 'Confirmar e entrar' : 'Concluir cadastro';
     for (const f of CAMPOS_FICHA) {
       if (f.adm) continue;
-      if (f.passo) passos.push({ n: f.passo, h: '' });
+      if (f.passo) passos.push({ n: f.passo, basico: f.passoBasico, h: '' });
       const p = passos.at(-1);
-      if (f.g) p.h += `${p.h ? '</fieldset>' : ''}<fieldset><legend>${f.g}</legend>`;
+      if (f.g)
+        p.h += `${p.h ? '</fieldset>' : ''}<fieldset ${f.esp ? 'data-esp' : ''}><legend>${f.gc || f.g}</legend>${f.nota ? `<p class="w nota">${f.nota}</p>` : ''}`;
       else p.h += campo(f.t === 'ref' ? { ...f, o: c[f.r] } : f.k === 'semanal' ? { ...f, hc: dicaSemanal(c.ficha?.ampliada) } : f);
     }
     passos.forEach(p => {
@@ -407,7 +415,11 @@ export const telasDeEntrada = (() => {
       secs.forEach((x, n) => {
         x.hidden = n !== atual;
       });
-      q('.etapa').innerHTML = `Etapa ${atual + 1} de ${secs.length}: <b>${passos[atual].n}</b>`;
+      // A preferência de supervisão é só do estágio específico. Desligado, o bloco não é conferido nem enviado.
+      const esp = temPreferencia(form.elements.tipo.value),
+        bloco = q('[data-esp]');
+      bloco.hidden = bloco.disabled = !esp;
+      q('.etapa').innerHTML = `Etapa ${atual + 1} de ${secs.length}: <b>${(!esp && passos[atual].basico) || passos[atual].n}</b>`;
       form.querySelectorAll('.barra i').forEach((x, n) => {
         x.className = n <= atual ? 'on' : '';
       });
@@ -466,7 +478,7 @@ export const telasDeEntrada = (() => {
     function recupera({ passo, campos }) {
       for (const f of CAMPOS) {
         const v = campos[f.k];
-        if (v === undefined) continue;
+        if (v === undefined || v === null) continue;
         if (f.t === 'dias')
           form.querySelectorAll(`[name=${f.k}]`).forEach(x => {
             x.checked = v.includes(x.value);
@@ -500,14 +512,7 @@ export const telasDeEntrada = (() => {
       confereDatas(form, c.ficha?.ampliada);
       e.nascimento.avisa(e.nascimento.value > adulto ? 'É preciso ter 18 anos ou mais.' : '');
       confereContato();
-      e.supDia2.setCustomValidity(
-        e.supDia2.value && e.supDia2.value === e.supDia.value
-          ? 'Escolha um dia diferente do primeiro.'
-          : !e.supDia2.value && e.supHora2.value
-            ? 'Escolha o dia deste horário.'
-            : '',
-      );
-      e.supHora2.setCustomValidity(e.supDia2.value && !e.supHora2.value ? 'Informe o horário do segundo dia.' : '');
+      avisaPreferencia(form);
       return invalido(secs[n]);
     }
     form.addEventListener('input', ev => {
@@ -544,7 +549,7 @@ export const telasDeEntrada = (() => {
       const d = {},
         fd = new FormData(form);
       for (const f of CAMPOS_FICHA) {
-        if (!f.k || f.adm || e[f.k].disabled) continue;
+        if (!f.k || f.adm || e[f.k].matches?.(':disabled')) continue;
         d[f.k] =
           f.t === 'dias' ? fd.getAll(f.k) : f.t === 'number' && fd.get(f.k) !== '' ? +fd.get(f.k) : f.n ? limpaNumero(f.n, fd.get(f.k)) : fd.get(f.k).trim();
       }
@@ -562,13 +567,20 @@ export const telasDeEntrada = (() => {
   // ---------- "Meus dados": o estagiário muda o contato e informa datas e horas, que o administrador confere ----------
   const CONTATO = ['telefone', 'cep', 'cidade', 'bairro', 'endereco', 'numero', 'complemento'],
     URGENCIA = ['urgNome', 'urgPar', 'urgTel'];
-  function meusDados(caixa, d, itens, enviar, enviarTempo, feitas) {
+  function meusDados(caixa, d, itens, enviar, enviarTempo, enviarPreferencia, feitas) {
     const lim = limiteDe(d.ampliada);
     const campos = l =>
       l
-        .map(k => campo({ ...CAMPOS_FICHA.find(f => f.k === k), ...(k === 'bairro' && { w: 0 }), ...(k === 'semanal' && { hc: dicaSemanal(d.ampliada) }) }))
+        .map(k =>
+          campo({
+            ...CAMPOS_FICHA.find(f => f.k === k),
+            ...(k === 'bairro' && { w: 0 }),
+            ...(k === 'semanal' && { hc: dicaSemanal(d.ampliada) }),
+            ...(['supDia', 'supHora', 'supForma'].includes(k) && { op: true }),
+          }),
+        )
         .join('');
-    caixa.innerHTML = `<div class="md"><form novalidate autocomplete="on"><fieldset><legend>Contato</legend>${campos(CONTATO)}</fieldset><fieldset><legend>Contato de emergência</legend>${campos(URGENCIA)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar contato</button></div></form><form novalidate id="ftempo"><fieldset><legend>Datas e horas do estágio</legend><p class="w sit" role="status"></p><p class="w limite"><b>Seu limite: até ${lim.dia} h por dia e ${lim.semana} h por semana.</b> ${d.ampliada ? `${esc(estado.responsavel)} liberou a exceção da lei para o seu curso.` : `É o que a lei permite. Se o seu curso prevê 40 h em período sem aulas, fale com ${esc(estado.responsavel)}.`}</p>${campos(TEMPO)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar datas e horas</button></div></form><section class="ficha"><h2>Dados do estágio</h2><p>Se algo aqui estiver errado, fale com ${esc(estado.responsavel)}.</p><dl>${itens
+    caixa.innerHTML = `<div class="md"><form novalidate autocomplete="on"><fieldset><legend>Contato</legend>${campos(CONTATO)}</fieldset><fieldset><legend>Contato de emergência</legend>${campos(URGENCIA)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar contato</button></div></form><form novalidate id="ftempo"><fieldset><legend>Datas e horas do estágio</legend><p class="w sit" role="status"></p><p class="w limite"><b>Seu limite: até ${lim.dia} h por dia e ${lim.semana} h por semana.</b> ${d.ampliada ? `${esc(estado.responsavel)} liberou a exceção da lei para o seu curso.` : `É o que a lei permite. Se o seu curso prevê 40 h em período sem aulas, fale com ${esc(estado.responsavel)}.`}</p>${campos(TEMPO)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar datas e horas</button></div></form>${temPreferencia(d.tipo) ? `<form novalidate id="fpref"><fieldset><legend>Preferência de supervisão</legend><p class="w nota">${esc(estado.responsavel)} vê esta preferência ao marcar uma supervisão. Ela não reserva o horário.</p>${campos(PREFERENCIA)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar preferência</button></div></form>` : ''}<section class="ficha"><h2>Dados do estágio</h2><p>Se algo aqui estiver errado, fale com ${esc(estado.responsavel)}.</p><dl>${itens
       .filter(x => x[1])
       .map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v)}</dd></div>`)
       .join('')}</dl></section></div>`;
@@ -661,6 +673,28 @@ export const telasDeEntrada = (() => {
       }
       ot.disabled = false;
       ot.textContent = 'Salvar datas e horas';
+    };
+    // ----- Preferência de supervisão. Vale na hora, sem conferência. -----
+    const fp = caixa.querySelector('#fpref');
+    if (!fp) return;
+    const ep = fp.querySelector('.err'),
+      op = fp.querySelector('.pri');
+    preenche(fp, Object.fromEntries(PREFERENCIA.map(k => [k, d[k] ?? ''])));
+    fp.onsubmit = async ev => {
+      ev.preventDefault();
+      ep.hidden = true;
+      avisaPreferencia(fp);
+      const x = invalido(fp);
+      if (x) return x.reportValidity();
+      op.disabled = true;
+      op.textContent = 'Salvando…';
+      try {
+        await enviarPreferencia(Object.fromEntries(PREFERENCIA.map(k => [k, fp.elements[k].value])));
+      } catch (y) {
+        mostraErro(ep, y?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.');
+      }
+      op.disabled = false;
+      op.textContent = 'Salvar preferência';
     };
   }
   return {

@@ -1,9 +1,9 @@
 // Portal de estudos.
-import { dataBr, iso } from '../base/datas.js?v=70';
-import { esc, ico, toast } from '../base/dom.js?v=70';
-import { estado } from '../base/estado.js?v=70';
-import { ASSUNTOS } from '../regras/opcoes.js?v=70';
-import { FALHA, salva } from '../servicos/gravar.js?v=70';
+import { dataBr, iso } from '../base/datas.js?v=71';
+import { esc, ico, toast } from '../base/dom.js?v=71';
+import { estado } from '../base/estado.js?v=71';
+import { ASSUNTOS } from '../regras/opcoes.js?v=71';
+import { FALHA, salva } from '../servicos/gravar.js?v=71';
 
 export const SUGESTOES = [
   ['Terapia Cognitivo-Comportamental: Teoria e Prática', 'Judith S. Beck', 'TCC'],

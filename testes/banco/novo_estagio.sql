@@ -76,10 +76,24 @@ select t.ok('e mais nada', t.dado('estagiarios','e3b') @> '{"nome":"Três da Sil
 select t.ok('o contato vale para todas as fichas da pessoa', t.dado('estagiarios','e3')->>'telefone' = '51977770001');
 select t.recusa('contato incompleto', $$select meus_dados_salvar(t.fi('{"urgNome":" "}'))$$, 'obrigatórios');
 select t.recusa('parentesco fora da lista', $$select meus_dados_salvar(t.fi('{"urgPar":"Vizinho"}'))$$, 'obrigatórios');
+select t.ok('traz a preferência de supervisão', meus_dados() @> '{"supDia":"Sexta","supHora":"14:00","supDia2":"","supForma":"Presencial"}');
+select minha_preferencia_salvar('{"supDia":"Segunda","supHora":"16:00","supDia2":"Sexta","supHora2":"10:00","supForma":"Indiferente","obs":"oi","meta":1}') \g /dev/null
+select t.ok('muda a preferência e mais nada', t.dado('estagiarios','e3b') @> '{"supDia":"Segunda","supHora":"16:00","supDia2":"Sexta","supHora2":"10:00","supForma":"Indiferente","obs":"","meta":120}');
+select t.recusa('dia sem horário', $$select minha_preferencia_salvar('{"supDia":"Segunda"}')$$, 'dias e horários da supervisão');
+select t.recusa('horário sem dia', $$select minha_preferencia_salvar('{"supHora":"10:00"}')$$, 'dias e horários da supervisão');
+select t.recusa('só o segundo dia', $$select minha_preferencia_salvar('{"supDia2":"Sexta","supHora2":"10:00"}')$$, 'dias e horários da supervisão');
+select t.recusa('os dois no mesmo dia', $$select minha_preferencia_salvar('{"supDia":"Sexta","supHora":"08:00","supDia2":"Sexta","supHora2":"10:00"}')$$, 'dias e horários da supervisão');
+select t.recusa('dia fora da lista', $$select minha_preferencia_salvar('{"supDia":"Domingo","supHora":"08:00"}')$$, 'dias e horários da supervisão');
+select t.recusa('horário que não existe', $$select minha_preferencia_salvar('{"supDia":"Sexta","supHora":"25:00"}')$$, 'dias e horários da supervisão');
+select t.recusa('forma fora da lista', $$select minha_preferencia_salvar('{"supForma":"Carta"}')$$, 'dias e horários da supervisão');
+select t.recusa('pedido sem dados', $$select minha_preferencia_salvar(null)$$, 'Confira os dados');
+select minha_preferencia_salvar('{}') \g /dev/null
+select t.ok('pode ficar em branco', t.dado('estagiarios','e3b') @> '{"supDia":"","supHora":"","supDia2":"","supHora2":"","supForma":""}');
 select t.recusa('sem gravação direta na tabela', $$update registros set dados = '{}' where id = 'e3b'$$, 'permission denied');
 select t.como('e1@x.com') \g /dev/null
 select t.ok('outro estagiário só vê os dele', meus_dados()->>'email' = 'e1@x.com');
 select t.como('adm@x.com') \g /dev/null
+select t.recusa('nem grava preferência', $$select minha_preferencia_salvar('{}')$$, 'sem acesso');
 select t.recusa('administrador não usa "Meus dados"', $$select meus_dados()$$, 'sem acesso');
 select t.ok('o histórico diz quem mudou', (select quem from historico where colecao = 'pessoas' and registro = 'e3' and depois->>'telefone' = '51977770001') = 'e3@x.com');
 select t.ok('uma mudança de contato, uma linha no histórico', (select count(*) from historico where depois->>'telefone' = '51977770001' and antes->>'telefone' <> '51977770001') = 1);
@@ -209,3 +223,12 @@ select t.como('sete@x.com') \g /dev/null
 select t.recusa('convite com telefone errado', format('select convite_concluir(%L, t.fi(''{"telefone":"1"}''), 1, true, true, ''2026-12-25'')', :'tl'), 'seu telefone');
 select t.ok('link sem e-mail espera autorização', convite_concluir(:'tl', t.fi(), 1, true, true, '2026-12-25') = '{"status":"Aguardando autorização"}');
 select t.ok('e cai na tela de espera', meu_papel() = 'aguardando');
+
+reset role;
+\echo --- Preferência de supervisão no cadastro
+select t.ok('no específico, pode ficar em branco', privado.ficha_do_aluno(t.fi('{"tipo":"Estágio específico","supDia":"","supHora":"","supForma":""}')) @> '{"supDia":"","supForma":""}');
+select t.ok('no básico, não é guardada', privado.ficha_do_aluno(t.fi()) @> '{"tipo":"Estágio básico","supDia":"","supHora":"","supForma":""}');
+select t.recusa('no específico, dia sem horário', $$select privado.ficha_do_aluno(t.fi('{"tipo":"Estágio específico","supHora":""}'))$$, 'dias e horários da supervisão');
+update registros set dados = dados || '{"tipo":"Estágio básico"}' where colecao = 'estagiarios' and id = 'e1';
+select t.como('e1@x.com') \g /dev/null
+select t.recusa('no básico, também não se grava em "Meus dados"', $$select minha_preferencia_salvar('{}')$$, 'só para o estágio específico');

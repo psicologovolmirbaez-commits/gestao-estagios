@@ -1,6 +1,6 @@
 // Acesso aos dados no Supabase.
 // A chave abaixo é pública por natureza: quem protege os dados são as regras em supabase/14_permissoes.sql.
-import { criarServicos } from './gestao.js?v=70';
+import { criarServicos } from './gestao.js?v=71';
 
 if (window.top !== window.self) throw new Error('Este site não abre dentro de outra página.');
 export const URL_BD = 'https://tjcirvjfzwlqaqbmzobw.supabase.co';
@@ -74,6 +74,7 @@ const sistema = {
   meusDados: () => rpc('meus_dados', {}),
   meusDadosSalvar: p_dados => rpc('meus_dados_salvar', { p_dados }),
   meuTempoSalvar: p_dados => rpc('meu_tempo_salvar', { p_dados }),
+  minhaPreferenciaSalvar: p_dados => rpc('minha_preferencia_salvar', { p_dados }),
   exclusaoPedir: () => rpc('exclusao_pedir', {}),
   exclusaoDesistir: () => rpc('exclusao_desistir', {}),
   entradaLigada: () => rpc('entrada_ligada', {}),

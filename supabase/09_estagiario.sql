@@ -18,6 +18,22 @@ begin
   return v;
 end $$;
 
+-- Preferência de supervisão, só do estágio específico: tudo opcional, cada dia com o seu horário. No cadastro e em "Meus dados".
+create or replace function privado.preferencia_conferida(p jsonb, p_tipo text) returns jsonb language plpgsql immutable set search_path = '' as $$
+declare k text; v jsonb := '{}';
+begin
+  if jsonb_typeof(p) is distinct from 'object' then raise exception 'Confira os dados.'; end if;
+  foreach k in array array['supDia','supHora','supDia2','supHora2','supForma'] loop
+    v := v || jsonb_build_object(k, case when p_tipo = 'Estágio específico' then coalesce(p->>k, '') else '' end);
+  end loop;
+  if v->>'supDia' <> all (array['','Segunda','Terça','Quarta','Quinta','Sexta']) or v->>'supDia2' <> all (array['','Segunda','Terça','Quarta','Quinta','Sexta'])
+    or v->>'supForma' <> all (array['','Presencial','On-line','Indiferente'])
+    or v->>'supHora' !~ '^(([01]\d|2[0-3]):[0-5]\d)?$' or v->>'supHora2' !~ '^(([01]\d|2[0-3]):[0-5]\d)?$'
+    or (v->>'supDia' = '') <> (v->>'supHora' = '') or (v->>'supDia2' = '') <> (v->>'supHora2' = '')
+    or (v->>'supDia2' <> '' and v->>'supDia' in ('', v->>'supDia2')) then raise exception 'Confira os dias e horários da supervisão.'; end if;
+  return v;
+end $$;
+
 -- A ficha inteira, como o aluno preenche.
 create or replace function privado.ficha_do_aluno(p_dados jsonb, p_ampliada boolean default false) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -39,10 +55,7 @@ begin
     ('semestre', array['1º','2º','3º','4º','5º','6º','7º','8º','9º','10º','11º','12º'], false),
     ('modalidade', array['Presencial','EAD','Híbrido'], false),
     ('clinica', array['Cachoeirinha','Canoas'], false),
-    ('tipo', array['Estágio básico','Estágio específico'], false),
-    ('supDia', array['Segunda','Terça','Quarta','Quinta','Sexta'], false),
-    ('supDia2', array['Segunda','Terça','Quarta','Quinta','Sexta'], true),
-    ('supForma', array['Presencial','On-line','Indiferente'], false)) x loop
+    ('tipo', array['Estágio básico','Estágio específico'], false)) x loop
     if not (coalesce(p_dados->>k, '') = any (v_o) or (v_op and coalesce(p_dados->>k, '') = '')) then raise exception 'Preencha todos os campos obrigatórios.'; end if;
     v_d := v_d || jsonb_build_object(k, coalesce(p_dados->>k, ''));
   end loop;
@@ -57,12 +70,7 @@ begin
   v_d := v_d || jsonb_build_object('nascimento', p_dados->>'nascimento');
   if v_d->>'nascimento' > to_char((now() at time zone 'America/Sao_Paulo') - interval '18 years', 'YYYY-MM-DD') then raise exception 'É preciso ter 18 anos ou mais.'; end if;
   v_d := v_d || privado.tempo_conferido(p_dados, p_ampliada) || jsonb_build_object('mudou', privado.hoje());
-  foreach k in array array['supHora','supHora2'] loop
-    if coalesce(p_dados->>k, '') !~ '^(([01]\d|2[0-3]):[0-5]\d)?$' then raise exception 'Confira os horários.'; end if;
-    v_d := v_d || jsonb_build_object(k, coalesce(p_dados->>k, ''));
-  end loop;
-  if v_d->>'supHora' = '' or (v_d->>'supDia2' = '') <> (v_d->>'supHora2' = '') or v_d->>'supDia2' = v_d->>'supDia' then raise exception 'Confira os dias e horários da supervisão.'; end if;
-  return v_d;
+  return v_d || privado.preferencia_conferida(p_dados, v_d->>'tipo');
 end $$;
 
 -- O que o formulário precisa. As observações do administrador nunca entram aqui.
@@ -103,7 +111,7 @@ create or replace function public.meus_dados() returns jsonb language plpgsql st
 declare v_est text := privado.meu_estagiario();
 begin
   if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
-  return (select privado.so_campos(r.dados, privado.campos_da_pessoa() || array['semestre','modalidade','tipo','clinica','inicio','fim','meta','semanal','dias','ampliada','conferido','mudou','novoInicio','novoFim','novoMeta','novoSemanal','novoDias'])
+  return (select privado.so_campos(r.dados, privado.campos_da_pessoa() || array['semestre','modalidade','tipo','clinica','inicio','fim','meta','semanal','dias','ampliada','conferido','mudou','novoInicio','novoFim','novoMeta','novoSemanal','novoDias','supDia','supHora','supDia2','supHora2','supForma'])
       || jsonb_build_object('faculdade', (select f.dados->>'nome' from public.registros f where f.colecao = 'faculdades' and f.id = r.dados->>'faculdade'),
         'pediuExclusao', (select quando from public.pedidos_exclusao where estagiario = v_est))
     from privado.fichas r where r.id = v_est);
@@ -153,6 +161,17 @@ begin
       else jsonb_build_object('novoInicio', n->'inicio', 'novoFim', n->'fim', 'novoMeta', n->'meta', 'novoSemanal', n->'semanal', 'novoDias', n->'dias') end
     where colecao = 'estagiarios' and id = v_est;
   return public.meus_dados();
+end $$;
+
+-- Preferência de supervisão. Vale na hora, sem conferência: só orienta quem marca e não reserva horário.
+create or replace function public.minha_preferencia_salvar(p_dados jsonb) returns void language plpgsql security definer set search_path = '' as $$
+declare v_est text := privado.meu_estagiario(); v jsonb;
+begin
+  if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
+  if not privado.limitar('preferencia:' || v_est, 20, 86400) then raise exception 'Muitas alterações em um dia. Tente amanhã.'; end if;
+  select dados into v from public.registros where colecao = 'estagiarios' and id = v_est for update;
+  if v->>'tipo' is distinct from 'Estágio específico' then raise exception 'A preferência de supervisão é só para o estágio específico.'; end if;
+  update public.registros set atualizado_em = clock_timestamp(), dados = v || privado.preferencia_conferida(p_dados, v->>'tipo') where colecao = 'estagiarios' and id = v_est;
 end $$;
 
 -- A semana do estagiário, só para consulta: os atendimentos dele e as reuniões em que está entre os presentes. Do paciente, só o nome:

@@ -1,8 +1,8 @@
 // Horários em que o administrador recebe supervisões.
-import { fecha } from '../base/dialogo.js?v=70';
-import { esc, toast } from '../base/dom.js?v=70';
-import { abreDialogo, acoes, aoEnviar } from '../base/formulario.js?v=70';
-import { lido } from './lido.js?v=70';
+import { fecha } from '../base/dialogo.js?v=71';
+import { esc, toast } from '../base/dom.js?v=71';
+import { abreDialogo, acoes, aoEnviar } from '../base/formulario.js?v=71';
+import { lido } from './lido.js?v=71';
 
 // Padrão de quem ainda não mudou nada. O mesmo de privado.supervisao_regra no banco.
 const REGRA = { dias: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'], inicio: '08:00', fim: '18:00', duracao: 50 };

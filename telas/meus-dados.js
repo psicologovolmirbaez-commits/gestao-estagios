@@ -1,9 +1,9 @@
 // "Meus dados", do estagiário.
-import { dataBr } from '../base/datas.js?v=70';
-import { $, toast } from '../base/dom.js?v=70';
-import { telasDeEntrada } from './entrada.js?v=70';
-import { espera, lido } from './lido.js?v=70';
-import { blocoExclusao } from './pedido-exclusao.js?v=70';
+import { dataBr } from '../base/datas.js?v=71';
+import { $, toast } from '../base/dom.js?v=71';
+import { telasDeEntrada } from './entrada.js?v=71';
+import { espera, lido } from './lido.js?v=71';
+import { blocoExclusao } from './pedido-exclusao.js?v=71';
 
 // O formulário fica em entrada.js.
 export function telaDados() {
@@ -36,6 +36,11 @@ export function telaDados() {
           const r = await lido.sistema.meuTempoSalvar(t);
           toast('Datas e horas salvas.');
           return r;
+        },
+        async p => {
+          await lido.sistema.minhaPreferenciaSalvar(p);
+          Object.assign(d, p);
+          toast('Preferência salva.');
         },
         lido.cumpridas,
       );

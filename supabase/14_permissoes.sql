@@ -140,6 +140,7 @@ grant execute on function
   public.exclusao_desistir(),
   public.meus_dados_salvar(jsonb),
   public.meu_tempo_salvar(jsonb),
+  public.minha_preferencia_salvar(jsonb),
   public.minha_semana(date)
   to authenticated;
 -- 10_convites

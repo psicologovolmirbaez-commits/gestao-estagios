@@ -2,7 +2,8 @@
 // g: título de um bloco; passo: começa uma etapa do cadastro; adm: só na tela do administrador; hc: dica no cadastro; quando é função, recebe o nome do responsável.
 // n: telefone, CEP ou ramal, que têm máscara e ficam gravados só com os números.
 // op: não obrigatório no cadastro, com o texto que aparece ao lado do nome do campo.
-import { CIDADES_RS } from './cidades.js?v=70';
+// esp: bloco só do estágio específico; gc, nota e lc: título, texto e nome de campo para o aluno; passoBasico: nome da etapa sem o bloco.
+import { CIDADES_RS } from './cidades.js?v=71';
 
 // Horários da supervisão, de meia em meia hora, das 7h às 22h.
 const HORARIOS = Array.from({ length: 31 }, (_, i) => String(7 + (i >> 1)).padStart(2, '0') + (i % 2 ? ':30' : ':00'));
@@ -47,12 +48,19 @@ export const CAMPOS_FICHA = [
     adm: 1,
     h: 'Só para curso que alterna teoria e prática, em período sem aulas presenciais e com previsão no projeto pedagógico (Lei 11.788, art. 10, § 1º). O aluno vê, mas não muda.',
   },
-  { g: 'Supervisão', passo: 'Supervisão e documentos' },
-  { k: 'supDia', l: 'Dia da supervisão', t: 'sel', o: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'] },
-  { k: 'supHora', l: 'Horário da supervisão', t: 'sel', o: HORARIOS },
+  {
+    g: 'Supervisão',
+    gc: 'Preferência de supervisão',
+    nota: 'Se ainda não souber, deixe em branco e informe depois em “Meus dados”.',
+    esp: 1,
+    passo: 'Supervisão e documentos',
+    passoBasico: 'Documentos',
+  },
+  { k: 'supDia', l: 'Dia da supervisão', lc: 'Dia', t: 'sel', o: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'], op: 'opcional' },
+  { k: 'supHora', l: 'Horário da supervisão', lc: 'Horário', t: 'sel', o: HORARIOS, op: 'opcional' },
   { k: 'supDia2', l: 'Segundo dia possível', t: 'sel', o: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'], op: 'opcional' },
   { k: 'supHora2', l: 'Horário do segundo dia', t: 'sel', o: HORARIOS, op: 'opcional' },
-  { k: 'supForma', l: 'Preferência de supervisão', t: 'sel', o: ['Presencial', 'On-line', 'Indiferente'], w: 1 },
+  { k: 'supForma', l: 'Preferência de supervisão', lc: 'Forma', t: 'sel', o: ['Presencial', 'On-line', 'Indiferente'], w: 1, op: 'opcional' },
   { g: 'Documentação do estágio' },
   {
     k: 'docs',
