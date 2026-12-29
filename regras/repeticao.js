@@ -1,6 +1,6 @@
 // Atendimento que se repete, dias do estágio e limite de horas ao marcar. Só avisos: quem decide é o banco.
-import { situacao } from './atendimento.js?v=74';
-import { limiteDe, nomeDoDia } from './tempo.js?v=74';
+import { situacao } from './atendimento.js?v=75';
+import { limiteDe, nomeDoDia, segundaDe, somaPorPeriodo } from './tempo.js?v=75';
 
 const soma = (data, n) => {
   const d = new Date(data + 'T00:00Z');
@@ -70,21 +70,16 @@ export const avisoDosDias = (e, dias) => (!e?.dias?.length || dias.every(d => e.
 export const avisoDeLimite = (dados, e, datas, minutos, fora = []) => {
   if (!e || !datas.length || !(minutos > 0)) return '';
   const L = limiteDe(e.ampliada),
-    seg = d => soma(d, -((new Date(d + 'T00:00Z').getUTCDay() + 6) % 7)),
-    dia = {},
-    semana = {};
-  const poe = (d, m) => {
-    dia[d] = (dia[d] || 0) + m;
-    semana[seg(d)] = (semana[seg(d)] || 0) + m;
-  };
-  dados.horas.filter(h => h.estagiario === e.id).forEach(h => poe(h.data, h.horas * 60));
-  dados.atendimentos
-    .filter(a => a.estagiario === e.id && !fora.includes(a.id) && ['Agendado', 'Realizado'].includes(situacao(a)))
-    .forEach(a => poe(a.data, +a.duracao));
-  datas.forEach(d => poe(d, minutos));
+    { dia, semana } = somaPorPeriodo([
+      ...dados.horas.filter(h => h.estagiario === e.id).map(h => ({ data: h.data, minutos: h.horas * 60 })),
+      ...dados.atendimentos
+        .filter(a => a.estagiario === e.id && !fora.includes(a.id) && ['Agendado', 'Realizado'].includes(situacao(a)))
+        .map(a => ({ data: a.data, minutos: +a.duracao })),
+      ...datas.map(data => ({ data, minutos: +minutos })),
+    ]);
   const cita = l => (l.length > 3 ? `${l.slice(0, 3).map(br).join(', ')} e mais ${l.length - 3}` : lista(l.map(br))),
     noDia = datas.filter(d => dia[d] > L.dia * 60),
-    naSemana = [...new Set(datas.map(seg))].filter(s => semana[s] > L.semana * 60),
+    naSemana = [...new Set(datas.map(segundaDe))].filter(s => semana[s] > L.semana * 60),
     partes = [];
   if (noDia.length) partes.push(`de ${L.dia} h por dia em ${cita(noDia)}`);
   if (naSemana.length) partes.push(`de ${L.semana} h por semana ${naSemana.length === 1 ? 'na semana' : 'nas semanas'} de ${cita(naSemana)}`);

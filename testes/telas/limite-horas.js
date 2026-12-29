@@ -22,7 +22,7 @@ const reg = async (h, data) => {
   return (await p.locator('#dlg[open]').count()) ? await p.locator('#dlg .err').innerText() : '';
 };
 await p.click('[data-hora=novo]');
-ok('o formulário diz o limite', /Limite: 6 h por dia e 30 h por semana/.test(await p.innerText('#dlg')));
+ok('o formulário diz o limite', /Cada registro vai até 6 h\. Se você fez mais no dia/.test(await p.innerText('#dlg')));
 await p.fill('#dlg [name=horas]', '7');
 await p.selectOption('#dlg [name=atividade]', 'Grupo de atendimento');
 await p.click('#dlg .pri');
@@ -30,14 +30,27 @@ await t.calma(p);
 ok('7 h não passa no campo', (await p.locator('#dlg[open]').count()) === 1 && (await p.$eval('#dlg [name=horas]', x => x.validity.rangeOverflow)));
 let m = await reg('5', '2026-12-01');
 ok('5 h grava', !m, m);
-m = await reg('2', '2026-12-01');
-ok('mais 2 h no mesmo dia são recusadas', /Em 01\/12\/2026 você já tem 5 h/.test(m), m);
-await foto(p, '1-registro-recusado');
-await p.click('#dlg [data-fecha]');
+const exc = () => p.evaluate(() => (x => (x.hidden ? '' : x.textContent))(document.querySelector('#horaexc')));
+await p.click('[data-hora=novo]');
+await p.fill('#dlg [name=data]', '2026-12-01');
+await p.fill('#dlg [name=horas]', '1');
+ok('no limite, sem aviso', (await exc()) === '', await exc());
+await p.fill('#dlg [name=horas]', '3');
+ok(
+  'acima do dia, avisa',
+  /^Com este registro, o dia chega a 8 h, e o limite da lei é de 6 h\. Registre só o que você fez\. .* verá este excesso ao conferir\.$/.test(await exc()),
+  await exc(),
+);
+await foto(p, '1-dia-com-aviso');
+m = await reg('3', '2026-12-01');
+ok('e aceita', !m, m);
 for (const d of ['02', '03', '04']) await reg('6', '2026-12-' + d);
 await reg('6', '2026-12-05');
-m = await reg('2', '2026-11-30');
-ok('semana cheia', /30 h por semana. Na semana de 30\/11\/2026, você já tem 29 h/.test(m), m);
+await p.click('[data-hora=novo]');
+await p.fill('#dlg [name=data]', '2026-11-30');
+await p.fill('#dlg [name=horas]', '2');
+ok('semana acima, avisa', /a semana de 30\/11\/2026 chega a 34 h, e o limite da lei é de 30 h/.test(await exc()), await exc());
+await foto(p, '1c-semana-com-aviso');
 // O começo e o fim do estágio.
 const naData = async data => {
   await p.fill('#dlg [name=data]', data);
@@ -154,7 +167,29 @@ await t.calma(p);
 m = await reg('8', '2026-12-08');
 ok('registra 8 h', !m, m);
 m = await reg('1', '2026-12-08');
-ok('mas não 9', /8 h por dia/.test(m), m);
+ok('e mais 1 h em outro registro', !m, m);
+p = await entra('adm', 1100, 860);
+await p.evaluate(() => {
+  location.hash = 'estagiarios';
+});
+await t.calma(p);
+await p.click('#v [data-ver=estagiarios][data-id=e1]');
+await t.calma(p);
+m = await p.innerText('#fhexc');
+ok(
+  'Volmir vê o excesso ao conferir, pelo limite do estágio',
+  /^Acima do limite da lei: dia 08\/12\/2026, com 9 h de 8 h\. Você pode conferir assim mesmo\.$/.test(m),
+  m,
+);
+await p.locator('#fhexc').scrollIntoViewIfNeeded();
+await foto(p, '4-conferencia');
+await p.click('[data-confereh]');
+await t.calma(p);
+ok(
+  'confere, e o aviso sai',
+  !(await p.locator('#fhexc').count()) &&
+    psql("select count(*) from registros where colecao='horas' and dados->>'data'='2026-12-08' and dados->>'conferido'<>''").out === '2',
+);
 p = await entra('b', 390, 844, 2);
 await p.evaluate(() => {
   location.hash = 'dados';

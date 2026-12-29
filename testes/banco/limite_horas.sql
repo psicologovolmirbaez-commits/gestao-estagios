@@ -23,12 +23,12 @@ select t.ok('sem dias marcados, só vale o limite da semana', t.dado('estagiario
 select t.recusa('sem dias, 31 horas', $$select meu_tempo_salvar(t.fi('{"semanal":31,"dias":[]}'))$$, '30 horas');
 
 \echo --- Registros no dia
-select t.recusa('mais de 6 horas de uma vez', $$select horas_salvar(null, '2026-11-03', 365, 'Grupo de atendimento', '')$$, '6 h por dia\.$');
+select t.recusa('mais de 6 horas de uma vez', $$select horas_salvar(null, '2026-11-03', 365, 'Grupo de atendimento', '')$$, 'Cada registro vai até 6 h');
 select t.recusa('zero', $$select horas_salvar(null, '2026-11-03', 0, 'Grupo de atendimento', '')$$, 'maior que zero');
-select t.recusa('o atendimento realizado conta', $$select horas_salvar(null, '2026-11-02', 305, 'Grupo de atendimento', '')$$, 'Em 02/11/2026 você já tem 1 h');
 select horas_salvar(null, '2026-11-02', 300, 'Grupo de atendimento', '') \g /dev/null
-select t.ok('faltou e o de outro aluno não contam', t.registro('2026-11-02') is not null);
-select t.recusa('nem 5 minutos a mais', $$select horas_salvar(null, '2026-11-02', 5, 'Grupo de atendimento', '')$$, 'já tem 6 h');
+select horas_salvar(null, '2026-10-05', 240, 'Grupo de atendimento', ''), horas_salvar(null, '2026-10-05', 240, 'Grupo de atendimento', '') \g /dev/null
+select t.ok('hora extra entra em dois registros', (select sum((r->>'horas')::numeric) from jsonb_array_elements(minhas_horas()->'registros') r where r->>'data' = '2026-10-05') = 8);
+select t.ok('a tela recebe só os atendimentos realizados deste aluno, por dia', minhas_horas()->'agenda' = '{"2026-11-02":60}');
 select horas_salvar(t.registro('2026-11-02'), '2026-11-02', 240, 'Grupo de atendimento', '') \g /dev/null
 select horas_salvar(t.registro('2026-11-02'), '2026-11-02', 300, 'Grupo de atendimento', '') \g /dev/null
 select t.ok('ao editar, o próprio registro não soma duas vezes', t.dado('horas', t.registro('2026-11-02'))->>'horas' ~ '^5(\.0*)?$');
@@ -44,18 +44,16 @@ select t.ok('depois do término previsto é aceito', t.registro('2026-12-19') is
 
 \echo --- Registros na semana
 select horas_salvar(null, d::date, 360, 'Grupo de atendimento', '') from generate_series('2026-11-03'::date, '2026-11-06', '1 day') d \g /dev/null
-select t.recusa('sábado passaria de 30 horas', $$select horas_salvar(null, '2026-11-07', 5, 'Grupo de atendimento', '')$$, 'Na semana de 02/11/2026, você já tem 30 h');
-select t.recusa('domingo é da mesma semana', $$select horas_salvar(null, '2026-11-08', 5, 'Grupo de atendimento', '')$$, '30 h por semana');
+select horas_salvar(null, '2026-11-07', 120, 'Grupo de atendimento', '') \g /dev/null
+select t.ok('a semana acima de 30 horas é aceita', t.registro('2026-11-07') is not null);
 select horas_salvar(null, '2026-11-01', 360, 'Grupo de atendimento', ''), horas_salvar(null, '2026-11-09', 360, 'Grupo de atendimento', '') \g /dev/null
-select t.ok('as semanas vizinhas não somam', t.registro('2026-11-01') is not null and t.registro('2026-11-09') is not null);
-select t.recusa('trazer um registro de outra semana', $$select horas_salvar(t.registro('2026-11-09'), '2026-11-07', 60, 'Grupo de atendimento', '')$$, '30 h por semana');
 
 \echo --- Recuperar e restaurar
 select t.registro('2026-11-06') as velho \gset
 select horas_excluir(:'velho') \g /dev/null
 select horas_salvar(null, '2026-11-06', 60, 'Grupo de atendimento', '') \g /dev/null
 select t.como('adm@x.com') \g /dev/null
-select t.recusa('recuperar também segue o limite', format('select historico_recuperar(t.hist(''horas'', %L, ''excluiu''))', :'velho'), '6 h por dia');
+select t.ok('recuperar também só soma', historico_recuperar(t.hist('horas', :'velho', 'excluiu')) is not null and t.dado('horas', :'velho') is not null);
 select t.recusa('cópia com registro que não vale para ninguém', $$select copia_restaurar(jsonb_build_array(jsonb_build_object('colecao', 'horas', 'id', 'hx', 'dados', t.modelo('horas') || '{"estagiario":"e1","data":"2026-10-01","horas":9,"atividade":"Grupo de atendimento"}')))$$, '8 h');
 \echo --- Exceção: 8 horas por dia e 40 por semana, liberada pelo administrador
 create temporary table x as select '["Segunda","Terça","Quarta","Quinta","Sexta"]'::jsonb as dias; grant select on x to authenticated;
@@ -76,9 +74,11 @@ select t.recusa('tirar a liberação com 40 horas na ficha', $$select estagiario
 select t.como('e1@x.com') \g /dev/null
 select t.ok('o aluno vê', meus_dados()->'ampliada' = 'true' and minhas_horas()->'ampliada' = 'true');
 select horas_salvar(null, '2026-11-17', 480, 'Grupo de atendimento', '') \g /dev/null
-select t.recusa('registro acima de 8 horas', $$select horas_salvar(null, '2026-11-17', 5, 'Grupo de atendimento', '')$$, '8 h por dia');
+select t.recusa('registro acima de 8 horas', $$select horas_salvar(null, '2026-11-17', 485, 'Grupo de atendimento', '')$$, 'Cada registro vai até 8 h');
+select horas_salvar(null, '2026-11-24', 270, 'Grupo de atendimento', ''), horas_salvar(null, '2026-11-24', 270, 'Grupo de atendimento', '') \g /dev/null
+select t.ok('9 horas em dois registros', (select count(*) from jsonb_array_elements(minhas_horas()->'registros') r where r->>'data' = '2026-11-24') = 2);
 select horas_salvar(null, d::date, 480, 'Grupo de atendimento', '') from generate_series('2026-11-18'::date, '2026-11-21', '1 day') d \g /dev/null
-select t.recusa('semana acima de 40 horas', $$select horas_salvar(null, '2026-11-16', 5, 'Grupo de atendimento', '')$$, 'O limite é de 40 h por semana');
+select horas_salvar(null, '2026-11-16', 5, 'Grupo de atendimento', '') \g /dev/null
 select meu_tempo_salvar(t.fi(jsonb_build_object('semanal', 38, 'dias', (select dias from x)))) \g /dev/null
 select t.ok('liberado, o aluno informa até 40 e espera a conferência', t.dado('estagiarios','e1') @> '{"semanal":40,"novoSemanal":38}');
 select t.como('adm@x.com') \g /dev/null
@@ -94,4 +94,3 @@ select pg_temp.concluir('{"ampliada":false}') \g /dev/null
 select t.ok('e conclui com 40 horas, sem mexer na liberação', t.dado('estagiarios','e3b') @> '{"semanal":40,"ampliada":true,"status":"Ativo"}');
 select t.como('adm@x.com') \g /dev/null
 \echo --- As funções internas não são chamadas de fora
-select t.recusa('conferência interna', $$select privado.conferir_jornada('e1', '2026-11-02', 'x', 5)$$, 'permission denied');

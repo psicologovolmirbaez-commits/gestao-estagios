@@ -1,7 +1,20 @@
 // Avisos e limites da carga horária, com a data parada em 28/12/2026.
 import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
-import { antesDoInicio, avisoTempo, avisoTermino, confereLimite, confereTempo, diasDoEstagio, fh, informado, porConferir } from '../../regras/tempo.js';
+import {
+  antesDoInicio,
+  avisoExcesso,
+  avisoTempo,
+  avisoTermino,
+  confereLimite,
+  confereTempo,
+  diasDoEstagio,
+  excessos,
+  fh,
+  informado,
+  porConferir,
+  textoExcessos,
+} from '../../regras/tempo.js';
 
 mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-28T12:00:00-03:00') });
 const ok = (nome, veio, esperado) => test(nome, () => (esperado === '' ? assert.equal(veio, '') : assert.match(veio, esperado)));
@@ -92,3 +105,36 @@ test('o que falta conferir', () => {
   assert.deepEqual(informado(x), { inicio: '2026-04-01', fim: '2026-08-01', meta: 100, semanal: 10, dias: ['Sexta'] });
   assert.equal(informado({ ...x, novoInicio: '' }).meta, 300);
 });
+
+// 14/12/2026 é segunda; 20/12, domingo.
+const H = [14, 15, 16, 17, 20].map(d => ({ data: '2026-12-' + d, minutos: 360 })),
+  mais = (data, minutos) => [...H, { data, minutos }];
+ok('30 h na semana, sem aviso', avisoExcesso(H, '2026-12-20', false, 'V'), '');
+ok(
+  'semana acima, contando o domingo',
+  avisoExcesso(mais('2026-12-18', 120), '2026-12-18', false, 'V'),
+  /^Com este registro, a semana de 14\/12\/2026 chega a 32 h, e o limite da lei é de 30 h\. .*V verá/,
+);
+ok(
+  'dia e semana',
+  avisoExcesso(mais('2026-12-17', 30), '2026-12-17', false, 'V'),
+  /o dia chega a 6 h 30 min, com limite de 6 h, e a semana de 14\/12\/2026 chega a 30 h 30 min, com limite de 30 h\./,
+);
+ok('liberado, sem aviso', avisoExcesso(mais('2026-12-17', 120), '2026-12-17', true, 'V'), '');
+ok('segunda seguinte é outra semana', avisoExcesso(mais('2026-12-21', 360), '2026-12-21', false, 'V'), '');
+ok(
+  'três registros de 20 min não passam por arredondamento',
+  avisoExcesso(
+    [1, 2, 3].map(() => ({ data: '2026-12-14', minutos: (1 / 3) * 60 * 6 })),
+    '2026-12-14',
+    false,
+    'V',
+  ),
+  '',
+);
+ok(
+  'para o psicólogo',
+  textoExcessos(excessos(mais('2026-12-17', 120), ['2026-12-17', '2026-12-14'], false)),
+  /^semana de 14\/12\/2026, com 32 h de 30 h; dia 17\/12\/2026, com 8 h de 6 h$/,
+);
+ok('nada acima', textoExcessos(excessos(H, ['2026-12-14'], false)), '');

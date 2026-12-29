@@ -1,6 +1,6 @@
 // Ajudas para os campos dos formulários.
 
-import { limpaNumero, pontua } from '../regras/numeros.js?v=74';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=75';
 
 // Mostra a mensagem no formulário e rola até ela: no fim de um formulário longo, ela ficaria fora da tela.
 export const mostraErro = (p, m) => {

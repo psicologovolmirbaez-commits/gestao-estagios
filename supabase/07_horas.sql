@@ -16,19 +16,6 @@ begin
     raise exception 'Com % em %, são % por dia, e o limite é de % h. Marque mais dias ou diminua a carga semanal.', privado.tempo_texto(p_semanal * 60), case v_n when 1 then '1 dia' else v_n || ' dias' end, privado.tempo_texto(p_semanal * 60 / v_n), v_dia; end if;
 end $$;
 
--- O que o estagiário já tem no dia e na semana, de segunda a domingo: os registros de horas e os atendimentos realizados.
-create or replace function privado.conferir_jornada(p_estagiario text, p_data date, p_id text, p_minutos integer) returns void language plpgsql stable security definer set search_path = '' as $$
-declare v_seg date := date_trunc('week', p_data)::date; v_dia numeric; v_semana numeric; v_ampliada boolean := coalesce((select dados->'ampliada' = 'true' from public.registros where colecao = 'estagiarios' and id = p_estagiario), false);
-  v_max_dia integer := case when v_ampliada then 8 else 6 end; v_max_semana integer := case when v_ampliada then 40 else 30 end;
-begin
-  select coalesce(sum(m) filter (where d = p_data), 0), coalesce(sum(m), 0) into v_dia, v_semana from (
-    select (dados->>'data')::date d, round((dados->>'horas')::numeric * 60) m from public.registros where colecao = 'horas' and dados->>'estagiario' = p_estagiario and id <> p_id
-    union all select (dados->>'data')::date, (dados->>'duracao')::numeric from public.registros where colecao = 'atendimentos' and dados->>'estagiario' = p_estagiario and privado.situacao_atendimento(dados) = 'Realizado') x
-    where d between v_seg and v_seg + 6;
-  if v_dia + p_minutos > v_max_dia * 60 then raise exception 'O limite é de % h por dia.%', v_max_dia, case when v_dia > 0 then format(' Em %s você já tem %s, contando os atendimentos da agenda.', to_char(p_data, 'DD/MM/YYYY'), privado.tempo_texto(v_dia)) else '' end; end if;
-  if v_semana + p_minutos > v_max_semana * 60 then raise exception 'O limite é de % h por semana. Na semana de %, você já tem %, contando os atendimentos da agenda.', v_max_semana, to_char(v_seg, 'DD/MM/YYYY'), privado.tempo_texto(v_semana); end if;
-end $$;
-
 create or replace function privado.tempo_de(p jsonb) returns jsonb language sql immutable set search_path = '' as $$
   select jsonb_build_object('inicio', coalesce(p->>'inicio', ''), 'fim', coalesce(p->>'fim', ''), 'meta', coalesce(p->'meta', '""'), 'semanal', coalesce(p->'semanal', '""'), 'dias', coalesce(p->'dias', '[]'))
 $$;
@@ -77,6 +64,9 @@ begin
       where e.colecao = 'estagiarios' and e.id = v_est and f.dados->'estudo' = 'false'::jsonb),
     'atendimentos', (select coalesce(sum((dados->>'duracao')::numeric), 0) / 60
       from public.registros where colecao = 'atendimentos' and dados->>'estagiario' = v_est and privado.situacao_atendimento(dados) = 'Realizado'),
+    -- Os atendimentos realizados de cada dia, em minutos, para o aviso de limite.
+    'agenda', (select coalesce(jsonb_object_agg(d, m), '{}') from (select dados->>'data' d, sum((dados->>'duracao')::numeric) m
+      from public.registros where colecao = 'atendimentos' and dados->>'estagiario' = v_est and privado.situacao_atendimento(dados) = 'Realizado' group by 1) x),
     'registros', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'data', dados->>'data', 'horas', dados->'horas', 'atividade', dados->>'atividade', 'obs', dados->>'obs', 'conferido', dados->>'conferido')
       order by dados->>'data' desc, atualizado_em desc), '[]') from public.registros where colecao = 'horas' and dados->>'estagiario' = v_est));
 end $$;
@@ -84,7 +74,7 @@ end $$;
 -- O tempo chega em minutos inteiros e fica guardado em horas. As somas arredondam ao minuto. O que já foi conferido não muda mais.
 create or replace function public.horas_salvar(p_id text, p_data date, p_minutos integer, p_atividade text, p_obs text) returns void
   language plpgsql security definer set search_path = '' as $$
-declare v_est text := privado.meu_estagiario(); v_id text := coalesce(p_id, 'h' || gen_random_uuid()); v_inicio text;
+declare v_est text := privado.meu_estagiario(); v_id text := coalesce(p_id, 'h' || gen_random_uuid()); v_inicio text; v_max integer;
 begin
   if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
   if not privado.limitar('horas:' || v_est, 100, 3600) then raise exception 'Muitos registros em pouco tempo. Tente de novo em uma hora.'; end if;
@@ -99,7 +89,9 @@ begin
     raise exception 'Registro não encontrado.'; end if;
   if exists (select 1 from public.registros where colecao = 'horas' and id = p_id and dados->>'conferido' <> '') then raise exception 'Este registro já foi conferido e não muda mais. Se houver erro, fale com %.', privado.responsavel(); end if;
   if coalesce(p_atividade, '') <> all (array['Grupo de atendimento','Observação da rotina','Supervisão e reuniões','Estudo e relatórios']) then raise exception 'Escolha a atividade.'; end if;
-  perform privado.conferir_jornada(v_est, p_data, v_id, p_minutos);
+  -- Cada registro vai até o limite diário do estágio. O que passar entra em outro registro: a soma do dia e a da semana não impedem, só avisam na tela, em excessos() de regras/tempo.js.
+  v_max := case when privado.dados_de('estagiarios', v_est)->'ampliada' = 'true' then 8 else 6 end;
+  if p_minutos > v_max * 60 then raise exception 'Cada registro vai até % h. Se você fez mais no dia, lance o restante em outro registro.', v_max; end if;
   insert into public.registros (colecao, id, dados) values ('horas', v_id, jsonb_build_object(
     'estagiario', v_est, 'data', p_data::text, 'horas', p_minutos / 60.0, 'atividade', p_atividade, 'obs', trim(coalesce(p_obs, '')), 'conferido', ''))
     on conflict (colecao, id) do update set dados = excluded.dados, atualizado_em = now();

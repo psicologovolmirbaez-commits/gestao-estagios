@@ -1,10 +1,10 @@
 // Tabelas dos cadastros: busca, filtro, períodos e colunas.
-import { CADASTROS, celula, daClinica, nomeDe, ordem, tituloDaColuna, valorDe } from '../base/cadastros.js?v=74';
-import { iso } from '../base/datas.js?v=74';
-import { esc, tag, toast } from '../base/dom.js?v=74';
-import { estado } from '../base/estado.js?v=74';
-import { ordemDe } from '../regras/estagio.js?v=74';
-import { planilha } from '../regras/planilha.js?v=74';
+import { CADASTROS, celula, daClinica, nomeDe, ordem, tituloDaColuna, valorDe } from '../base/cadastros.js?v=75';
+import { iso } from '../base/datas.js?v=75';
+import { esc, tag, toast } from '../base/dom.js?v=75';
+import { estado } from '../base/estado.js?v=75';
+import { ordemDe } from '../regras/estagio.js?v=75';
+import { planilha } from '../regras/planilha.js?v=75';
 
 // Telas com data abrem no que ainda vem pela frente, do mais próximo ao mais distante. As outras fases ficam com o mais recente no topo.
 export const DATADAS = ['atendimentos', 'supervisoes', 'reunioes'],

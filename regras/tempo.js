@@ -7,7 +7,7 @@ export const fh = n => {
     b = m % 60;
   return [a || !b ? a.toLocaleString('pt-BR') + ' h' : '', b ? b + ' min' : ''].filter(Boolean).join(' ');
 };
-// Limites da Lei 11.788, art. 10, em horas. Mudou aqui, mude também privado.conferir_carga e privado.conferir_jornada no banco.
+// Limites da Lei 11.788, art. 10, em horas. Mudou aqui, mude também privado.conferir_carga e public.horas_salvar no banco.
 // O administrador pode liberar o limite maior na ficha, para o caso do § 1º.
 export const limiteDe = ampliada => (ampliada ? { dia: 8, semana: 40 } : { dia: 6, semana: 30 });
 const contaDias = n => (n === 1 ? '1 dia' : n + ' dias');
@@ -74,6 +74,48 @@ export const avisoTempo = ({ inicio, fim, meta, semanal, dias }, feitas) => {
       ? `${sobra > -2 ? 'Falta' : 'Faltam'} ${cerca}${fh(-sobra)} para a carga total de ${fh(alvo)}.${anda ? ' Horas ainda não registradas não entram na conta.' : ''}`
       : `São ${cerca}${fh(sobra)} a mais que a carga total de ${fh(alvo)}. Veja se o término e a carga semanal estão certos.`;
   return `${soma}. ${compara}${dias.length ? '' : ' Marque os dias do estágio para uma conta exata.'}`;
+};
+// Soma os minutos por dia e por semana, de segunda a domingo. Cada item traz { data, minutos }.
+export const segundaDe = d => {
+  const x = new Date(d + 'T00:00Z');
+  x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7));
+  return x.toISOString().slice(0, 10);
+};
+export const somaPorPeriodo = itens => {
+  const dia = {},
+    semana = {};
+  for (const { data, minutos } of itens) {
+    dia[data] = (dia[data] || 0) + minutos;
+    semana[segundaDe(data)] = (semana[segundaDe(data)] || 0) + minutos;
+  }
+  return { dia, semana };
+};
+// Os dias e as semanas de "datas" que passam do limite. Não impede: o registro mostra o que aconteceu, e o psicólogo vê o excesso ao conferir.
+export const excessos = (itens, datas, ampliada) => {
+  const L = limiteDe(ampliada),
+    t = somaPorPeriodo(itens),
+    ds = [...new Set(datas)].sort(),
+    acima = (l, soma, max) => l.filter(d => Math.round(soma[d]) > max * 60).map(d => ({ data: d, horas: Math.round(soma[d]) / 60, max }));
+  return { dias: acima(ds, t.dia, L.dia), semanas: acima([...new Set(ds.map(segundaDe))], t.semana, L.semana) };
+};
+const dataCheia = d => d.split('-').reverse().join('/');
+// Para o aluno, ao registrar. "itens" já inclui o registro que está no formulário.
+export const avisoExcesso = (itens, data, ampliada, responsavel) => {
+  const { dias, semanas } = excessos(itens, [data], ampliada),
+    l = [...dias.map(x => ['o dia', x]), ...semanas.map(x => [`a semana de ${dataCheia(x.data)}`, x])];
+  if (!l.length) return '';
+  const partes = l.map(([q, x]) =>
+    l.length > 1 ? `${q} chega a ${fh(x.horas)}, com limite de ${x.max} h` : `${q} chega a ${fh(x.horas)}, e o limite da lei é de ${x.max} h`,
+  );
+  return `Com este registro, ${partes.join(', e ')}. Registre só o que você fez. ${responsavel} verá este excesso ao conferir.`;
+};
+// Para o psicólogo, ao conferir: "14/12/2026, com 8 h de 6 h; semana de 14/12/2026, com 32 h de 30 h".
+export const textoExcessos = ({ dias, semanas }) => {
+  const l = [
+    ...semanas.map(x => `semana de ${dataCheia(x.data)}, com ${fh(x.horas)} de ${x.max} h`),
+    ...dias.map(x => `dia ${dataCheia(x.data)}, com ${fh(x.horas)} de ${x.max} h`),
+  ];
+  return l.slice(0, 5).join('; ') + (l.length > 5 ? `; e mais ${l.length - 5}` : '');
 };
 // O registro de horas não pode ser de antes do estágio. Mudou aqui, mude também public.horas_salvar no banco.
 export const antesDoInicio = (inicio, data) =>

@@ -1,20 +1,20 @@
 // Ficha de um cadastro, só para ver, com as ações dela.
-import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=74';
-import { mostraErro } from '../base/campo.js?v=74';
-import { dataBr, iso } from '../base/datas.js?v=74';
-import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=74';
-import { estado } from '../base/estado.js?v=74';
-import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=74';
-import { ATIVIDADES, CAMPOS_APAGAVEIS, ESTUDO } from '../regras/campos.js?v=74';
-import { conflito } from '../regras/conflito.js?v=74';
-import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=74';
-import { ENCERRADOS } from '../regras/opcoes.js?v=74';
-import { fh } from '../regras/tempo.js?v=74';
-import { seguintes } from '../regras/repeticao.js?v=74';
-import { FALHA, gravaNoExemplo, salvaSerie, servico } from '../servicos/gravar.js?v=74';
-import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=74';
-import { contaAtendimentos, esteEos } from './repeticao.js?v=74';
-import { avisoDaReuniao, avisoDoTermino, avisoVencido } from './supervisao.js?v=74';
+import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=75';
+import { mostraErro } from '../base/campo.js?v=75';
+import { dataBr, iso } from '../base/datas.js?v=75';
+import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=75';
+import { estado } from '../base/estado.js?v=75';
+import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=75';
+import { ATIVIDADES, CAMPOS_APAGAVEIS, ESTUDO } from '../regras/campos.js?v=75';
+import { conflito } from '../regras/conflito.js?v=75';
+import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=75';
+import { ENCERRADOS } from '../regras/opcoes.js?v=75';
+import { excessos, fh, textoExcessos } from '../regras/tempo.js?v=75';
+import { seguintes } from '../regras/repeticao.js?v=75';
+import { FALHA, gravaNoExemplo, salvaSerie, servico } from '../servicos/gravar.js?v=75';
+import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=75';
+import { contaAtendimentos, esteEos } from './repeticao.js?v=75';
+import { avisoDaReuniao, avisoDoTermino, avisoVencido } from './supervisao.js?v=75';
 
 // Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
 const versoesDe = l => Object.fromEntries(l.map(h => [h.id, estado.servicos?.versao('horas', h.id)]));
@@ -29,19 +29,30 @@ export async function confereHoras(id, ids, sim) {
   toast(sim ? (ids.length === 1 ? '1 registro conferido.' : ids.length + ' registros conferidos.') : 'Registro liberado para o aluno corrigir.');
 }
 // Horas do estagiário para conferência: total, soma por atividade e cada registro feito por ele.
-function registrosDe(id, r) {
+function registrosDe(id, r, ampliada) {
   versoesHoras = versoesDe(r);
   const soma = l => fh(l.reduce((s, h) => s + (+h.horas || 0), 0)),
     sim = r.filter(h => h.conferido),
     nao = r.filter(h => !h.conferido),
     n = l => (l.length === 1 ? '1 registro' : l.length + ' registros');
+  // Só os dias e as semanas do que falta conferir, na soma com tudo o que ele fez.
+  const acima = textoExcessos(
+    excessos(
+      [
+        ...r.map(h => ({ data: h.data, minutos: h.horas * 60 })),
+        ...estado.dados.atendimentos.filter(a => a.estagiario === id && situacao(a) === 'Realizado').map(a => ({ data: a.data, minutos: +a.duracao })),
+      ],
+      nao.map(h => h.data),
+      ampliada,
+    ),
+  );
   const li = h =>
       `<li><div class="lib"><span>${dataBr(h.data)}, <b>${fh(+h.horas)}</b>, ${esc(h.atividade)}</span>${h.conferido ? `<small>Conferido em ${dataBr(h.conferido)}</small><button class="link" data-libera="${esc(h.id)}" data-est="${esc(id)}">Liberar para correção</button>` : ''}</div>${h.obs ? `<p>${esc(h.obs)}</p>` : ''}</li>`,
     ul = l => `<ul class="ver">${l.map(li).join('')}</ul>`;
   return (
     `<p>${!sim.length ? 'Nenhum registro do estagiário foi conferido ainda.' : nao.length ? `Dos registros do estagiário, ${soma(sim)} já conferidas e ${soma(nao)} para conferir.` : 'Todos os registros do estagiário foram conferidos.'}</p>` +
     (nao.length
-      ? `<section class="cf"><h4>Para conferir</h4>${nao.length > 10 ? `<details><summary>${n(nao)}</summary>${ul(nao)}</details>` : ul(nao)}<p class="none">Depois da conferência, o aluno não altera nem exclui estes registros.</p><p class="err" id="fhmsg" role="alert" hidden></p><div class="bar"><button class="pri" data-confereh="${esc(id)}">Conferir ${n(nao)}</button></div></section>`
+      ? `<section class="cf"><h4>Para conferir</h4>${acima ? `<p class="guarda av" id="fhexc"><b>Acima do limite da lei:</b> ${acima}. Você pode conferir assim mesmo.</p>` : ''}${nao.length > 10 ? `<details><summary>${n(nao)}</summary>${ul(nao)}</details>` : ul(nao)}<p class="none">Depois da conferência, o aluno não altera nem exclui estes registros.</p><p class="err" id="fhmsg" role="alert" hidden></p><div class="bar"><button class="pri" data-confereh="${esc(id)}">Conferir ${n(nao)}</button></div></section>`
       : '') +
     (sim.length ? `<details><summary>${sim.length === 1 ? '1 registro conferido' : sim.length + ' registros conferidos'}</summary>${ul(sim)}</details>` : '')
   );
@@ -65,7 +76,7 @@ function fichaHoras(id, x) {
           .map(([a, n]) => `${a}: ${fh(n)}`)
           .join(' · ')}</p>`
       : ''
-  }${fora ? `<p>Fora do total: ${fh(fora)} de estudo e relatórios, que a faculdade não aceita.</p>` : ''}${r.length ? registrosDe(id, r) : '<p class="none">O estagiário ainda não registrou horas.</p>'}`;
+  }${fora ? `<p>Fora do total: ${fh(fora)} de estudo e relatórios, que a faculdade não aceita.</p>` : ''}${r.length ? registrosDe(id, r, x.ampliada) : '<p class="none">O estagiário ainda não registrou horas.</p>'}`;
 }
 // Os outros estágios da mesma pessoa, do mais novo para o mais antigo.
 function fichaEstagios(x) {

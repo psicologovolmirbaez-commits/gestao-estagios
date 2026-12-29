@@ -1,6 +1,6 @@
 // Cadastros que parecem repetidos. Só avisa: nomes iguais existem, e quem conhece as pessoas decide.
-import { simples } from './busca.js?v=74';
-import { fh } from './tempo.js?v=74';
+import { simples } from './busca.js?v=75';
+import { fh } from './tempo.js?v=75';
 
 // Sem acentos, maiúsculas, pontos nem espaços a mais: "M.S." e "m. s." são o mesmo nome.
 export const mesmoNome = t =>
@@ -22,6 +22,6 @@ export function avisoHorasRepetidas(registros, id, { data, atividade, minutos })
   if (!data || !atividade || !(minutos > 0)) return '';
   const n = registros.filter(r => r.id !== id && r.data === data && r.atividade === atividade && Math.round(r.horas * 60) === minutos).length;
   return n
-    ? `Você já registrou ${fh(minutos / 60)} de “${atividade}” neste dia${n > 1 ? `, ${n} vezes` : ''}. Se foi em outro horário, pode salvar assim mesmo.`
+    ? `Você já registrou ${fh(minutos / 60)} de “${atividade}” neste dia${n > 1 ? `, ${n} vezes` : ''}. Se não for o mesmo, pode salvar assim mesmo.`
     : '';
 }

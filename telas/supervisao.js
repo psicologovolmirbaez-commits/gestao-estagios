@@ -1,14 +1,14 @@
 // Pedidos de supervisão, para o administrador.
-import { agenda, daClinica, nomeDe } from '../base/cadastros.js?v=74';
-import { mostraErro } from '../base/campo.js?v=74';
-import { dataBr, paraData } from '../base/datas.js?v=74';
-import { fecha } from '../base/dialogo.js?v=74';
-import { $, esc, tag, toast } from '../base/dom.js?v=74';
-import { estado } from '../base/estado.js?v=74';
-import { pedidoVencido, supervisaoVale } from '../regras/atendimento.js?v=74';
-import { avisoReuniao, conflito } from '../regras/conflito.js?v=74';
-import { avisoTermino } from '../regras/tempo.js?v=74';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=74';
+import { agenda, daClinica, nomeDe } from '../base/cadastros.js?v=75';
+import { mostraErro } from '../base/campo.js?v=75';
+import { dataBr, paraData } from '../base/datas.js?v=75';
+import { fecha } from '../base/dialogo.js?v=75';
+import { $, esc, tag, toast } from '../base/dom.js?v=75';
+import { estado } from '../base/estado.js?v=75';
+import { pedidoVencido, supervisaoVale } from '../regras/atendimento.js?v=75';
+import { avisoReuniao, conflito } from '../regras/conflito.js?v=75';
+import { avisoTermino } from '../regras/tempo.js?v=75';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=75';
 
 // Pedidos de supervisão que esperam a resposta do psicólogo, também os que venceram sem ela.
 export const pedidos = () => daClinica('supervisoes').filter(s => s.situacao === 'Pedida');

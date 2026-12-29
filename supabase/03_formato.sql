@@ -143,7 +143,7 @@ begin
     if privado.saiu(v) then perform privado.conferir_termino(v->>'inicio', v->>'encerrado');
     elsif v->>'encerrado' <> '' then raise exception 'Só estágio encerrado tem término real.'; end if;
   end if;
-  -- A soma do dia e a da semana são conferidas em privado.conferir_jornada. Aqui, o que não vale para ninguém.
+  -- O limite de cada estágio, de 6 h ou 8 h por registro, está em horas_salvar. Aqui, o que não vale para ninguém.
   if p_colecao = 'horas' and (v->>'horas')::numeric > 8 then raise exception 'Um registro não pode passar de 8 h.'; end if;
   if p_colecao = 'reunioes' and v->>'duracao' <> '' and ((v->>'duracao')::numeric not between 1 and 1440 or (v->>'duracao')::numeric <> trunc((v->>'duracao')::numeric)) then
     raise exception 'Confira a duração, em minutos inteiros.'; end if;

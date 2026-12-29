@@ -1,9 +1,9 @@
 // "Minha agenda", do estagiário: os avisos de supervisão e a agenda.
-import { esc } from '../base/dom.js?v=74';
-import { telaDaAgenda } from './agenda.js?v=74';
-import { avisoSup, guardaVistas } from './avisos-supervisao.js?v=74';
-import { espera, lido } from './lido.js?v=74';
-import { grupo } from './pecas-relatorio.js?v=74';
+import { esc } from '../base/dom.js?v=75';
+import { telaDaAgenda } from './agenda.js?v=75';
+import { avisoSup, guardaVistas } from './avisos-supervisao.js?v=75';
+import { espera, lido } from './lido.js?v=75';
+import { grupo } from './pecas-relatorio.js?v=75';
 
 // Relatório devolvido: o aviso fica até o aluno enviar a correção.
 const avisoRelatorio = () => {

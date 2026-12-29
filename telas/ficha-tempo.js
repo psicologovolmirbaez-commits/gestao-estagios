@@ -1,9 +1,9 @@
 // Datas e horas que esperam a conferência: o aviso na lista e o quadro na ficha.
-import { CADASTROS, daClinica, horas, ordem, valorDe } from '../base/cadastros.js?v=74';
-import { dataBr, iso } from '../base/datas.js?v=74';
-import { esc } from '../base/dom.js?v=74';
-import { estado } from '../base/estado.js?v=74';
-import { avisoTempo, informado, porConferir, TEMPO } from '../regras/tempo.js?v=74';
+import { CADASTROS, daClinica, horas, ordem, valorDe } from '../base/cadastros.js?v=75';
+import { dataBr, iso } from '../base/datas.js?v=75';
+import { esc } from '../base/dom.js?v=75';
+import { estado } from '../base/estado.js?v=75';
+import { avisoTempo, informado, porConferir, TEMPO } from '../regras/tempo.js?v=75';
 
 // Quem pediu a exclusão do cadastro e espera o encerramento.
 const abreEnc = x => `<button data-encerra="${esc(x.id)}">Encerrar estágio</button>`;

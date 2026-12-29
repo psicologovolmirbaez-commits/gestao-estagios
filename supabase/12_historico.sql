@@ -123,10 +123,6 @@ begin
   if h.colecao = 'estagiarios' then perform privado.pessoa_voltar(h.antes->>'pessoa'); end if;
   v_atual := privado.versao_de(h.colecao, h.registro);
   v := privado.conferido(h.colecao, h.antes, h.antes, true);
-  if h.colecao = 'horas' then
-    perform pg_advisory_xact_lock(hashtext('horas:' || (v->>'estagiario')));
-    perform privado.conferir_jornada(v->>'estagiario', (v->>'data')::date, h.registro, round((v->>'horas')::numeric * 60)::integer);
-  end if;
   perform privado.gravar_evento(h.colecao, h.registro, v, v_atual);
   return jsonb_build_object('sem_arquivo', h.antes->>'arquivo' is not null and v->>'arquivo' is null);
 end $$;
