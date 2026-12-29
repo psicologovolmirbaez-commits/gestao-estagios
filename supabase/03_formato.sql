@@ -193,8 +193,8 @@ begin
   if trim(coalesce(p->>'psicologo', '')) = '' or length(p->>'psicologo') > 300 then raise exception 'Informe o psicólogo encarregado.'; end if;
   if coalesce(p->>'situacao', '') <> all (array['Agendado','Realizado','Faltou','Cancelado']) then raise exception 'Escolha a situação.'; end if;
   if jsonb_typeof(p->'participa') is distinct from 'boolean' then raise exception 'Informe se o psicólogo participa.'; end if;
-  -- A série dos atendimentos semanais nunca vem da tela: quem a cria é atendimento_repetir. Vazia quando o atendimento não se repete.
-  if p_antigo and coalesce(p->>'serie', '') !~ '^(r[0-9a-f-]{36})?$' then raise exception 'Confira a repetição do atendimento.'; end if;
+  -- A série dos atendimentos que se repetem nunca vem da tela: quem a cria é atendimento_repetir. Vazia quando o atendimento não se repete.
+  if p_antigo and coalesce(p->>'serie', '') !~ '^([rd][0-9a-f-]{36})?$' then raise exception 'Confira a repetição do atendimento.'; end if;
   v := v || jsonb_build_object('paciente', p->>'paciente', 'psicologo', trim(p->>'psicologo'), 'participa', p->'participa', 'situacao', p->>'situacao',
     'serie', coalesce(case when p_antigo then p->>'serie' else p_antes->>'serie' end, ''));
   -- "Agendado" ou "Realizado" sai do horário, não do que a tela mandou.

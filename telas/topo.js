@@ -1,11 +1,11 @@
 // Título, filtros e botão principal de cada tela.
-import { CADASTROS, daClinica } from '../base/cadastros.js?v=69';
-import { $, BOTAO_FILTROS, esc, telaGrande } from '../base/dom.js?v=69';
-import { estado, noPortal } from '../base/estado.js?v=69';
-import { pintaMenu, SUBTITULOS, TELAS_PROPRIAS } from '../base/menu.js?v=69';
-import { ABORDAGENS, CLINICAS } from '../regras/opcoes.js?v=69';
-import { areas } from './areas.js?v=69';
-import { botaoConvidar, diaSel } from './calendario.js?v=69';
+import { CADASTROS, daClinica } from '../base/cadastros.js?v=70';
+import { $, BOTAO_FILTROS, esc, telaGrande } from '../base/dom.js?v=70';
+import { estado, noPortal } from '../base/estado.js?v=70';
+import { pintaMenu, SUBTITULOS, TELAS_PROPRIAS } from '../base/menu.js?v=70';
+import { ABORDAGENS, CLINICAS } from '../regras/opcoes.js?v=70';
+import { areas } from './areas.js?v=70';
+import { botaoConvidar, diaSel } from './calendario.js?v=70';
 
 export function pintaTopo() {
   const P = noPortal(),

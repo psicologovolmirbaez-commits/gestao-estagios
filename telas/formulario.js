@@ -1,21 +1,21 @@
 // Formulário de inclusão e edição dos cadastros.
-import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=69';
-import { ligaNumero, mostraErro } from '../base/campo.js?v=69';
-import { fecha } from '../base/dialogo.js?v=69';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=69';
-import { estado } from '../base/estado.js?v=69';
-import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=69';
-import { confereAgenda } from '../regras/conflito.js?v=69';
-import { emailRepetido, mesmoEmail } from '../regras/estagio.js?v=69';
-import { limpaNumero, pontua } from '../regras/numeros.js?v=69';
-import { seguintes } from '../regras/repeticao.js?v=69';
-import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=69';
-import { confereLimite } from '../regras/tempo.js?v=69';
-import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=69';
-import { contaAtendimentos, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=69';
-import { abreSaida } from './saida.js?v=69';
-import { avisoDoTermino, respondeSup } from './supervisao.js?v=69';
-import { transfere } from './transferencia.js?v=69';
+import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=70';
+import { ligaNumero, mostraErro } from '../base/campo.js?v=70';
+import { fecha } from '../base/dialogo.js?v=70';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=70';
+import { estado } from '../base/estado.js?v=70';
+import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=70';
+import { confereAgenda } from '../regras/conflito.js?v=70';
+import { emailRepetido, mesmoEmail } from '../regras/estagio.js?v=70';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=70';
+import { seguintes } from '../regras/repeticao.js?v=70';
+import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=70';
+import { confereLimite } from '../regras/tempo.js?v=70';
+import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=70';
+import { contaAtendimentos, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=70';
+import { abreSaida } from './saida.js?v=70';
+import { avisoDoTermino, respondeSup } from './supervisao.js?v=70';
+import { transfere } from './transferencia.js?v=70';
 
 // formulário
 // "so" limita a lista a uma situação. Quem já está no registro continua aparecendo, mesmo que a situação tenha mudado.

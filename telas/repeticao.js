@@ -1,14 +1,28 @@
-// No formulário de atendimento: repetir toda semana, mudar a série e os avisos de dia do estágio e de limite de horas.
-import { agenda } from '../base/cadastros.js?v=69';
-import { dataBr } from '../base/datas.js?v=69';
-import { $, esc } from '../base/dom.js?v=69';
-import { estado } from '../base/estado.js?v=69';
-import { conflito } from '../regras/conflito.js?v=69';
-import { ateSugerido, avisoDeLimite, avisoDoDia, datasSemanais, limiteRepetir, mudancaDaSerie, seguintes, temEstagioEm } from '../regras/repeticao.js?v=69';
-import { avisoTermino, nomeDoDia } from '../regras/tempo.js?v=69';
+// No formulário de atendimento: repetir, mudar a série e os avisos de dia do estágio e de limite de horas.
+import { agenda } from '../base/cadastros.js?v=70';
+import { dataBr } from '../base/datas.js?v=70';
+import { $, esc } from '../base/dom.js?v=70';
+import { estado } from '../base/estado.js?v=70';
+import { conflito } from '../regras/conflito.js?v=70';
+import {
+  ateSugerido,
+  avisoDeLimite,
+  avisoDoDia,
+  avisoDosDias,
+  dataFixa,
+  datasRepetidas,
+  limiteRepetir,
+  mudancaDaSerie,
+  posicaoNoMes,
+  seguintes,
+  temEstagioEm,
+} from '../regras/repeticao.js?v=70';
+import { avisoTermino, nomeDoDia } from '../regras/tempo.js?v=70';
 
 // As escolhas da pessoa: datas que ela tirou, datas depois do término que ela quis marcar e se já mexeu no "Até".
-let tiradas, postas, mexeu;
+// Em vários dias por semana, os dias escolhidos, ou nulo enquanto valem os sugeridos.
+let tiradas, postas, mexeu, escolhidos;
+const SEMANA = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const curta = d => dataBr(d).slice(0, 5),
   valeData = d => /^20\d\d-\d\d-\d\d$/.test(d || '');
 const estagiarioDe = x => estado.dados.estagiarios.find(e => e.id === x.estagiario);
@@ -18,6 +32,7 @@ export function montaRepeticao(id, base) {
   tiradas = new Set();
   postas = new Set();
   mexeu = false;
+  escolhidos = null;
   const fs = $('c_obs').closest('fieldset');
   fs.insertAdjacentHTML('afterend', '<p class="guarda av" id="r_limite" role="status" hidden></p>');
   // A marcação "participa" só faz sentido com um estagiário, por isso fica junto dele.
@@ -30,14 +45,15 @@ export function montaRepeticao(id, base) {
     const sit = $('c_situacao').closest('.f');
     sit.insertAdjacentHTML(
       'beforebegin',
-      '<label class="f">Repetir<select id="r_rep"><option value="">Não repetir</option><option value="1">Toda semana</option></select></label>',
+      '<label class="f">Repetir<select id="r_rep"><option value="">Não repetir</option><option value="7">Toda semana</option><option value="14">A cada duas semanas</option><option value="mes"></option><option value="dias">Vários dias por semana</option></select></label>',
     );
     sit.insertAdjacentHTML('afterend', '<label class="f" hidden>Até<input id="r_ate" type="date"></label>');
     $('c_obs')
       .closest('.f')
       .insertAdjacentHTML(
         'beforebegin',
-        '<div class="f w" id="r_datas" role="group" aria-labelledby="r_tit" hidden><span id="r_tit"></span><div class="chk datas"></div><em>Desmarque as datas sem atendimento, como feriados e férias.</em><div class="guarda av" id="r_fora" role="status" hidden></div></div>',
+        `<div class="f w" id="r_dias" role="group" aria-labelledby="r_diast" hidden><span id="r_diast">Dias da semana</span><div class="chk datas">${SEMANA.map(d => `<label><input type="checkbox" data-dia="${d}">${d}</label>`).join('')}</div><em></em></div>` +
+          '<div class="f w" id="r_datas" role="group" aria-labelledby="r_tit" hidden><span id="r_tit"></span><div class="chk datas"></div><em>Desmarque as datas sem atendimento, como feriados e férias.</em><div class="guarda av" id="r_fora" role="status" hidden></div></div>',
       );
     return;
   }
@@ -49,7 +65,7 @@ export function montaRepeticao(id, base) {
     .sort();
   $('dt').insertAdjacentHTML(
     'afterend',
-    `<div class="f serie">Aplicar a mudança a<div class="seg" role="group" aria-label="Aplicar a mudança a"><button type="button" data-toda="" aria-pressed="true">Só este</button><button type="button" data-toda="1" aria-pressed="false">${esteEos(l.length)}</button></div><em>Atendimento semanal, de ${dataBr(datas[0])} a ${dataBr(datas.at(-1))}. Os que já passaram não mudam.</em></div>`,
+    `<div class="f serie">Aplicar a mudança a<div class="seg" role="group" aria-label="Aplicar a mudança a"><button type="button" data-toda="" aria-pressed="true">Só este</button><button type="button" data-toda="1" aria-pressed="false">${esteEos(l.length)}</button></div><em>Repetição de ${dataBr(datas[0])} a ${dataBr(datas.at(-1))}. Os que já passaram não mudam.${dataFixa(base) ? ' A data só muda em “Só este”.' : ''}</em></div>`,
   );
 }
 export const esteEos = n => (n === 1 ? 'Este e o seguinte' : `Este e os ${n} seguintes`);
@@ -66,16 +82,24 @@ export function escolheToda(b) {
 const daSerie = () => seguintes(estado.dados.atendimentos, estado.edicao.base);
 export const quantosDaSerie = () => 1 + daSerie().length;
 
+// Sugere os dias do estágio. Sem estagiário, o dia da data escolhida, e a pessoa marca os outros.
+const diasDaSemana = x => {
+  if (escolhidos) return escolhidos;
+  const dias = estagiarioDe(x)?.dias;
+  return SEMANA.filter(d => (dias?.length ? dias.includes(d) : valeData(x.data) && nomeDoDia(x.data) === d));
+};
 // Cada data da repetição: se dá para marcar e se está marcada.
 const linhas = x => {
+  if (!valeData(x.data) || !valeData($('r_ate').value)) return [];
   const fim = estagiarioDe(x)?.fim;
-  return datasSemanais(x.data, $('r_ate').value).map(d => {
+  return datasRepetidas($('r_rep').value, x.data, $('r_ate').value, diasDaSemana(x)).map(d => {
     const choque = conflito(agenda(), null, { ...x, data: d })?.curto,
       depois = !!fim && d > fim;
     return { d, choque, depois, sim: !choque && (depois ? postas.has(d) : !tiradas.has(d)) };
   });
 };
 const repete = () => !!$('r_rep')?.value;
+const variosDias = () => $('r_rep')?.value === 'dias';
 // As datas a marcar, ou nulo quando o atendimento não se repete.
 export const datasEscolhidas = x =>
   repete()
@@ -109,12 +133,39 @@ function veEstagiario(x) {
   const e = estagiarioDe(x),
     f = s.closest('.f');
   f.querySelector('.avd')?.remove();
-  const t = e && valeData(x.data) ? [avisoDoDia(e, x.data), repete() ? '' : avisoTermino(e.fim, x.data)].filter(Boolean).join(' ') : '';
+  const t = e && valeData(x.data) ? [variosDias() ? '' : avisoDoDia(e, x.data), repete() ? '' : avisoTermino(e.fim, x.data)].filter(Boolean).join(' ') : '';
   if (t) f.insertAdjacentHTML('beforeend', `<em class="avd">${esc(t)}</em>`);
+}
+function veDias(x) {
+  const q = $('r_dias'),
+    e = estagiarioDe(x),
+    dias = diasDaSemana(x),
+    aviso = avisoDosDias(e, dias),
+    dica = q.querySelector('em');
+  q.hidden = !variosDias();
+  q.querySelectorAll('[data-dia]').forEach(i => (i.checked = dias.includes(i.dataset.dia)));
+  dica.className = aviso ? 'avd' : '';
+  dica.textContent = aviso || (e?.dias?.length ? `Já vêm marcados os dias de estágio de ${e.nome}.` : 'Marque os dias em que o paciente será atendido.');
+}
+const plural = d => d + (d === 'Sábado' || d === 'Domingo' ? 's' : 's-feiras');
+// "Segundas e quintas", "Terças-feiras alternadas", "Primeira terça de cada mês".
+function titulo(x, datas) {
+  const tipo = $('r_rep').value;
+  let t = plural(nomeDoDia(x.data)) + (tipo === '14' ? ' alternad' + (/^(Sáb|Dom)/.test(nomeDoDia(x.data)) ? 'os' : 'as') : '');
+  if (tipo === 'mes') t = posicaoNoMes(x.data) + ' de cada mês';
+  if (tipo === 'dias') {
+    const l = SEMANA.filter(d => datas.some(y => nomeDoDia(y) === d)).map(d => d.toLowerCase() + 's');
+    t = l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l.at(-1)}` : l[0];
+  }
+  return t[0].toUpperCase() + t.slice(1) + (x.hora ? ', às ' + x.hora : '');
 }
 function veDatas(x) {
   const r = repete(),
     ate = $('r_ate');
+  $('r_rep').querySelector('[value=mes]').textContent = valeData(x.data)
+    ? `Todo mês, n${posicaoNoMes(x.data).split(' ')[0].at(-1)} ${posicaoNoMes(x.data)}`
+    : 'Todo mês';
+  veDias(x);
   $('c_situacao').closest('.f').hidden = r;
   ate.closest('.f').hidden = !r;
   ate.required = r;
@@ -126,21 +177,25 @@ function veDatas(x) {
   }
   if (valeData(x.data)) {
     ate.min = x.data;
-    ate.max = limiteRepetir(x.data);
-    if (!mexeu) ate.value = ateSugerido(x.data);
+    ate.max = limiteRepetir($('r_rep').value, x.data);
+    if (!mexeu) ate.value = ateSugerido($('r_rep').value, x.data);
   }
-  const l = valeData(x.data) && valeData(ate.value) ? linhas(x) : [],
+  const l = linhas(x),
     e = estagiarioDe(x),
     foco = document.activeElement?.dataset?.data,
     n = l.filter(y => y.sim).length;
   $('r_datas').hidden = !l.length;
   if (l.length) {
-    const dia = nomeDoDia(x.data);
-    $('r_tit').textContent = `${dia === 'Sábado' || dia === 'Domingo' ? dia + 's' : dia + 's-feiras'}${x.hora ? ', às ' + x.hora : ''}`;
+    const rotulo = d => (variosDias() ? nomeDoDia(d).slice(0, 3).toLowerCase() + ' ' : '') + curta(d);
+    $('r_tit').textContent = titulo(
+      x,
+      l.map(y => y.d),
+    );
+    $('r_datas').classList.toggle('comdia', variosDias());
     $('r_datas').querySelector('.chk').innerHTML = l
       .map(
         y =>
-          `<label class="${y.choque ? 'nao' : ''}"><input type="checkbox" data-data="${y.d}" ${y.sim ? 'checked' : ''} ${y.choque ? 'disabled' : ''}>${y.choque ? `<s>${curta(y.d)}</s>` : curta(y.d)}</label>`,
+          `<label class="${y.choque ? 'nao' : ''}"><input type="checkbox" data-data="${y.d}" ${y.sim ? 'checked' : ''} ${y.choque ? 'disabled' : ''}>${y.choque ? `<s>${rotulo(y.d)}</s>` : rotulo(y.d)}</label>`,
       )
       .join('');
     if (foco) $('r_datas').querySelector(`[data-data="${foco}"]`)?.focus();
@@ -180,11 +235,20 @@ function veLimite(x) {
 // Refaz os avisos depois de cada mudança. "alvo" é o campo que mudou.
 export function veRepeticao(x, alvo) {
   if (alvo?.id === 'r_ate') mexeu = true;
+  // Outro tipo de repetição tem outro prazo, e outro estagiário tem outros dias.
+  if (alvo?.id === 'r_rep') mexeu = false;
+  if (['r_rep', 'c_estagiario'].includes(alvo?.id)) escolhidos = null;
+  if (alvo?.dataset?.dia) escolhidos = [...$('r_dias').querySelectorAll(':checked')].map(i => i.dataset.dia);
   const d = alvo?.dataset?.data;
   if (d) {
     const depois = d > (estagiarioDe(x)?.fim || '9');
     if (alvo.checked) depois ? postas.add(d) : tiradas.delete(d);
     else depois ? postas.delete(d) : tiradas.add(d);
+  }
+  if (estado.edicao.id) {
+    const trava = mudaToda() && dataFixa(estado.edicao.base);
+    if (trava) $('c_data').value = x.data = estado.edicao.base.data;
+    $('c_data').disabled = trava;
   }
   veEstagiario(x);
   if ($('r_rep')) veDatas(x);

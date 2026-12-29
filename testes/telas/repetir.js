@@ -32,7 +32,7 @@ await p.selectOption('#c_estagiario', 'e1');
 ok('sem aviso para quem é do dia', !(await T('.avd').count()));
 ok('sem repetir, tem Situação e não tem Até', (await T('#c_situacao').isVisible()) && !(await T('#r_ate').isVisible()));
 await foto(p, 'nao');
-await p.selectOption('#r_rep', '1');
+await p.selectOption('#r_rep', '7');
 ok('ao repetir, Até entra no lugar de Situação', !(await T('#c_situacao').isVisible()) && (await T('#r_ate').inputValue()) === '2027-02-22');
 ok('sugere 8 datas e deixa o conflito de fora', (await T('[data-data]').count()) === 8 && (await T('#ok').textContent()) === 'Marcar 7 atendimentos');
 await p.fill('#r_ate', '2027-03-01');
@@ -50,7 +50,7 @@ if (celular) {
   await T('#r_datas').scrollIntoViewIfNeeded();
   await foto(p, 'datas');
 }
-const larg = await p.evaluate(() => [...new Set([...document.querySelectorAll('.datas label')].map(l => Math.round(l.getBoundingClientRect().width)))]);
+const larg = await p.evaluate(() => [...new Set([...document.querySelectorAll('#r_datas .datas label')].map(l => Math.round(l.getBoundingClientRect().width)))]);
 ok('dias do mesmo tamanho', larg.length === 1, larg);
 ok(
   'sem rolagem para o lado',

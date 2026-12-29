@@ -1,4 +1,4 @@
--- Atendimentos semanais: marcar, mudar e excluir a série, e a saída do paciente. Cada linha "ok" é uma regra conferida.
+-- Atendimentos que se repetem: marcar, mudar e excluir a série, e a saída do paciente. Cada linha "ok" é uma regra conferida.
 \ir preparo.sql
 select t.como('adm@x.com') \g /dev/null
 set role authenticated;
@@ -19,7 +19,7 @@ select t.recusa('uma data só', $$select atendimento_repetir(t.at(), pg_temp.dia
 select t.recusa('sem datas', $$select atendimento_repetir(t.at(), null)$$, 'duas datas');
 select t.recusa('data repetida', $$select atendimento_repetir(t.at(), '{2040-01-10,2040-01-10,2040-01-17}')$$, 'duas datas');
 select t.recusa('data vazia', $$select atendimento_repetir(t.at(), '{2040-01-10,null,2040-01-17}')$$, 'duas datas');
-select t.recusa('outro dia da semana', $$select atendimento_repetir(t.at(), '{2040-01-10,2040-01-18}')$$, 'mesmo dia da semana');
+select t.recusa('vários dias por semana, mais de 2 meses', $$select atendimento_repetir(t.at(), '{2040-01-10,2040-01-12,2040-03-14}')$$, 'até 2 meses');
 select t.recusa('mais de 6 meses', $$select atendimento_repetir(t.at(), '{2040-01-10,2040-07-17}')$$, 'até 6 meses');
 select t.recusa('dados nulos', $$select atendimento_repetir(null, pg_temp.dias(3))$$, 'Confira os dados');
 select t.recusa('as mesmas regras de um atendimento só', $$select atendimento_repetir(t.at('{"estagiario":"e4"}'), pg_temp.dias(3))$$, 'não é desta clínica');
@@ -58,6 +58,21 @@ select t.ok('exclui este e os seguintes', atendimento_serie_excluir((select id f
 select atendimento_salvar('b3', t.at('{"paciente":"p2","data":"2040-02-07"}'), null) \g /dev/null
 select t.ok('desfazer traz a série de volta, menos o horário ocupado', exclusao_desfazer('atendimentos', (select id from fim)) = '{"atendimentos":1,"sem_horario":1}');
 select t.ok('e na mesma série', (select count(*) = 4 and count(distinct d->>'serie') = 1 from pg_temp.lista()));
+
+\echo --- Vários dias por semana, quinzenal e mensal
+select atendimento_repetir(t.at('{"paciente":"p2","hora":"17:00"}'), '{2040-03-05,2040-03-07,2040-03-12,2040-03-14}') \g /dev/null
+create temp table varios as select registro as id, row_number() over (order by d->>'data') n from (select id registro, d from pg_temp.lista() where d->>'serie' like 'd%') x;
+select t.ok('vários dias têm o próprio código', (select count(*) = 4 from varios));
+select t.recusa('a data não muda nos seguintes', $$select atendimento_serie_salvar((select id from varios where n = 2), t.dado('atendimentos', (select id from varios where n = 2)) || '{"data":"2040-03-08"}', t.versao('atendimentos', (select id from varios where n = 2)))$$, 'só muda em um atendimento por vez');
+select t.ok('o horário muda', atendimento_serie_salvar((select id from varios where n = 2), t.dado('atendimentos', (select id from varios where n = 2)) || '{"hora":"18:00"}', t.versao('atendimentos', (select id from varios where n = 2))) = 3);
+select t.ok('em um só, a data muda', atendimento_salvar((select id from varios where n = 2), t.dado('atendimentos', (select id from varios where n = 2)) || '{"data":"2040-03-08"}', t.versao('atendimentos', (select id from varios where n = 2)))->'dados'->>'data' = '2040-03-08');
+select t.ok('exclui todos', atendimento_serie_excluir((select id from varios where n = 1), t.versao('atendimentos', (select id from varios where n = 1))) = 4);
+select t.ok('desfaz todos', exclusao_desfazer('atendimentos', (select id from varios where n = 1)) = '{"atendimentos":3,"sem_horario":0}');
+select t.ok('exclui de novo', atendimento_serie_excluir((select id from varios where n = 1), t.versao('atendimentos', (select id from varios where n = 1))) = 4);
+select t.ok('a cada duas semanas', atendimento_repetir(t.at('{"paciente":"p2","hora":"17:00"}'), '{2040-03-05,2040-03-19,2040-04-02}') = 3);
+select t.ok('todo mês', atendimento_repetir(t.at('{"paciente":"p2","hora":"19:00"}'), '{2040-03-05,2040-04-02,2040-05-07}') = 3);
+select t.ok('com o código comum', (select count(*) = 0 from pg_temp.lista() where d->>'serie' like 'd%'));
+select t.fora($f$delete from registros where colecao = 'atendimentos' and dados->>'data' >= '2040-03-01'$f$) \g /dev/null
 
 \echo --- Paciente que deixa o tratamento
 select t.recusa('alta sem confirmar os atendimentos', $$select paciente_salvar('p1', t.dado('pacientes','p1') || '{"status":"Alta"}', t.versao('pacientes','p1'))$$, 'tem 4 atendimentos pela frente');

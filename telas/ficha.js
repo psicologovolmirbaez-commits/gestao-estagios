@@ -1,20 +1,20 @@
 // Ficha de um cadastro, só para ver, com as ações dela.
-import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=69';
-import { mostraErro } from '../base/campo.js?v=69';
-import { dataBr, iso } from '../base/datas.js?v=69';
-import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=69';
-import { estado } from '../base/estado.js?v=69';
-import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=69';
-import { ATIVIDADES, CAMPOS_APAGAVEIS, ESTUDO } from '../regras/campos.js?v=69';
-import { conflito } from '../regras/conflito.js?v=69';
-import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=69';
-import { ENCERRADOS } from '../regras/opcoes.js?v=69';
-import { fh } from '../regras/tempo.js?v=69';
-import { seguintes } from '../regras/repeticao.js?v=69';
-import { FALHA, gravaNoExemplo, salvaSerie, servico } from '../servicos/gravar.js?v=69';
-import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=69';
-import { contaAtendimentos, esteEos } from './repeticao.js?v=69';
-import { avisoDoTermino } from './supervisao.js?v=69';
+import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=70';
+import { mostraErro } from '../base/campo.js?v=70';
+import { dataBr, iso } from '../base/datas.js?v=70';
+import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=70';
+import { estado } from '../base/estado.js?v=70';
+import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=70';
+import { ATIVIDADES, CAMPOS_APAGAVEIS, ESTUDO } from '../regras/campos.js?v=70';
+import { conflito } from '../regras/conflito.js?v=70';
+import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=70';
+import { ENCERRADOS } from '../regras/opcoes.js?v=70';
+import { fh } from '../regras/tempo.js?v=70';
+import { seguintes } from '../regras/repeticao.js?v=70';
+import { FALHA, gravaNoExemplo, salvaSerie, servico } from '../servicos/gravar.js?v=70';
+import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=70';
+import { contaAtendimentos, esteEos } from './repeticao.js?v=70';
+import { avisoDoTermino } from './supervisao.js?v=70';
 
 // Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
 const versoesDe = l => Object.fromEntries(l.map(h => [h.id, estado.servicos?.versao('horas', h.id)]));
@@ -155,7 +155,7 @@ export function abreFicha(c, id) {
   $('dlg').scrollTop = 0;
 }
 // Situação trocada na ficha do atendimento: grava na hora e avisa ali mesmo.
-// Ao cancelar um atendimento semanal que ainda tem outros pela frente, pergunta antes até onde vai. "toda" é a resposta.
+// Ao cancelar um atendimento que se repete e ainda tem outros pela frente, pergunta antes até onde vai. "toda" é a resposta.
 export async function mudaSit(t, toda) {
   const x = estado.dados.atendimentos.find(a => a.id === t.dataset.sit);
   if (!x) return;
@@ -174,7 +174,7 @@ export async function mudaSit(t, toda) {
     $('ferro').hidden = true;
     $('ferro').insertAdjacentHTML(
       'afterend',
-      `<div class="guarda" id="sitq" role="status"><p>Este atendimento se repete toda semana. O que você quer cancelar?</p><div class="bar"><button data-cancela="">Só este</button><button data-cancela="1">${esteEos(l.length)}</button></div></div>`,
+      `<div class="guarda" id="sitq" role="status"><p>Este atendimento se repete. O que você quer cancelar?</p><div class="bar"><button data-cancela="">Só este</button><button data-cancela="1">${esteEos(l.length)}</button></div></div>`,
     );
     return;
   }

@@ -84,18 +84,21 @@ begin
   return jsonb_build_object('dados', v, 'versao', v_nova);
 end $$;
 
--- Atendimento semanal: cada data é um atendimento comum, e os da mesma repetição têm o mesmo código em "serie".
+-- Atendimento que se repete: cada data é um atendimento comum, e os da mesma repetição têm o mesmo código em "serie".
+-- O código começa com "r", ou com "d" quando a repetição tem vários dias por semana, que vai só até 2 meses.
 -- Grava todas as datas ou nenhuma. A tela mostra antes as que têm conflito, e a pessoa escolhe. Mesmo limite de limiteRepetir() em regras/repeticao.js.
 create or replace function public.atendimento_repetir(p_dados jsonb, p_datas date[]) returns integer language plpgsql security definer set search_path = '' as $$
-declare d date; v_datas date[] := array(select distinct x from unnest(p_datas) x where x is not null order by x); v_serie text := 'r' || gen_random_uuid(); v jsonb;
+declare d date; v_datas date[] := array(select distinct x from unnest(p_datas) x where x is not null order by x); v_varios boolean; v_serie text; v jsonb;
 begin
   perform privado.so_adm();
   perform privado.travar_agenda();
   if jsonb_typeof(p_dados) is distinct from 'object' then raise exception 'Confira os dados.'; end if;
   if cardinality(v_datas) < 2 or cardinality(v_datas) is distinct from cardinality(p_datas) then raise exception 'Escolha pelo menos duas datas.'; end if;
+  v_varios := exists (select 1 from unnest(v_datas) x where (x - v_datas[1]) % 7 <> 0);
+  v_serie := case when v_varios then 'd' else 'r' end || gen_random_uuid();
+  if v_varios and v_datas[cardinality(v_datas)] > v_datas[1] + interval '2 months' then raise exception 'Com vários dias por semana, a repetição vai até 2 meses depois da primeira data.'; end if;
   if v_datas[cardinality(v_datas)] > v_datas[1] + interval '6 months' then raise exception 'A repetição vai até 6 meses depois da primeira data.'; end if;
   foreach d in array v_datas loop
-    if (d - v_datas[1]) % 7 <> 0 then raise exception 'As datas precisam cair no mesmo dia da semana.'; end if;
     v := privado.conferido('atendimentos', '{}', p_dados || jsonb_build_object('data', d::text, 'situacao', 'Agendado'), false) || jsonb_build_object('serie', v_serie);
     perform privado.gravar_evento('atendimentos', 'i' || gen_random_uuid(), v, null);
   end loop;
@@ -111,7 +114,7 @@ create or replace function privado.serie_seguintes(p_id text) returns setof publ
 $$;
 
 -- Aplica a mudança de um atendimento também aos seguintes da repetição, ou a nenhum. Só passa adiante o que mudou neste: o que já era diferente nos outros fica.
--- Mudar a data empurra os seguintes pelo mesmo número de dias. "Faltou" é só deste; "Cancelado" vale para todos.
+-- Mudar a data empurra os seguintes pelo mesmo número de dias, menos com vários dias por semana: a sexta iria para o sábado. "Faltou" é só deste; "Cancelado" vale para todos.
 create or replace function public.atendimento_serie_salvar(p_id text, p_dados jsonb, p_versao timestamptz) returns integer language plpgsql security definer set search_path = '' as $$
 declare v_antes jsonb; v jsonb; v_muda jsonb; v_dias integer; v_ids text[]; i text; v_dado jsonb; v_aviso text;
 begin
@@ -122,6 +125,7 @@ begin
   perform privado.conferir_versao('atendimentos', p_id, p_versao);
   v := privado.conferido('atendimentos', v_antes, p_dados, false);
   v_dias := (v->>'data')::date - (v_antes->>'data')::date;
+  if v_dias <> 0 and v_antes->>'serie' like 'd%' then raise exception 'Nesta repetição, a data só muda em um atendimento por vez.'; end if;
   select coalesce(jsonb_object_agg(key, value), '{}') into v_muda from jsonb_each(v) where key not in ('data', 'situacao') and value is distinct from v_antes->key;
   if v->>'situacao' = 'Cancelado' and v_antes->>'situacao' <> 'Cancelado' then v_muda := v_muda || '{"situacao":"Cancelado"}'; end if;
   v_ids := array(select id from privado.serie_seguintes(p_id));

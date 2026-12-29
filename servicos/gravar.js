@@ -1,10 +1,11 @@
 // Toda gravação do administrador passa por aqui: vai para os serviços do banco ou, no exemplo, só muda a memória.
-import { agenda, branco } from '../base/cadastros.js?v=69';
-import { toast } from '../base/dom.js?v=69';
-import { bloqueado, estado, pinta } from '../base/estado.js?v=69';
-import { situacao } from '../regras/atendimento.js?v=69';
-import { conflito } from '../regras/conflito.js?v=69';
-import { mudancaDaSerie, seguintes } from '../regras/repeticao.js?v=69';
+import { agenda, branco } from '../base/cadastros.js?v=70';
+import { toast } from '../base/dom.js?v=70';
+import { bloqueado, estado, pinta } from '../base/estado.js?v=70';
+import { situacao } from '../regras/atendimento.js?v=70';
+import { conflito } from '../regras/conflito.js?v=70';
+import { mudancaDaSerie, seguintes } from '../regras/repeticao.js?v=70';
+import { nomeDoDia } from '../regras/tempo.js?v=70';
 
 export const gravaNoExemplo = (c, id, b) => {
   estado.dados[c] = [...estado.dados[c].filter(y => y.id !== id), ...(b ? [{ ...branco(c), ...(c === 'estagiarios' && { pessoa: id }), ...b, id }] : [])];
@@ -40,7 +41,7 @@ export async function salvaPaciente(id, x, versao, cancelar) {
 export async function repete(x, datas) {
   const { id: _, ...b } = x;
   if (!estado.demo) return servico().repetir(b, datas);
-  const serie = 'r' + crypto.randomUUID();
+  const serie = (new Set(datas.map(nomeDoDia)).size > 1 ? 'd' : 'r') + crypto.randomUUID();
   datas.forEach(data => gravaNoExemplo('atendimentos', 'i' + crypto.randomUUID(), { ...b, data, serie }));
 }
 // Muda o atendimento e os seguintes da série. Passa adiante só o que mudou neste, como atendimento_serie_salvar no banco.

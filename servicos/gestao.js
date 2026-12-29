@@ -65,7 +65,7 @@ export const criarServicos = ({ rpc, dados }) => {
       await rpc('estagiario_apagar_de_vez', { p_id });
       await dados.recarregar(['supervisoes']).catch(() => {});
     },
-    // Atendimento semanal: devolvem quantos foram gravados ou excluídos. Os outros da série só chegam lendo a lista de novo.
+    // Atendimentos que se repetem: devolvem quantos foram gravados ou excluídos. Os outros da série só chegam lendo a lista de novo.
     repetir: async (p_dados, p_datas) => {
       const n = await chama('atendimentos', 'atendimento_repetir', { p_dados, p_datas });
       await dados.recarregar(['atendimentos']).catch(() => {});
