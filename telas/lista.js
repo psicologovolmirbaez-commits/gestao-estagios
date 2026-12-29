@@ -1,10 +1,11 @@
 // Tabelas dos cadastros: busca, filtro, períodos e colunas.
-import { CADASTROS, celula, daClinica, nomeDe, ordem, tituloDaColuna, valorDe } from '../base/cadastros.js?v=75';
-import { iso } from '../base/datas.js?v=75';
-import { esc, tag, toast } from '../base/dom.js?v=75';
-import { estado } from '../base/estado.js?v=75';
-import { ordemDe } from '../regras/estagio.js?v=75';
-import { planilha } from '../regras/planilha.js?v=75';
+import { CADASTROS, celula, daClinica, horas, nomeDe, ordem, tituloDaColuna, valorDe } from '../base/cadastros.js?v=76';
+import { iso } from '../base/datas.js?v=76';
+import { esc, tag, toast } from '../base/dom.js?v=76';
+import { estado } from '../base/estado.js?v=76';
+import { horasPorAtividade, ordemDe } from '../regras/estagio.js?v=76';
+import { planilha } from '../regras/planilha.js?v=76';
+import { fh } from '../regras/tempo.js?v=76';
 
 // Telas com data abrem no que ainda vem pela frente, do mais próximo ao mais distante. As outras fases ficam com o mais recente no topo.
 export const DATADAS = ['atendimentos', 'supervisoes', 'reunioes'],
@@ -85,7 +86,17 @@ export function tabela(c, r) {
 }
 export async function baixaPlanilha() {
   const fs = CADASTROS[estado.tela].f.filter(f => f.k);
-  const t = planilha([fs.map(f => f.l), ...daFase(linhas()).map(x => fs.map(f => valorDe(estado.tela, f.k, x)))]);
+  // As horas saem separadas, para copiar uma a uma no portal da faculdade.
+  const hs = x => {
+    const l = horasPorAtividade(estado.dados, x.id);
+    return [['Horas cumpridas', fh(horas(x.id))], ...l.map(([a, n, conta]) => [a, fh(n) + (n && !conta ? ' (fora do total)' : '')])];
+  };
+  const mais = estado.tela === 'estagiarios' ? hs : () => [],
+    l = daFase(linhas());
+  const t = planilha([
+    [...fs.map(f => f.l), ...mais({}).map(h => h[0])],
+    ...l.map(x => [...fs.map(f => valorDe(estado.tela, f.k, x)), ...mais(x).map(h => h[1])]),
+  ]);
   try {
     await estado.downloads.save({ filename: estado.tela + '.csv', data: t });
     if (DATADAS.includes(estado.tela) && estado.fase) toast(`A planilha traz só “${nomeFase(estado.fase)}”. Para baixar tudo, escolha “${nomeFase('')}”.`);

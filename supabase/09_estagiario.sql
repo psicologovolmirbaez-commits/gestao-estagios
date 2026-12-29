@@ -108,10 +108,10 @@ begin
 end $$;
 
 create or replace function public.meus_dados() returns jsonb language plpgsql stable security definer set search_path = '' as $$
-declare v_est text := privado.meu_estagiario();
+declare v_est text := privado.meu_estagio();
 begin
   if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
-  return (select privado.so_campos(r.dados, privado.campos_da_pessoa() || array['semestre','modalidade','tipo','clinica','inicio','fim','meta','semanal','dias','ampliada','conferido','mudou','novoInicio','novoFim','novoMeta','novoSemanal','novoDias','supDia','supHora','supDia2','supHora2','supForma'])
+  return (select privado.so_campos(r.dados, privado.campos_da_pessoa() || array['semestre','modalidade','tipo','clinica','inicio','fim','encerrado','meta','semanal','dias','ampliada','conferido','mudou','novoInicio','novoFim','novoMeta','novoSemanal','novoDias','supDia','supHora','supDia2','supHora2','supForma'])
       || jsonb_build_object('faculdade', (select f.dados->>'nome' from public.registros f where f.colecao = 'faculdades' and f.id = r.dados->>'faculdade'),
         'pediuExclusao', (select quando from public.pedidos_exclusao where estagiario = v_est))
     from privado.fichas r where r.id = v_est);

@@ -14,7 +14,7 @@ $$;
 create or replace function public.relatorio_reservar(p_relatorio uuid, p_tipo text, p_titulo text, p_periodo text, p_sem_pacientes boolean, p_ext text, p_mime text, p_tamanho integer) returns jsonb
   language plpgsql security definer set search_path = '' as $$
 declare
-  v_est text := privado.meu_estagiario(); v public.relatorios; v_f jsonb; v_n integer; v_ver uuid; v_hoje date := (now() at time zone 'America/Sao_Paulo')::date;
+  v_est text := privado.meu_estagio(); v public.relatorios; v_f jsonb; v_n integer; v_ver uuid; v_hoje date := (now() at time zone 'America/Sao_Paulo')::date;
   v_nome text;
 begin
   if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
@@ -87,7 +87,7 @@ create or replace function public.arquivo_autorizar(p_versao uuid) returns jsonb
 begin
   if not privado.limitar('abrir:' || coalesce(auth.uid()::text, ''), 60, 600) then return jsonb_build_object('erro', 'Muitos arquivos abertos em pouco tempo. Aguarde 10 minutos.'); end if;
   if exists (select 1 from public.relatorio_versoes w join public.relatorios r on r.id = w.relatorio
-    where w.id = p_versao and w.drive_id is not null and (privado.eh_adm() or r.estagiario = privado.meu_estagiario())) then
+    where w.id = p_versao and w.drive_id is not null and (privado.eh_adm() or r.estagiario = privado.meu_estagio())) then
     return jsonb_build_object('ok', true); end if;
   return jsonb_build_object('erro', 'Arquivo não disponível.');
 end $$;
@@ -116,6 +116,6 @@ create or replace function public.relatorio_colegas(p_id uuid, p_colegas text) r
 begin
   if length(trim(p_colegas)) > 300 then raise exception 'Use até 300 letras nos nomes dos colegas.'; end if;
   update public.relatorios set colegas = nullif(trim(p_colegas), '')
-    where id = p_id and estagiario = privado.meu_estagiario() and tipo = 'Semanal' and situacao <> 'Enviando';
+    where id = p_id and estagiario = privado.meu_estagio() and tipo = 'Semanal' and situacao <> 'Enviando';
   if not found then raise exception 'Relatório não encontrado.'; end if;
 end $$;

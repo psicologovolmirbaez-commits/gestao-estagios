@@ -18,7 +18,7 @@ insert into relatorios (estagiario, tipo, titulo, periodo, situacao) values ('e3
 
 select t.como('e3@x.com') \g /dev/null
 set role authenticated;
-\echo --- Quem já saiu continua sem acesso
+\echo --- Quem já saiu, sem prazo aberto, não entra
 select t.ok('encerrado não entra', meu_papel() is null);
 select t.recusa('nem conclui um estágio que não foi aberto', $$select t.concluir()$$, 'sem acesso');
 select t.recusa('nem abre um estágio', $$select estagiario_novo_estagio('e3','x','Estágio básico','Canoas')$$, 'administrador');

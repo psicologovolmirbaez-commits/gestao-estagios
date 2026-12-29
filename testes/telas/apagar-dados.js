@@ -18,6 +18,7 @@ await abre('e2');
 ok('estágio ativo não tem o botão', !(await p.locator('[data-apagadados]').count()));
 await p.click('#dlg .act [data-fecha]');
 await abre('e1');
+await p.click('#dlg .pes summary');
 await p.click('[data-apagadados]');
 const m = await texto(p, '#dlg2');
 ok('diz o que sai, o que fica e até quando', /Larissa Prado/.test(m) && /Contato de emergência/.test(m) && /guardado até 11\/12\/2031/.test(m));

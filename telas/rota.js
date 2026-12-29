@@ -1,12 +1,12 @@
 // O endereço da página (depois do #) diz a tela e o dia abertos.
-import { iso, semanaDe } from '../base/datas.js?v=75';
-import { $, telaGrande } from '../base/dom.js?v=75';
-import { COLECOES, estado } from '../base/estado.js?v=75';
-import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=75';
-import { leRelatorios } from './abrir.js?v=75';
-import { areas } from './areas.js?v=75';
-import { historico } from './historico.js?v=75';
-import { pintaTudo } from './pintura.js?v=75';
+import { iso, semanaDe } from '../base/datas.js?v=76';
+import { $, telaGrande } from '../base/dom.js?v=76';
+import { COLECOES, estado } from '../base/estado.js?v=76';
+import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=76';
+import { leRelatorios } from './abrir.js?v=76';
+import { areas } from './areas.js?v=76';
+import { historico } from './historico.js?v=76';
+import { pintaTudo } from './pintura.js?v=76';
 
 // As horas são registradas pelo estagiário; o administrador confere na ficha, por isso não têm tela própria aqui.
 const TELAS = COLECOES.filter(c => c !== 'horas');
@@ -25,7 +25,9 @@ export function rota() {
       : 'semana'
     : ['meus', 'horas', 'estudos', 'dados', 'manual'].includes(h)
       ? h
-      : 'agenda';
+      : estado.acesso
+        ? 'meus'
+        : 'agenda';
   if (n !== 'semana') estado.dia = '';
   if (n === 'agenda') areas.rotaAgenda(h === 'agenda' ? location.hash.slice(1).split('/').slice(1) : []);
   if (estado.dia) estado.semana = semanaDe(estado.dia);

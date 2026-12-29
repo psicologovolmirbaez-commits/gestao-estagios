@@ -1,13 +1,13 @@
 // Apagar os dados pessoais de quem saiu, a pedido da pessoa. Não tem volta: por isso, a tela mostra antes o que sai e o que fica.
-import { mostraErro } from '../base/campo.js?v=75';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=75';
-import { estado } from '../base/estado.js?v=75';
-import { CAMPOS_APAGAVEIS } from '../regras/campos.js?v=75';
-import { estagiosDe } from '../regras/estagio.js?v=75';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=75';
-import { abreFicha } from './ficha.js?v=75';
-import { historico } from './historico.js?v=75';
-import { fimDaGuarda } from './saida.js?v=75';
+import { mostraErro } from '../base/campo.js?v=76';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=76';
+import { estado } from '../base/estado.js?v=76';
+import { CAMPOS_APAGAVEIS } from '../regras/campos.js?v=76';
+import { estagiosDe } from '../regras/estagio.js?v=76';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=76';
+import { abreFicha } from './ficha.js?v=76';
+import { historico } from './historico.js?v=76';
+import { fimDaGuarda } from './saida.js?v=76';
 
 let pedido = null; // o que o botão vermelho faz
 const AVISO = 'Os dados saem também do histórico de alterações e não podem ser recuperados. As cópias de segurança já baixadas continuam com eles.';

@@ -1,24 +1,24 @@
 // Formulário de inclusão e edição dos cadastros.
-import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=75';
-import { ligaNumero, mostraErro } from '../base/campo.js?v=75';
-import { dataBr } from '../base/datas.js?v=75';
-import { fecha } from '../base/dialogo.js?v=75';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=75';
-import { estado } from '../base/estado.js?v=75';
-import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=75';
-import { avisoReuniao, confereAgenda } from '../regras/conflito.js?v=75';
-import { avisoDepoisDoTermino, emailRepetido, mesmoEmail } from '../regras/estagio.js?v=75';
-import { limpaNumero, pontua } from '../regras/numeros.js?v=75';
-import { lePreferencia } from '../regras/preferencia.js?v=75';
-import { avisoNomeRepetido, mesmoNome } from '../regras/repetidos.js?v=75';
-import { seguintes } from '../regras/repeticao.js?v=75';
-import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=75';
-import { confereLimite } from '../regras/tempo.js?v=75';
-import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=75';
-import { contaAtendimentos, datasDoFormulario, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=75';
-import { abreSaida } from './saida.js?v=75';
-import { avisoDoTermino, respondeSup } from './supervisao.js?v=75';
-import { transfere } from './transferencia.js?v=75';
+import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=76';
+import { ligaNumero, mostraErro } from '../base/campo.js?v=76';
+import { dataBr } from '../base/datas.js?v=76';
+import { fecha } from '../base/dialogo.js?v=76';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=76';
+import { estado } from '../base/estado.js?v=76';
+import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=76';
+import { avisoReuniao, confereAgenda } from '../regras/conflito.js?v=76';
+import { avisoDepoisDoTermino, emailRepetido, mesmoEmail } from '../regras/estagio.js?v=76';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=76';
+import { lePreferencia } from '../regras/preferencia.js?v=76';
+import { avisoNomeRepetido, mesmoNome } from '../regras/repetidos.js?v=76';
+import { seguintes } from '../regras/repeticao.js?v=76';
+import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=76';
+import { confereLimite } from '../regras/tempo.js?v=76';
+import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=76';
+import { contaAtendimentos, datasDoFormulario, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=76';
+import { abreSaida } from './saida.js?v=76';
+import { avisoDoTermino, respondeSup } from './supervisao.js?v=76';
+import { transfere } from './transferencia.js?v=76';
 
 // formulário
 // "so" limita a lista a uma situação. Quem já está no registro continua aparecendo, mesmo que a situação tenha mudado.
@@ -28,6 +28,13 @@ const opcoesDe = (f, cl, sel) =>
       [].concat(sel || []).includes(x.id) ||
       (f.ativos ? x.status === 'Ativo' && x.clinica === cl : (!f.so || x.status === f.so) && (!cl || !x.clinica || x.clinica === cl)),
   );
+// Lista separada por título, na ordem de "grupos". Título sem ninguém não aparece.
+const porGrupo = (f, o, op) =>
+  f.grupos
+    .map(g => [g, o.filter(([id]) => estado.dados[f.r].find(x => x.id === id).tipo === g)])
+    .filter(g => g[1].length)
+    .map(([g, l]) => `<optgroup label="${g}">${op(l)}</optgroup>`)
+    .join('');
 export function campo(f, v, cl) {
   if (f.g) return '';
   const i = 'c_' + f.k,
@@ -39,8 +46,9 @@ export function campo(f, v, cl) {
     return `<div class="f w" id="${i}" role="group" aria-label="${f.l}">${f.l}<div class="chk">${o.map(([a, b]) => `<label><input type="checkbox" value="${esc(a)}" ${(v || []).includes(a) ? 'checked' : ''}>${esc(b)}</label>`).join('') || `<span class="none">${f.ativos ? (cl ? 'Nenhum estagiário ativo nesta clínica.' : 'Escolha a clínica para ver os estagiários ativos dela.') : 'Nenhum cadastro nesta clínica ainda.'}</span>`}</div></div>`;
   }
   if (f.t === 'sel' || f.t === 'ref') {
+    const op = l => l.map(([a, b]) => `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(b)}</option>`).join('');
     const o = f.t === 'sel' ? f.o.map(x => [x, x]) : opcoesDe(f, cl, v).map(x => [x.id, f.papel ? nomeComPapel(x.id) : CADASTROS[f.r].nome(x)]);
-    return `<label class="f ${f.w ? 'w' : ''}">${L}<select id="${i}" ${r}><option value="">${f.vz || 'Escolher'}</option>${o.map(([a, b]) => `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>${f.t === 'ref' && !f.vz && !o.length ? `<em>${f.so && estado.dados[f.r].length ? `Nenhum ${CADASTROS[f.r].s} com a situação “${f.so}”${cl ? ' nesta clínica' : ''}.` : `Cadastre primeiro em ${CADASTROS[f.r].n}.`}</em>` : h}</label>`;
+    return `<label class="f ${f.w ? 'w' : ''}">${L}<select id="${i}" ${r}><option value="">${f.vz || 'Escolher'}</option>${f.grupos ? porGrupo(f, o, op) : op(o)}</select>${f.t === 'ref' && !f.vz && !o.length ? `<em>${f.so && estado.dados[f.r].length ? `Nenhum ${CADASTROS[f.r].s} com a situação “${f.so}”${cl ? ' nesta clínica' : ''}.` : `Cadastre primeiro em ${CADASTROS[f.r].n}.`}</em>` : h}</label>`;
   }
   if (f.t === 'file')
     return `<div class="f w"><label for="${i}">${L}</label><input id="${i}" type="file" accept="application/pdf,video/mp4,video/webm" ${estado.anexos ? '' : 'disabled'}>${v ? `<em>Arquivo atual: ${esc(v.nome)}</em><div class="chk"><label><input type="checkbox" id="c_tira">Remover o arquivo atual</label></div>` : ''}${h}</div>`;
@@ -78,7 +86,7 @@ export function abreFormulario(c, id, vals) {
       f = {
         ...f,
         o: saiu ? ENCERRADOS : id && estado.edicao.base.status !== 'Ativo' ? [estado.edicao.base.status || 'Aguardando autorização', 'Ativo'] : ['Ativo'],
-        h: saiu ? 'Se o encerramento foi engano, feche e use “Reabrir estágio”.' : id ? 'Para mudar, feche e use “Encerrar estágio”.' : '',
+        h: saiu ? 'Se o encerramento foi engano, feche e use “Reabrir”, na ficha.' : id ? 'Para mudar, feche e use “Encerrar”, na ficha.' : '',
       };
     if (f.g || !gs.length) gs.push([f.g || '', []]);
     if (f.k) gs.at(-1)[1].push(f);

@@ -24,6 +24,12 @@ const TEXTOS = {
     texto: q => 'Sua supervisão de ' + q + ', foi cancelada.' },
   atendimento: { assunto: 'Mudança na sua agenda', tela: '#agenda',
     texto: () => 'Um atendimento seu foi marcado, cancelado ou remarcado. Abra a sua agenda para ver como ficou.' },
+  encerrado: { assunto: 'Seu estágio foi encerrado', tela: '#meus',
+    texto: q => 'Seu estágio foi encerrado no sistema. Até ' + q + ', você ainda pode consultar seus dados e os materiais de estudo, registrar horas que faltaram e enviar relatórios.' },
+  acesso: { assunto: 'Nova data do seu acesso', tela: '#meus',
+    texto: q => 'Seu acesso ao sistema de estágios agora vai até ' + q + '.' },
+  acesso_fim: { assunto: 'Seu acesso termina em breve', tela: '#meus',
+    texto: q => 'Seu acesso ao sistema de estágios vai até ' + q + '. Se ainda faltar registrar horas ou enviar um relatório, faça isso até lá.' },
   relatorio: { assunto: 'Relatório devolvido para correção', tela: '#meus',
     texto: () => 'Um relatório seu foi devolvido para correção. Abra o sistema para ler o comentário e enviar uma nova versão.' }
 };
@@ -64,14 +70,21 @@ function mensagem_(a) {
   const t = Object.prototype.hasOwnProperty.call(TEXTOS, a.texto) && TEXTOS[a.texto];
   if (!t) throw new Error('texto desconhecido');
   if (!/^[^\s@<>",;]+@[^\s@<>",;]+$/.test(a.para)) throw new Error('endereço inválido');
-  const quando = t.texto.length ? quando_(a.data, a.hora) : '';
+  const quando = t.texto.length ? (a.hora ? quando_(a.data, a.hora) : dia_(a.data)) : '';
   return { assunto: t.assunto, corpo: 'Olá!\n\n' + t.texto(quando) + '\n\n' + PAGINA + t.tela + '\n\nEsta é uma mensagem automática.' };
+}
+
+// "terça-feira, 5/1"
+function dia_(data) {
+  const d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(data);
+  if (!d) throw new Error('data inválida');
+  const dia = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][new Date(Date.UTC(+d[1], d[2] - 1, +d[3])).getUTCDay()];
+  return dia + ', ' + +d[3] + '/' + +d[2];
 }
 
 // "terça-feira, 5/1, às 14h"
 function quando_(data, hora) {
-  const d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(data), h = /^(\d\d):(\d\d)$/.exec(hora);
-  if (!d || !h) throw new Error('data inválida');
-  const dia = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][new Date(Date.UTC(+d[1], d[2] - 1, +d[3])).getUTCDay()];
-  return dia + ', ' + +d[3] + '/' + +d[2] + ', às ' + +h[1] + 'h' + (h[2] === '00' ? '' : h[2]);
+  const h = /^(\d\d):(\d\d)$/.exec(hora);
+  if (!h) throw new Error('hora inválida');
+  return dia_(data) + ', às ' + +h[1] + 'h' + (h[2] === '00' ? '' : h[2]);
 }

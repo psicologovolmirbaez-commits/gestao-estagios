@@ -1,8 +1,8 @@
 // Menu lateral, barra do celular e tema.
-import { CADASTROS } from './cadastros.js?v=75';
-import { $, ico } from './dom.js?v=75';
-import { estado } from './estado.js?v=75';
-import { MANUAL } from './manual.js?v=75';
+import { CADASTROS } from './cadastros.js?v=76';
+import { $, ico } from './dom.js?v=76';
+import { estado } from './estado.js?v=76';
+import { MANUAL } from './manual.js?v=76';
 
 export const TELAS_PROPRIAS = {
   manual: ['Manual do estagiário', MANUAL.local],
@@ -68,7 +68,10 @@ const MENU_EST = [
     ['', [['agenda', 'Minha agenda'], ['meus', 'Meus relatórios'], ['horas', 'Minhas horas'], ['estudos'], ['dados', 'Meus dados'], ['manual', 'Manual']]],
   ],
   BARRA_EST = ['agenda', 'meus', 'horas', 'estudos'],
-  CURTO = { agenda: 'Agenda', meus: 'Relatórios', horas: 'Horas' };
+  // Quem já saiu não tem mais agenda.
+  MENU_SAIU = [['', MENU_EST[0][1].filter(([k]) => k !== 'agenda')]],
+  BARRA_SAIU = ['meus', 'horas', 'estudos', 'dados'],
+  CURTO = { agenda: 'Agenda', meus: 'Relatórios', horas: 'Horas', dados: 'Dados' };
 export function trocaTema(t) {
   const r = document.documentElement;
   if (t === 'escuro') r.dataset.tema = 'escuro';
@@ -91,8 +94,8 @@ export function recolheMenu() {
   pintaRecolhe();
 }
 export function pintaMenu() {
-  const g = estado.adm ? MENU : MENU_EST,
-    b = estado.adm ? BARRA : BARRA_EST,
+  const g = estado.adm ? MENU : estado.acesso ? MENU_SAIU : MENU_EST,
+    b = estado.adm ? BARRA : estado.acesso ? BARRA_SAIU : BARRA_EST,
     nome = ([k, n]) => n || CADASTROS[k].n,
     at = k => (k === estado.tela ? 'aria-current="page"' : '');
   $('nav').innerHTML = g

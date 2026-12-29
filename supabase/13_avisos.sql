@@ -30,6 +30,11 @@ begin
     if not v_adm then perform privado.aviso_anotar('saida', new.estagiario, 'responsavel', null); end if;
     return null;
   end if;
+  -- No encerramento não há data anterior. Mudar só a marca do lembrete não chega aqui.
+  if tg_table_name = 'acessos' then
+    if v_adm and (tg_op = 'INSERT' or new.ate <> old.ate) then perform privado.aviso_anotar('acesso', new.estagiario, new.estagiario, case when tg_op = 'UPDATE' then jsonb_build_object('ate', old.ate) end); end if;
+    return null;
+  end if;
   if tg_table_name = 'relatorios' then
     if v_adm and new.situacao = 'Devolvido' and old.situacao <> 'Devolvido' then perform privado.aviso_anotar('relatorio', new.id::text, new.estagiario, null); end if;
     return null;
@@ -71,6 +76,9 @@ declare v jsonb; b jsonb := a.antes; v_texto text;
 begin
   if a.tipo = 'saida' then return (select '{"texto":"saida"}'::jsonb from public.pedidos_exclusao where estagiario = a.registro); end if;
   if a.tipo = 'relatorio' then return (select '{"texto":"relatorio"}'::jsonb from public.relatorios where id::text = a.registro and situacao = 'Devolvido'); end if;
+  if a.tipo in ('acesso', 'acesso_fim') then
+    return (select jsonb_build_object('texto', case when a.tipo = 'acesso_fim' then 'acesso_fim' when b is null then 'encerrado' else 'acesso' end, 'data', x.ate)
+      from public.acessos x where x.estagiario = a.registro and (b is null or x.ate::text <> b->>'ate')); end if;
   if a.tipo = 'cadastro' then return (select '{"texto":"cadastro"}'::jsonb where privado.dados_de('estagiarios', a.registro)->>'status' = 'Aguardando autorização'); end if;
   if a.tipo = 'atendimento' then
     v := privado.aviso_horario(privado.dados_de('atendimentos', a.registro), a.para);
@@ -92,10 +100,11 @@ begin
   return jsonb_build_object('texto', 'supervisao_' || v_texto || '_aluno', 'data', b->>'data', 'hora', b->>'hora');
 end $$;
 
--- Para quem vai. O estagiário só recebe enquanto tem acesso ao sistema.
-create or replace function privado.aviso_email(p_para text) returns text language sql stable security definer set search_path = '' as $$
+-- Para quem vai. O estagiário só recebe enquanto tem acesso ao sistema. Depois do encerramento, só o que ele ainda alcança: a agenda, não.
+create or replace function privado.aviso_email(p_para text, p_tipo text) returns text language sql stable security definer set search_path = '' as $$
   select case when p_para = 'responsavel' then (select email from privado.administradores where responsavel)
-    else (select lower(trim(dados->>'email')) from privado.fichas where id = p_para and dados->>'status' = 'Ativo' and dados->>'email' <> '' and privado.portal_ligado()) end
+    else (select lower(trim(dados->>'email')) from privado.fichas where id = p_para and dados->>'email' <> '' and privado.portal_ligado()
+      and (dados->>'status' = 'Ativo' or (p_tipo in ('acesso', 'acesso_fim', 'relatorio') and id = privado.encerrado_de(lower(trim(dados->>'email')))))) end
 $$;
 
 -- Entrega os e-mails a enviar. Avisos iguais para a mesma pessoa vêm juntos. O que não for confirmado volta em 10 min, 40 min, 1 h 30, e assim por diante, até completar 24 horas.
@@ -103,11 +112,15 @@ create or replace function public.avisos_pegar() returns jsonb language plpgsql 
 declare a privado.avisos; v_ids bigint[]; v jsonb; v_lista jsonb := '[]';
 begin
   delete from privado.avisos where criado_em < now() - interval '24 hours';
+  -- Na última semana de acesso, um lembrete para cada data. Quem reabriu ou começou outro estágio não recebe: aviso_email confere.
+  if exists (select 1 from privado.ajustes where chave = 'avisos_email' and ligado) then
+    with vence as (update public.acessos set lembrado = ate where ate between privado.hoje()::date and privado.hoje()::date + 7 and lembrado is distinct from ate returning estagiario)
+      insert into privado.avisos (tipo, registro, para) select 'acesso_fim', estagiario, estagiario from vence on conflict do nothing; end if;
   with vez as (select id from privado.avisos where proxima <= now() order by id limit 100 for update skip locked),
     foi as (update privado.avisos x set tentativas = x.tentativas + 1, proxima = now() + (x.tentativas + 1) ^ 2 * interval '10 minutes' from vez where x.id = vez.id returning x.id)
     select array_agg(id) into v_ids from foi;
   for a in select * from privado.avisos where id = any (v_ids) order by id loop
-    v := privado.aviso_atual(a) || jsonb_build_object('para', privado.aviso_email(a.para));
+    v := privado.aviso_atual(a) || jsonb_build_object('para', privado.aviso_email(a.para, a.tipo));
     if v->>'para' is null then delete from privado.avisos where id = a.id; continue; end if;
     v_lista := v_lista || (v || jsonb_build_object('id', a.id));
   end loop;

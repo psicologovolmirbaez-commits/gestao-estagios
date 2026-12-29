@@ -1,6 +1,6 @@
 // Regras do estagiário e dos estágios dele. Cada ficha é um estágio com os dados da pessoa, que pode ter mais de um.
-import { ESTUDO } from './campos.js?v=75';
-import { ENCERRADOS } from './opcoes.js?v=75';
+import { ATIVIDADES, ESTUDO } from './campos.js?v=76';
+import { ENCERRADOS } from './opcoes.js?v=76';
 
 // No básico o estagiário acompanha o atendimento; no específico, atende.
 export const papel = e => (/básico/i.test(e?.tipo || '') ? 'acompanha' : 'atende');
@@ -22,6 +22,22 @@ export const horasDe = (dados, id, dia) => {
     dados.atendimentos.filter(a => dele(a) && a.situacao === 'Realizado').reduce((s, a) => s + (+a.duracao || 0) / 60, 0)
   );
 };
+// As mesmas horas, separadas: [atividade, horas, se entra no total].
+export const horasPorAtividade = (dados, id) => {
+  const soma = l => l.reduce((s, h) => s + (+h.horas || 0), 0),
+    dele = dados.horas.filter(h => h.estagiario === id),
+    conta = contaEstudo(dados, id);
+  return [
+    [
+      'Atendimentos da agenda',
+      dados.atendimentos.filter(a => a.estagiario === id && a.situacao === 'Realizado').reduce((s, a) => s + (+a.duracao || 0) / 60, 0),
+      true,
+    ],
+    ...ATIVIDADES.map(a => [a, soma(dele.filter(h => h.atividade === a)), a !== ESTUDO || !!conta]),
+  ];
+};
+// Depois do encerramento, o aluno ainda entra por três semanas. Quem grava a data é o banco (public.estagiario_encerrar).
+export const DIAS_DE_ACESSO = 21;
 // Avisa quando há horas ou atendimentos realizados depois do término real. Não impede: a data pode estar certa e o registro, errado.
 export const avisoDepoisDoTermino = (dados, id, data) => {
   if (!data) return '';

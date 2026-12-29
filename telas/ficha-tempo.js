@@ -1,9 +1,9 @@
 // Datas e horas que esperam a conferência: o aviso na lista e o quadro na ficha.
-import { CADASTROS, daClinica, horas, ordem, valorDe } from '../base/cadastros.js?v=75';
-import { dataBr, iso } from '../base/datas.js?v=75';
-import { esc } from '../base/dom.js?v=75';
-import { estado } from '../base/estado.js?v=75';
-import { avisoTempo, informado, porConferir, TEMPO } from '../regras/tempo.js?v=75';
+import { CADASTROS, daClinica, horas, ordem, valorDe } from '../base/cadastros.js?v=76';
+import { dataBr, iso } from '../base/datas.js?v=76';
+import { esc } from '../base/dom.js?v=76';
+import { estado } from '../base/estado.js?v=76';
+import { avisoTempo, informado, porConferir, TEMPO } from '../regras/tempo.js?v=76';
 
 // Quem pediu a exclusão do cadastro e espera o encerramento.
 const abreEnc = x => `<button data-encerra="${esc(x.id)}">Encerrar estágio</button>`;
@@ -19,7 +19,7 @@ export const avisoPedidos = () =>
     .join('');
 export const fichaPedido = x =>
   x.pediuExclusao && x.status === 'Ativo'
-    ? `<p class="guarda av"><b>Pediu a exclusão do cadastro</b> em ${quando(x)}. Para atender, use “Encerrar estágio”.</p>`
+    ? `<p class="guarda av"><b>Pediu a exclusão do cadastro</b> em ${quando(x)}. Para atender, encerre o estágio.</p>`
     : '';
 // Fichas com algo para conferir: as datas e horas do estágio ou os registros de horas do aluno.
 export const fichasPorConferir = () => {

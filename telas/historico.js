@@ -1,12 +1,12 @@
 // Histórico: pesquisa e lista das alterações. Quem procura é o banco (public.historico_buscar), em todo o histórico; aqui fica só a página aberta.
-import { CADASTROS, nomeDe, valorDe } from '../base/cadastros.js?v=75';
-import { iso } from '../base/datas.js?v=75';
-import { $, esc, toast } from '../base/dom.js?v=75';
-import { alvo, estado, noPortal } from '../base/estado.js?v=75';
-import * as paginas from '../base/paginas.js?v=75';
-import { palavras, simples, trechos } from '../regras/busca.js?v=75';
-import { CAMPOS_DA_PESSOA } from '../regras/campos.js?v=75';
-import { FALHA, servico } from '../servicos/gravar.js?v=75';
+import { CADASTROS, nomeDe, valorDe } from '../base/cadastros.js?v=76';
+import { dataBr, iso } from '../base/datas.js?v=76';
+import { $, esc, toast } from '../base/dom.js?v=76';
+import { alvo, estado, noPortal } from '../base/estado.js?v=76';
+import * as paginas from '../base/paginas.js?v=76';
+import { palavras, simples, trechos } from '../regras/busca.js?v=76';
+import { CAMPOS_DA_PESSOA } from '../regras/campos.js?v=76';
+import { FALHA, servico } from '../servicos/gravar.js?v=76';
 
 const COPIA = `<section class="copia"><div><h2>Cópia de segurança</h2><p>Contém dados pessoais: guarde em local seguro. Arquivos em PDF, Word e vídeo não entram, e a restauração traz só os cadastros.</p></div><div class="bar"><button id="copiar">Baixar cópia</button><button id="escolhe">Restaurar</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section>`;
 // Campos que não têm formulário.
@@ -27,6 +27,7 @@ const EXTRA = {
   ],
   politicas: [],
   pedidos_exclusao: [],
+  acessos: [['ate', 'Acesso do aluno até']],
   entrada: [['ligada', 'Entrada ligada']],
 };
 const ONDE = {
@@ -34,6 +35,7 @@ const ONDE = {
   relatorios: 'Relatórios',
   convites: 'Convites',
   pedidos_exclusao: 'Pedido de exclusão do cadastro',
+  acessos: 'Acesso depois do estágio',
   politicas: 'Política de uso',
   entrada: 'Convites',
   config: 'Horários de supervisão',
@@ -164,11 +166,13 @@ const mostra = (c, k, x) => {
       ? v
         ? quando(v)
         : ''
-      : typeof v === 'boolean'
-        ? v
-          ? 'Sim'
-          : 'Não'
-        : String(v ?? '');
+      : k === 'ate'
+        ? dataBr(v)
+        : typeof v === 'boolean'
+          ? v
+            ? 'Sim'
+            : 'Não'
+          : String(v ?? '');
 };
 const igual = (a, b) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '');
 
@@ -177,7 +181,7 @@ const nome = r => {
     c = r.colecao;
   if (c === 'pessoas') return x.nome;
   if (r.acao === 'apagou') return 'Cadastro apagado';
-  if (c === 'estagiarios' || c === 'pedidos_exclusao')
+  if (['estagiarios', 'pedidos_exclusao', 'acessos'].includes(c))
     return estado.dados.estagiarios.find(e => e.id === r.registro)?.nome || pag.nomes[r.registro] || r.registro;
   if (c === 'relatorios') return x.titulo;
   if (c === 'convites') return x.email || 'Convite por link';

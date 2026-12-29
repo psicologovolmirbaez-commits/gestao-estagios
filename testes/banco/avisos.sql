@@ -96,7 +96,7 @@ select t.como('adm@x.com') \g /dev/null
 select supervisao_salvar('s6', t.su('{"estagiario":"e4","clinica":"Cachoeirinha","data":"2040-04-10"}'), null) \g /dev/null
 select t.sai() \g /dev/null
 select estagiario_encerrar('e4', t.versao('estagiarios','e4'), 'Concluído', to_char(now() at time zone 'America/Sao_Paulo', 'YYYY-MM-DD'), estagiario_saida('e4')->>'marca') \g /dev/null
-select t.igual('quem saiu não recebe', t.sai(), '');
+select t.igual('de quem saiu, só o aviso do encerramento', t.sai(), 'encerrado>e4');
 select copia_restaurar(jsonb_build_array(jsonb_build_object('colecao', 'supervisoes', 'id', 'c1', 'dados', t.su('{"data":"2040-05-10"}')))) \g /dev/null
 select t.ok('restaurar a cópia não enche a fila', t.linhas() = 0 and t.dado('supervisoes','c1') is not null);
 

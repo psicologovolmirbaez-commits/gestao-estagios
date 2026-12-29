@@ -7,6 +7,7 @@ export const estado = {
   adm: true,
   nome: '', // de quem entrou, se for administrador
   responsavel: '', // o nome do psicólogo responsável
+  acesso: null, // { ate, encerrado, tipo }, só para o estagiário que já saiu e ainda está no prazo
   previa: false, // o administrador vendo o portal como o estagiário vê
   // Dados. "dados" aponta para os reais ou, no exemplo, para os inventados.
   reais,

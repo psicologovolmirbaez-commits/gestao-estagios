@@ -114,6 +114,31 @@ for (const enviados of ['1', [1.5], ["1'"]]) {
   ok('baixa inválida recusada: ' + JSON.stringify(enviados), x.status === 400, x.status);
 }
 
+// Depois do encerramento: o prazo de acesso, em três semanas (28/12 + 21).
+await script({});
+faz('adm@x.com', 'estagiario_encerrar', {
+  p_id: 'e2',
+  p_versao: sql("select atualizado_em from privado.fichas where id = 'e2'"),
+  p_situacao: 'Concluído',
+  p_data: '2026-12-28',
+  p_marca: rpc('adm@x.com', 'estagiario_saida', { p_id: 'e2' }).data.marca,
+  p_cancelar: [],
+  p_apagar: false,
+});
+r = await script({});
+const enc = r.emails.find(m => /encerrado/.test(m.subject));
+ok('ao encerrar, diz até quando', enc?.to === 'e2b@x.com' && /Até segunda-feira, 18\/1, você ainda pode/.test(enc.body) && /#meus/.test(enc.body), r);
+faz('adm@x.com', 'acesso_salvar', { p_id: 'e2', p_ate: '2027-02-10' });
+r = await script({});
+ok('a nova data também', r.emails.length === 1 && /agora vai até quarta-feira, 10\/2\./.test(r.emails[0].body), r);
+sql("update acessos set ate = '2027-01-02', lembrado = null; delete from privado.avisos");
+r = await script({});
+ok(
+  'na última semana, lembra',
+  r.emails.length === 1 && /vai até sábado, 2\/1\. Se ainda faltar/.test(r.emails[0].body) && !(await script({})).emails.length,
+  r,
+);
+
 // O link do e-mail abre a tela dele, mesmo para quem ainda precisa entrar.
 const c = await t.contexto('e1'),
   p = await t.pagina(c);

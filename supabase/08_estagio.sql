@@ -138,7 +138,28 @@ begin
   v_saida := privado.sair(p_id, p_marca, p_cancelar);
   if p_apagar then v_novo := public.estagiario_apagar_dados(p_id, privado.versao_de('estagiarios', p_id)); end if;
   delete from public.pedidos_exclusao where estagiario = p_id;
+  -- Três semanas, contadas de hoje e não da data de término, que pode ser antiga. Quem pediu para apagar os dados perde o acesso na hora.
+  if not p_apagar then
+    delete from public.acessos where estagiario = p_id;
+    insert into public.acessos (estagiario, ate) values (p_id, privado.hoje()::date + 21); end if;
   return v_novo || jsonb_build_object('saida', v_saida);
+end $$;
+
+-- Muda até quando o aluno entra depois do encerramento, ou devolve o acesso que terminou.
+create or replace function public.acesso_salvar(p_id text, p_ate date) returns date language plpgsql security definer set search_path = '' as $$
+declare v jsonb; v_hoje date := privado.hoje()::date;
+begin
+  perform privado.so_adm();
+  select dados into v from privado.fichas where id = p_id;
+  if v is null then raise exception 'Este estagiário não está mais cadastrado.'; end if;
+  if not privado.saiu(v) then raise exception 'Este estágio não está encerrado.'; end if;
+  perform privado.conferir_sem_aberto(p_id, v);
+  if coalesce(trim(v->>'email'), '') = '' then raise exception 'Preencha o e-mail na ficha antes. É com ele que o aluno entra no sistema.'; end if;
+  if p_ate is null or p_ate not between v_hoje and v_hoje + 365 then raise exception 'Escolha uma data entre hoje e um ano.'; end if;
+  -- Na última semana, o aviso da mudança já diz a data: o lembrete não vai de novo.
+  insert into public.acessos (estagiario, ate, lembrado) values (p_id, p_ate, case when p_ate <= v_hoje + 7 then p_ate end)
+    on conflict (estagiario) do update set ate = excluded.ate, lembrado = excluded.lembrado where public.acessos.ate <> excluded.ate;
+  return p_ate;
 end $$;
 
 -- O que o último encerramento mudou na agenda. "motivo" diz por que o compromisso não pode voltar; vazio quando pode.
@@ -207,6 +228,7 @@ begin
     v_n := v_n + 1;
   end loop;
   if v_n <> v_total then raise exception 'Um dos compromissos escolhidos não pode voltar. Confira de novo antes de confirmar.'; end if;
+  delete from public.acessos where estagiario = p_id;
   return privado.gravar_evento('estagiarios', p_id, privado.dados_de('estagiarios', p_id) || '{"status":"Ativo","encerrado":""}', p_versao) || jsonb_build_object('voltaram', v_n);
 end $$;
 
@@ -254,6 +276,7 @@ begin
     insert into privado.apagados (colecao, id, campos) values (r.colecao, r.id, privado.campos_apagaveis(r.colecao))
       on conflict (colecao, id) do update set campos = excluded.campos, quando = excluded.quando where privado.apagados.campos is not null;
   end loop;
+  delete from public.acessos where estagiario in (select id from public.registros where colecao = 'estagiarios' and dados->>'pessoa' = v_pessoa);
   insert into public.historico (quem, acao, colecao, registro, depois) values (privado.quem(), 'apagou', 'pessoas', v_pessoa, privado.dados_de('pessoas', v_pessoa));
   return (select jsonb_build_object('dados', dados, 'versao', atualizado_em) from privado.fichas where id = p_id);
 end $$;
@@ -281,7 +304,7 @@ begin
   delete from public.convites where estagiario = any (v_ids) or email = any (v_emails);
   select array_agg(distinct colecao || '/' || registro) into v_ligados from public.historico
     where (colecao = 'estagiarios' and registro = any (v_ids)) or (colecao = 'pessoas' and registro = v_pessoa and privado.dados_de('pessoas', v_pessoa) is null)
-      or (colecao in ('supervisoes', 'horas', 'relatorios', 'pedidos_exclusao') and coalesce(depois, antes)->>'estagiario' = any (v_ids))
+      or (colecao in ('supervisoes', 'horas', 'relatorios', 'pedidos_exclusao', 'acessos') and coalesce(depois, antes)->>'estagiario' = any (v_ids))
       or (colecao = 'convites' and (coalesce(depois, antes)->>'estagiario' = any (v_ids) or coalesce(depois, antes)->>'email' = any (v_emails)));
   delete from public.historico where colecao || '/' || registro = any (v_ligados)
     -- Uma supervisão que passou para outro estagiário continua com ele.

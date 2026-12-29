@@ -44,8 +44,28 @@ create or replace function privado.ficha_minha(p_status text) returns text langu
     and lower(trim(r.dados->>'email')) = privado.email_google() and r.dados->>'status' = p_status order by r.id limit 1
 $$;
 
+-- O estágio encerrado que este e-mail ainda alcança, dentro do prazo. Com outro estágio em aberto, vale só o aberto.
+create or replace function privado.encerrado_de(p_email text) returns text language sql stable security definer set search_path = '' as $$
+  select e.id from public.acessos a join privado.fichas e on e.id = a.estagiario
+    where a.ate >= privado.hoje()::date and privado.saiu(e.dados) and lower(trim(e.dados->>'email')) = p_email
+      and not exists (select 1 from public.registros o where o.colecao = 'estagiarios' and o.dados->>'pessoa' = e.dados->>'pessoa' and not privado.saiu(o.dados))
+    order by a.ate desc, e.id limit 1
+$$;
+
+-- O estágio que a conta alcança: o ativo ou, sem ele, o encerrado que ainda está no prazo.
+create or replace function privado.ficha_com_acesso() returns text language sql stable security definer set search_path = '' as $$
+  select coalesce(privado.ficha_minha('Ativo'), case when privado.portal_ligado() then privado.encerrado_de(privado.email_google()) end)
+$$;
+
+-- Quem já aceitou a versão atual da política. É a porta do que continua depois do encerramento: horas, relatórios, materiais e a leitura dos próprios dados.
+-- O resto (agenda, supervisão, mudança de dados) usa meu_estagiario, que só vale para o estágio ativo.
+create or replace function privado.meu_estagio() returns text language sql stable security definer set search_path = '' as $$
+  select privado.ficha_com_acesso() where exists (
+    select 1 from public.aceites a where a.email = privado.email_google() and a.versao = privado.politica_atual())
+$$;
+
 create or replace function privado.eh_estagiario() returns boolean language sql stable security definer set search_path = '' as $$
-  select privado.meu_estagiario() is not null
+  select privado.meu_estagio() is not null
 $$;
 
 -- Estagiário ativo que já aceitou a versão atual da política. Fora disso, devolve nulo.
@@ -58,9 +78,16 @@ create or replace function public.meu_papel() returns text language sql stable s
   select case
     when privado.eh_adm() then 'adm'
     when privado.eh_estagiario() then 'estagiario'
-    when privado.ficha_minha('Ativo') is not null and privado.politica_atual() is not null then 'aceite'
+    when privado.ficha_com_acesso() is not null and privado.politica_atual() is not null then 'aceite'
     when privado.ficha_minha('Aguardando o aluno') is not null and privado.politica_atual() is not null then 'novo_estagio'
     when privado.ficha_minha('Aguardando autorização') is not null then 'aguardando' end
+$$;
+
+-- Só para quem já encerrou e ainda está no prazo: a tela mostra a data e esconde o que não vale mais. Nulo no estágio ativo.
+create or replace function public.meu_acesso() returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('ate', a.ate, 'encerrado', r.dados->>'encerrado', 'tipo', r.dados->>'tipo')
+    from public.acessos a join public.registros r on r.colecao = 'estagiarios' and r.id = a.estagiario
+    where a.estagiario = privado.meu_estagio() and privado.saiu(r.dados)
 $$;
 
 -- O Supabase chama antes de criar uma conta: só entra quem é administrador, tem ficha ou tem convite pendente.
@@ -73,6 +100,7 @@ begin
     or (privado.portal_ligado() and (
       exists (select 1 from privado.fichas r where lower(trim(r.dados->>'email')) = v_email
         and r.dados->>'status' in ('Ativo','Aguardando autorização'))
+      or privado.encerrado_de(v_email) is not null
       -- Convite sem e-mail: a conta pode ser criada, mas não vê nada sem o token e a autorização.
       or exists (select 1 from public.convites c where (c.email is null or c.email = v_email)
         and c.concluido_em is null and c.cancelado_em is null and c.expira_em > now())))

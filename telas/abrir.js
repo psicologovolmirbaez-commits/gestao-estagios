@@ -1,11 +1,11 @@
 // Lê do servidor o que a tela precisa e pinta quando chega.
-import { hoje, iso, segunda } from '../base/datas.js?v=75';
-import { estado, pinta } from '../base/estado.js?v=75';
-import { textoDoErro } from '../base/formulario.js?v=75';
-import { cumpridas } from '../regras/estagio.js?v=75';
-import { conexao } from '../servicos/conexao.js?v=75';
-import { leAgenda } from './agenda.js?v=75';
-import { lido } from './lido.js?v=75';
+import { hoje, iso, segunda } from '../base/datas.js?v=76';
+import { estado, pinta } from '../base/estado.js?v=76';
+import { textoDoErro } from '../base/formulario.js?v=76';
+import { cumpridas } from '../regras/estagio.js?v=76';
+import { conexao } from '../servicos/conexao.js?v=76';
+import { leAgenda } from './agenda.js?v=76';
+import { lido } from './lido.js?v=76';
 
 // Os relatórios que esperam alguém aparecem no calendário e na agenda do aluno. A leitura não segura a tela; se falhar, ela segue sem o aviso.
 const VALE = 60000;
@@ -44,9 +44,11 @@ export async function abrir(view) {
       lido.horas = r;
     } else if (view === 'dados') {
       lido.dados = null;
-      const r = await Promise.all([lido.sistema.meusDados(), lido.sistema.horas(), lido.sistema.semana(hoje())]);
+      const r = await Promise.all(estado.acesso ? [lido.sistema.meusDados()] : [lido.sistema.meusDados(), lido.sistema.horas(), lido.sistema.semana(hoje())]);
       if (n !== vez) return;
-      [lido.dados, lido.horas] = r;
+      lido.dados = r[0];
+      if (estado.acesso) return pinta();
+      lido.horas = r[1];
       lido.cumpridas = cumpridas(lido.horas, r[2], hoje());
     } else if (view === 'agenda') {
       const r = await leAgenda(
@@ -58,7 +60,10 @@ export async function abrir(view) {
       lido.semana = r;
       lido.tipo = r.tipo;
     } else if (view === 'meus') {
-      const r = await Promise.all([lido.sistema.relatorios(), lido.tipo || lido.sistema.semana(iso(segunda(estado.semana))).then(s => s.tipo)]);
+      const r = await Promise.all([
+        lido.sistema.relatorios(),
+        lido.tipo || estado.acesso?.tipo || lido.sistema.semana(iso(segunda(estado.semana))).then(s => s.tipo),
+      ]);
       if (n !== vez) return;
       [lido.relatorios, lido.tipo] = r;
     } else {

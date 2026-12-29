@@ -25,7 +25,7 @@ select t.ok('encerramento sem registro da agenda', estagiario_reabertura('e3') =
 \echo --- O que pode voltar
 select t.encerra('e1') \g /dev/null
 select t.como('e1@x.com') \g /dev/null
-select t.ok('quem foi encerrado perde o acesso', meu_papel() is null);
+select t.ok('quem foi encerrado perde a agenda', meu_acesso() is not null);
 select t.como('adm@x.com') \g /dev/null
 select t.ok('tudo pode voltar, em ordem de data', t.motivos('e1') = 'r1 ; conf ; so ; ocup ; muda ; some ; alta ; passa ; conj ; ped ; pedoc');
 select t.ok('o que já estava cancelado antes não entra', t.motivos('e1') !~ 'jacanc');

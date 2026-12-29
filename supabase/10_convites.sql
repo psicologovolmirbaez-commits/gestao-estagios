@@ -14,7 +14,7 @@ end $$;
 
 create or replace function public.politica_aceitar(p_versao integer, p_confirma boolean, p_aceita boolean) returns void
   language plpgsql security definer set search_path = '' as $$
-declare v_ficha text := privado.ficha_minha('Ativo');
+declare v_ficha text := privado.ficha_com_acesso();
 begin
   if v_ficha is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
   if p_confirma is not true or p_aceita is not true then raise exception 'Marque as duas confirmações para continuar.'; end if;

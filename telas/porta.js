@@ -1,10 +1,10 @@
 // Login com Google e o que aparece antes de entrar: convite, aceite da política e avisos.
-import { estado } from '../base/estado.js?v=75';
-import { MANUAL } from '../base/manual.js?v=75';
-import { rascunho } from '../base/rascunho.js?v=75';
-import { sessao } from '../base/sessao.js?v=75';
-import { entrou, rpc, sb, URL_BD } from '../servicos/conexao.js?v=75';
-import { telasDeEntrada } from './entrada.js?v=75';
+import { estado } from '../base/estado.js?v=76';
+import { MANUAL } from '../base/manual.js?v=76';
+import { rascunho } from '../base/rascunho.js?v=76';
+import { sessao } from '../base/sessao.js?v=76';
+import { entrou, rpc, sb, URL_BD } from '../servicos/conexao.js?v=76';
+import { telasDeEntrada } from './entrada.js?v=76';
 
 // Só se cumpre quando a pessoa entra.
 let liberar;
@@ -133,13 +133,13 @@ async function comecar() {
   if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
   if (!session) return telaEntrar(falhou ? 'O login não foi concluído. Confira se escolheu a conta autorizada e tente de novo.' : parou());
   sessao.vigia(session.user.id, parado => (parado ? sairParado() : location.replace(location.pathname)));
-  const [{ data, error }, nomes] = await Promise.all([sb.rpc('meu_papel'), sb.rpc('nomes')]);
-  if (error || nomes.error)
+  const [{ data, error }, nomes, acesso] = await Promise.all([sb.rpc('meu_papel'), sb.rpc('nomes'), sb.rpc('meu_acesso')]);
+  if (error || nomes.error || acesso.error)
     return porta('Sem conexão', 'Não foi possível conferir seu acesso. Verifique a internet.', [
       ['Tentar de novo', () => location.reload()],
       ['Sair', sair],
     ]);
-  Object.assign(estado, nomes.data);
+  Object.assign(estado, nomes.data, { acesso: acesso.data });
   const email = session.user.email,
     caixa = () => {
       porta('', '', []);

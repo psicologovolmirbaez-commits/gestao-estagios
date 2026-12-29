@@ -8,11 +8,13 @@ create trigger nome_corrigido after update of nome on privado.administradores fo
 create trigger anotar after insert or update or delete on public.convites for each row execute function privado.anotar_tabela('id');
 create trigger anotar after insert or update or delete on public.relatorios for each row execute function privado.anotar_tabela('id');
 create trigger anotar after insert or update or delete on public.pedidos_exclusao for each row execute function privado.anotar_tabela('estagiario');
+create trigger anotar after update of ate on public.acessos for each row execute function privado.anotar_tabela('estagiario');
 create trigger anotar after insert or update or delete on public.politicas for each row execute function privado.anotar_tabela('versao');
 
 -- Avisos por e-mail (13_avisos). O nome começa com "z" para rodar depois do histórico.
 create trigger z_avisar after insert or update or delete on public.registros for each row execute function privado.avisar();
 create trigger z_avisar after update of situacao on public.relatorios for each row execute function privado.avisar();
+create trigger z_avisar after insert or update of ate on public.acessos for each row execute function privado.avisar();
 create trigger z_avisar after insert on public.pedidos_exclusao for each row execute function privado.avisar();
 
 -- O que for criado daqui para a frente também nasce fechado.
@@ -26,7 +28,7 @@ revoke all on schema privado from public, anon;
 grant usage on schema privado to authenticated, supabase_auth_admin;
 revoke all on all tables in schema privado, public from public, anon, authenticated;
 revoke all on all sequences in schema public from anon, authenticated;
-grant select on public.registros, public.historico, public.politicas, public.aceites, public.relatorios, public.pedidos_exclusao to authenticated;
+grant select on public.registros, public.historico, public.politicas, public.aceites, public.relatorios, public.pedidos_exclusao, public.acessos to authenticated;
 -- Ficam de fora o resumo do convite e o código do arquivo no Drive.
 grant select (id, email, criado_em, expira_em, concluido_em, cancelado_em, estagiario) on public.convites to authenticated;
 grant select (id, relatorio, numero, nome, mime, tamanho, comentario, criada_em) on public.relatorio_versoes to authenticated;
@@ -42,6 +44,7 @@ alter table public.politicas enable row level security;
 alter table public.convites enable row level security;
 alter table public.aceites enable row level security;
 alter table public.pedidos_exclusao enable row level security;
+alter table public.acessos enable row level security;
 alter table public.relatorios enable row level security;
 alter table public.relatorio_versoes enable row level security;
 
@@ -53,8 +56,9 @@ create policy "leitura do adm" on public.convites for select to authenticated us
 create policy "leitura" on public.aceites for select to authenticated
   using ((select privado.eh_adm()) or email = (select privado.email_google()));
 create policy "leitura do adm" on public.pedidos_exclusao for select to authenticated using ((select privado.eh_adm()));
+create policy "leitura do adm" on public.acessos for select to authenticated using ((select privado.eh_adm()));
 create policy "leitura" on public.relatorios for select to authenticated
-  using (situacao <> 'Enviando' and ((select privado.eh_adm()) or estagiario = (select privado.meu_estagiario())));
+  using (situacao <> 'Enviando' and ((select privado.eh_adm()) or estagiario = (select privado.meu_estagio())));
 create policy "leitura" on public.relatorio_versoes for select to authenticated
   using (privado.versao_pronta(id) and exists (select 1 from public.relatorios r where r.id = relatorio));
 create policy "materiais leitura" on storage.objects for select to authenticated
@@ -68,10 +72,11 @@ grant execute on function
   privado.eh_adm(),
   privado.eh_estagiario(),
   privado.email_google(),
-  privado.meu_estagiario(),
+  privado.meu_estagio(),
   privado.portal_ligado(),
   privado.politica_atual(),
   privado.ficha_minha(text),
+  privado.ficha_com_acesso(),
   privado.versao_pronta(uuid)
   to authenticated;
 grant execute on function privado.antes_de_criar_usuario(jsonb) to supabase_auth_admin;
@@ -81,6 +86,7 @@ grant execute on function public.limite_de_uso() to anon, authenticated, service
 -- 02_acesso
 grant execute on function
   public.meu_papel(),
+  public.meu_acesso(),
   public.nomes()
   to authenticated;
 -- 04_cadastros
@@ -125,6 +131,7 @@ grant execute on function
   public.estagiario_recusar(text),
   public.estagiario_saida(text),
   public.estagiario_encerrar(text, timestamptz, text, text, text, text[], boolean),
+  public.acesso_salvar(text, date),
   public.estagiario_reabertura(text),
   public.estagiario_reabrir(text, timestamptz, text, text[]),
   public.estagiario_novo_estagio(text, text, text, text),

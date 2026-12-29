@@ -1,7 +1,18 @@
 // Regras do estagiário: estágios da pessoa, horas, nomes e e-mail.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { avisoDepoisDoTermino, contaEstudo, emailRepetido, estagiosDe, horasDe, nomeCurto, ordemDe, papel, podeNovo } from '../../regras/estagio.js';
+import {
+  avisoDepoisDoTermino,
+  contaEstudo,
+  emailRepetido,
+  estagiosDe,
+  horasDe,
+  horasPorAtividade,
+  nomeCurto,
+  ordemDe,
+  papel,
+  podeNovo,
+} from '../../regras/estagio.js';
 
 const e = (id, x = {}) => ({ id, pessoa: 'p' + id, nome: 'Ana Souza', status: 'Ativo', inicio: '2026-03-02', email: id + '@x.com', faculdade: 'f1', ...x });
 
@@ -72,4 +83,30 @@ test('e-mail em uma pessoa só', () => {
   assert.equal(emailRepetido(l, 'a', { email: 'ana@x.com', pessoa: 'pa' }), null);
   assert.equal(emailRepetido(l, 'b', { email: 'ana@x.com', pessoa: 'pa' }), null, 'mesma pessoa');
   assert.equal(emailRepetido(l, null, { email: '' }), null);
+});
+test('horas por atividade somam o total', () => {
+  const dados = estudo => ({
+    estagiarios: [e('a')],
+    faculdades: [{ id: 'f1', estudo }],
+    horas: [
+      { estagiario: 'a', horas: 2, atividade: 'Grupo de atendimento' },
+      { estagiario: 'a', horas: 1.5, atividade: 'Estudo e relatórios' },
+      { estagiario: 'b', horas: 9, atividade: 'Grupo de atendimento' },
+    ],
+    atendimentos: [
+      { estagiario: 'a', situacao: 'Realizado', duracao: 60 },
+      { estagiario: 'a', situacao: 'Faltou', duracao: 60 },
+    ],
+  });
+  for (const estudo of [true, false]) {
+    const l = horasPorAtividade(dados(estudo), 'a');
+    assert.deepEqual(
+      l.map(x => x[1]),
+      [1, 2, 0, 0, 1.5],
+    );
+    assert.equal(
+      l.filter(x => x[2]).reduce((s, x) => s + x[1], 0),
+      horasDe(dados(estudo), 'a'),
+    );
+  }
 });

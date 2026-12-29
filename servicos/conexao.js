@@ -1,6 +1,6 @@
 // Acesso aos dados no Supabase.
 // A chave abaixo é pública por natureza: quem protege os dados são as regras em supabase/14_permissoes.sql.
-import { criarServicos } from './gestao.js?v=75';
+import { criarServicos } from './gestao.js?v=76';
 
 if (window.top !== window.self) throw new Error('Este site não abre dentro de outra página.');
 export const URL_BD = 'https://tjcirvjfzwlqaqbmzobw.supabase.co';
@@ -103,13 +103,15 @@ async function buscar(c) {
 }
 // As telas mostram cada estágio com os dados da pessoa. É a mesma junção de privado.fichas no banco, inclusive na versão.
 async function buscarFichas() {
-  const [estagios, pessoas, pedidos] = await Promise.all([
+  const [estagios, pessoas, pedidos, acessos] = await Promise.all([
       buscar('estagiarios'),
       buscar('pessoas'),
       ler(sb.from('pedidos_exclusao').select('estagiario,quando')),
+      ler(sb.from('acessos').select('estagiario,ate')),
     ]),
     de = new Map(pessoas.map(p => [p.id, p])),
-    pediu = new Map(pedidos.map(p => [p.estagiario, p.quando]));
+    pediu = new Map(pedidos.map(p => [p.estagiario, p.quando])),
+    acesso = new Map(acessos.map(a => [a.estagiario, a.ate]));
   // Um estágio incluído entre as duas leituras fica para a próxima.
   return estagios
     .filter(e => de.has(e.dados.pessoa))
@@ -117,7 +119,7 @@ async function buscarFichas() {
       const p = de.get(e.dados.pessoa);
       return {
         id: e.id,
-        dados: { ...p.dados, ...e.dados, pediuExclusao: pediu.get(e.id) },
+        dados: { ...p.dados, ...e.dados, pediuExclusao: pediu.get(e.id), acesso: acesso.get(e.id) },
         atualizado_em: Date.parse(p.atualizado_em) > Date.parse(e.atualizado_em) ? p.atualizado_em : e.atualizado_em,
       };
     });
@@ -152,9 +154,10 @@ const servicos = criarServicos({
     versao: (c, id) => versoes[c]?.[id] || null,
     guardar: (c, id, r) => {
       if (cache[c]) {
-        // O pedido de exclusão não faz parte da ficha: continua até o estágio ser encerrado.
-        const pediuExclusao = r.dados.status === 'Ativo' && cache[c][id]?.pediuExclusao;
-        cache[c][id] = pediuExclusao ? { ...r.dados, pediuExclusao } : r.dados;
+        // O pedido de exclusão e o prazo de acesso não fazem parte da ficha: um vale até o estágio ser encerrado, o outro, depois.
+        const { pediuExclusao, acesso } = cache[c][id] || {},
+          junto = r.dados.status === 'Ativo' ? { pediuExclusao } : { acesso };
+        cache[c][id] = c === 'estagiarios' ? { ...r.dados, ...junto } : r.dados;
         versoes[c][id] = r.versao;
         avisar(c);
       }

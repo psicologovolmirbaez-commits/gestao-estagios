@@ -39,6 +39,7 @@ await a.fill('#busca', '');
 await t.calma(a);
 await a.click('#v [data-ver=estagiarios][data-id="e1"]');
 await t.calma(a);
+await a.click('#dlg .pes summary');
 ok(
   'ficha formatada',
   /\(51\) 99999-8888/.test(await a.innerText('#dlg')) && /01310-100/.test(await a.innerText('#dlg')) && /\(51\) 3470-1234/.test(await a.innerText('#dlg')),

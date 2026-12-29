@@ -42,10 +42,15 @@ export const criarServicos = ({ rpc, dados }) => {
     encerrar: async (id, p_versao, p_situacao, p_data, saida) => {
       const r = await chama('estagiarios', 'estagiario_encerrar', { p_id: id, p_versao, p_situacao, p_data, ...saida });
       dados.guardar('estagiarios', id, r);
-      // Os dados apagados saem de todos os estágios da pessoa.
-      if (saida.p_apagar) await dados.recarregar(['estagiarios']).catch(() => {});
+      // O banco abre o prazo de acesso do aluno. E os dados apagados saem de todos os estágios da pessoa.
+      await dados.recarregar(['estagiarios']).catch(() => {});
       if (saida.p_marca) await dados.recarregar(AGENDA).catch(() => {});
       return r.saida;
+    },
+    // Até quando quem já saiu ainda entra no sistema.
+    acesso: async (p_id, p_ate) => {
+      await chama('estagiarios', 'acesso_salvar', { p_id, p_ate });
+      await dados.recarregar(['estagiarios']).catch(() => {});
     },
     saida: p_id => rpc('estagiario_saida', { p_id }),
     // O que pode voltar para a agenda se o estágio for reaberto. "p_devolver" traz os escolhidos, em "colecao/id".

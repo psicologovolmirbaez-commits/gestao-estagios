@@ -1,14 +1,14 @@
 // Pedido de supervisão, pelo estagiário.
-import { hoje, iso } from '../base/datas.js?v=75';
-import { fecha } from '../base/dialogo.js?v=75';
-import { $, esc, tag, toast } from '../base/dom.js?v=75';
-import { estado } from '../base/estado.js?v=75';
-import { abreDialogo, acoes, aoEnviar, SIGLAS, textoDoErro } from '../base/formulario.js?v=75';
-import { avisoTermino } from '../regras/tempo.js?v=75';
-import { abrir } from './abrir.js?v=75';
-import { venceAgenda } from './agenda.js?v=75';
-import { aindaVale, desfeitas, diaCurto, itemAviso, supervisoes } from './avisos-supervisao.js?v=75';
-import { lido } from './lido.js?v=75';
+import { hoje, iso } from '../base/datas.js?v=76';
+import { fecha } from '../base/dialogo.js?v=76';
+import { $, esc, tag, toast } from '../base/dom.js?v=76';
+import { estado } from '../base/estado.js?v=76';
+import { abreDialogo, acoes, aoEnviar, SIGLAS, textoDoErro } from '../base/formulario.js?v=76';
+import { avisoTermino } from '../regras/tempo.js?v=76';
+import { abrir } from './abrir.js?v=76';
+import { venceAgenda } from './agenda.js?v=76';
+import { aindaVale, desfeitas, diaCurto, itemAviso, supervisoes } from './avisos-supervisao.js?v=76';
+import { lido } from './lido.js?v=76';
 
 export function formSup() {
   const minhas = supervisoes().filter(aindaVale);

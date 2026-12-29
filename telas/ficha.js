@@ -1,20 +1,20 @@
 // Ficha de um cadastro, só para ver, com as ações dela.
-import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=75';
-import { mostraErro } from '../base/campo.js?v=75';
-import { dataBr, iso } from '../base/datas.js?v=75';
-import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=75';
-import { estado } from '../base/estado.js?v=75';
-import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=75';
-import { ATIVIDADES, CAMPOS_APAGAVEIS, ESTUDO } from '../regras/campos.js?v=75';
-import { conflito } from '../regras/conflito.js?v=75';
-import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=75';
-import { ENCERRADOS } from '../regras/opcoes.js?v=75';
-import { excessos, fh, textoExcessos } from '../regras/tempo.js?v=75';
-import { seguintes } from '../regras/repeticao.js?v=75';
-import { FALHA, gravaNoExemplo, salvaSerie, servico } from '../servicos/gravar.js?v=75';
-import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=75';
-import { contaAtendimentos, esteEos } from './repeticao.js?v=75';
-import { avisoDaReuniao, avisoDoTermino, avisoVencido } from './supervisao.js?v=75';
+import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=76';
+import { mostraErro } from '../base/campo.js?v=76';
+import { dataBr, hoje, iso } from '../base/datas.js?v=76';
+import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=76';
+import { estado } from '../base/estado.js?v=76';
+import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=76';
+import { CAMPOS_APAGAVEIS, CAMPOS_DA_PESSOA } from '../regras/campos.js?v=76';
+import { conflito } from '../regras/conflito.js?v=76';
+import { estagiosDe, horasPorAtividade, podeNovo } from '../regras/estagio.js?v=76';
+import { ENCERRADOS } from '../regras/opcoes.js?v=76';
+import { excessos, fh, textoExcessos } from '../regras/tempo.js?v=76';
+import { seguintes } from '../regras/repeticao.js?v=76';
+import { FALHA, gravaNoExemplo, salvaSerie, servico } from '../servicos/gravar.js?v=76';
+import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=76';
+import { contaAtendimentos, esteEos } from './repeticao.js?v=76';
+import { avisoDaReuniao, avisoDoTermino, avisoVencido } from './supervisao.js?v=76';
 
 // Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
 const versoesDe = l => Object.fromEntries(l.map(h => [h.id, estado.servicos?.versao('horas', h.id)]));
@@ -64,15 +64,12 @@ function fichaHoras(id, x) {
     ),
     t = horas(id),
     m = +x.meta || 0,
-    conta = contaEstudo(estado.dados, id),
-    fora = conta ? 0 : r.filter(h => h.atividade === ESTUDO).reduce((s, h) => s + (+h.horas || 0), 0),
-    at = t + fora - r.reduce((s, h) => s + (+h.horas || 0), 0);
-  const por = ATIVIDADES.filter(a => conta || a !== ESTUDO).map(a => [a, r.filter(h => h.atividade === a).reduce((s, h) => s + (+h.horas || 0), 0)]);
-  if (at > 0.001) por.unshift(['Atendimentos da agenda', at]);
+    por = horasPorAtividade(estado.dados, id).filter(p => p[1]),
+    fora = por.filter(p => !p[2]).reduce((s, p) => s + p[1], 0);
   return `<h3>Horas</h3><div class="hr" style="grid-template-columns:minmax(0,1fr) auto">${m ? `<div class="tr"><i style="width:${Math.min(100, (t / m) * 100)}%"></i></div>` : '<div class="none">Sem total exigido na ficha</div>'}<span><b>${fh(t)}</b>${m ? ' de ' + fh(m) : ''}</span></div>${
     t
       ? `<p>${por
-          .filter(p => p[1])
+          .filter(p => p[2])
           .map(([a, n]) => `${a}: ${fh(n)}`)
           .join(' · ')}</p>`
       : ''
@@ -90,6 +87,27 @@ function fichaEstagios(x) {
     })
     .reverse()
     .join('')}</div>`;
+}
+// O que muda a vida do estágio fica no alto, com a ação ao lado da informação.
+function fichaSituacao(x) {
+  const saiu = ENCERRADOS.includes(x.status),
+    id = esc(x.id),
+    linha = (r, v, b) => `<div><span>${r}</span><b>${v}</b>${b}</div>`,
+    acesso = () =>
+      linha(
+        'Acesso do aluno',
+        (x.acesso < hoje() ? 'Terminou em ' : 'Até ') + dataBr(x.acesso),
+        `<button class="link" data-acesso="${id}">Mudar data</button>`,
+      );
+  return `<section class="situ">${linha(
+    'Situação',
+    tag(x.status) + (saiu ? (x.encerrado ? ' em ' + dataBr(x.encerrado) : '') : x.status === 'Ativo' && x.fim ? ' até ' + dataBr(x.fim) : ''),
+    saiu
+      ? `<button class="link" data-reabre="${id}">Reabrir</button>`
+      : x.status === 'Ativo'
+        ? `<button class="link" data-encerra="${id}">Encerrar</button>`
+        : '',
+  )}${x.acesso && podeNovo(estado.dados.estagiarios, x) ? acesso() : ''}</section>`;
 }
 const NA_FICHA = 5; // atendimentos de cada lado: próximos e últimos
 export function abreFicha(c, id) {
@@ -152,18 +170,27 @@ export function abreFicha(c, id) {
         : '') +
       (marcadosFora(x).length ? lst('Ainda marcados na outra clínica', 'atendimentos', marcadosFora(x)) : '') +
       atendimentos('paciente');
+  const est = c === 'estagiarios',
+    novo = est && podeNovo(estado.dados.estagiarios, x),
+    // Na ficha do estagiário, a situação e o término já estão no alto.
+    fora = ['nome', 'titulo', ...(est ? ['status', 'encerrado'] : []), ...(c === 'atendimentos' ? ['situacao'] : []), ...(x.ampliada ? [] : ['ampliada'])],
+    dl = l =>
+      `<dl>${l
+        .map(f => {
+          const v = valorDe(c, f.k, x);
+          return v === ''
+            ? ''
+            : `<div><dt>${f.l}</dt><dd>${f.t === 'url' && /^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>` : f.k === 'clinica' ? tag(v) : esc(v)}</dd></div>`;
+        })
+        .join('')}</dl>`,
+    fs = s.f.filter(f => f.k && !fora.includes(f.k)),
+    daPessoa = f => est && CAMPOS_DA_PESSOA.includes(f.k),
+    apaga =
+      novo && CAMPOS_APAGAVEIS.some(k => x[k])
+        ? `<p class="fimd">Horas, atendimentos e relatórios continuam guardados. <button class="link" data-apagadados="${esc(id)}">Apagar dados pessoais</button></p>`
+        : '';
   $('dlg').innerHTML =
-    `<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2>${c === 'estagiarios' ? fichaPedido(x) + fichaTempo(x) + fichaHoras(id, x) : ''}<dl>${s.f
-      .filter(f => f.k && !['nome', 'titulo'].includes(f.k) && !(c === 'atendimentos' && f.k === 'situacao') && !(f.k === 'ampliada' && !x.ampliada))
-      .map(f => {
-        const v = valorDe(c, f.k, x);
-        return v === ''
-          ? ''
-          : `<div><dt>${f.l}</dt><dd>${f.t === 'url' && /^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener" style="color:inherit">${esc(v)}</a>` : f.k === 'clinica' ? tag(v) : esc(v)}</dd></div>`;
-      })
-      .join(
-        '',
-      )}</dl>${m}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c === 'pacientes' && x.status === 'Em tratamento' ? `<button data-transf="${esc(id)}">Transferir de clínica</button>` : ''}${c === 'estagiarios' && x.status === 'Ativo' ? `<button data-encerra="${esc(id)}">Encerrar estágio</button>` : ''}${c === 'estagiarios' && podeNovo(estado.dados.estagiarios, x) && CAMPOS_APAGAVEIS.some(k => x[k]) ? `<button data-apagadados="${esc(id)}">Apagar dados pessoais</button>` : ''}${c === 'estagiarios' && ENCERRADOS.includes(x.status) ? `<button data-reabre="${esc(id)}">Reabrir estágio</button>` : ''}${c === 'estagiarios' && podeNovo(estado.dados.estagiarios, x) ? `<button data-novoest="${esc(id)}">Novo estágio</button>` : ''}<button class="${m.includes('id="fresp"') ? '' : 'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${BOTAO_FECHAR}</div>`;
+    `<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2>${est ? fichaSituacao(x) + fichaPedido(x) + fichaTempo(x) + fichaHoras(id, x) + '<h3>Estágio</h3>' : ''}${dl(fs.filter(f => !daPessoa(f)))}${m}${est ? `<details class="pes"><summary>Dados pessoais e contato de emergência</summary>${dl(fs.filter(daPessoa))}${apaga}</details>` : ''}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c === 'pacientes' && x.status === 'Em tratamento' ? `<button data-transf="${esc(id)}">Transferir de clínica</button>` : ''}${novo ? `<button data-novoest="${esc(id)}">Novo estágio</button>` : ''}<button class="${m.includes('id="fresp"') ? '' : 'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${BOTAO_FECHAR}</div>`;
   if (!$('dlg').open) $('dlg').showModal();
   $('dlg').scrollTop = 0;
 }

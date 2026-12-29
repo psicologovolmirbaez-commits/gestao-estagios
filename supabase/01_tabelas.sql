@@ -72,6 +72,13 @@ create table public.pedidos_exclusao (
   quando timestamptz not null default now()
 );
 
+-- Até quando o aluno ainda entra depois do encerramento. Só vale com o estágio encerrado e sem outro em aberto: quem decide é privado.encerrado_de.
+create table public.acessos (
+  estagiario text primary key,
+  ate date not null, -- o último dia, inclusive
+  lembrado date -- o "ate" que o aluno já conhece pelo lembrete ou pelo aviso da mudança
+);
+
 create table public.politicas (
   versao integer primary key,
   texto text not null check (length(texto) between 200 and 40000),
@@ -133,7 +140,7 @@ create table public.relatorio_versoes (
 -- Avisos por e-mail esperando o envio. "para" é o código do estágio ou 'responsavel'. Não guarda e-mail nem dado de paciente.
 create table privado.avisos (
   id bigint generated always as identity primary key,
-  tipo text not null check (tipo in ('saida','supervisao_cancelada','cadastro','supervisao','atendimento','relatorio')),
+  tipo text not null check (tipo in ('saida','supervisao_cancelada','cadastro','supervisao','atendimento','relatorio','acesso','acesso_fim')),
   registro text not null,
   para text not null,
   antes jsonb, -- como a pessoa conhecia o cadastro antes da mudança

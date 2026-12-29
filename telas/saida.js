@@ -1,15 +1,15 @@
 // Encerrar ou excluir um estagiário.
-import { mostraErro } from '../base/campo.js?v=75';
-import { dataBr, iso } from '../base/datas.js?v=75';
-import { fecha } from '../base/dialogo.js?v=75';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=75';
-import { estado } from '../base/estado.js?v=75';
-import { avisoDepoisDoTermino } from '../regras/estagio.js?v=75';
-import { porConferir } from '../regras/tempo.js?v=75';
-import { desfeita, exclui, FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=75';
-import { linhaDoEvento } from './eventos.js?v=75';
-import { historico } from './historico.js?v=75';
-import { abreReabre } from './reabrir.js?v=75';
+import { mostraErro } from '../base/campo.js?v=76';
+import { dataBr, iso } from '../base/datas.js?v=76';
+import { fecha } from '../base/dialogo.js?v=76';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=76';
+import { estado } from '../base/estado.js?v=76';
+import { avisoDepoisDoTermino, DIAS_DE_ACESSO } from '../regras/estagio.js?v=76';
+import { porConferir } from '../regras/tempo.js?v=76';
+import { desfeita, exclui, FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=76';
+import { linhaDoEvento } from './eventos.js?v=76';
+import { historico } from './historico.js?v=76';
+import { abreReabre } from './reabrir.js?v=76';
 
 // Saída do estagiário, em um modal próprio por cima do que estiver aberto. O banco diz o que muda e tem a palavra final; a tela mostra e pede a confirmação.
 export let saida = null;
@@ -25,6 +25,16 @@ export const fimDaGuarda = d => {
   return dataBr(iso(x));
 };
 const avisoDaGuarda = d => fimDaGuarda(d) && `Pela política de uso, os dados ficam guardados por cinco anos, até ${fimDaGuarda(d)}.`;
+// Até quando o aluno ainda entra. Quem tem os dados apagados não entra mais.
+const fimDoAcesso = () => {
+  const d = new Date();
+  d.setDate(d.getDate() + DIAS_DE_ACESSO);
+  return iso(d);
+};
+const textoAcesso = apaga =>
+  apaga
+    ? 'Com os dados pessoais apagados, o aluno perde o acesso ao sistema na hora.'
+    : `O aluno ainda entra no sistema até ${dataBr(fimDoAcesso())} para ver horas, notas e materiais, lançar as últimas horas e enviar relatórios.`;
 const semConferir = x => {
   const n = estado.dados.horas.filter(h => h.estagiario === x.id && !h.conferido).length,
     l = [porConferir(x) && 'datas e horas da ficha', n && (n === 1 ? '1 registro de horas' : n + ' registros de horas')].filter(Boolean);
@@ -67,7 +77,7 @@ export async function abreSaida(id, tipo, versao = estado.servicos?.versao('esta
     data = antes.data || hoje;
   mostra(
     (enc
-      ? `<p>${nome} deixa de ter acesso ao sistema. O nome e o histórico continuam guardados.</p>${pediu ? `<p class="guarda av"><b>${esc(x.nome)} pediu a exclusão do cadastro</b> em ${dataBr(iso(new Date(pediu)))}.</p>` : ''}<fieldset><div class="f w" role="radiogroup" aria-label="Situação">Situação<div class="sits">${[
+      ? `<p>${nome} sai da agenda. O nome e o histórico continuam guardados.</p><p id="ateq" role="status">${textoAcesso(pediu && antes.apagar !== false)}</p>${pediu ? `<p class="guarda av"><b>${esc(x.nome)} pediu a exclusão do cadastro</b> em ${dataBr(iso(new Date(pediu)))}.</p>` : ''}<fieldset><div class="f w" role="radiogroup" aria-label="Situação">Situação<div class="sits">${[
           ['Concluído', 'Terminou o estágio'],
           ['Afastado', 'Saiu antes do previsto'],
         ]
@@ -95,6 +105,7 @@ export async function abreSaida(id, tipo, versao = estado.servicos?.versao('esta
   if (erro) mostraErro($('ferro2'), erro);
 }
 $('dlg2').addEventListener('input', e => {
+  if (e.target.name === 'apagar' && saida) $('ateq').textContent = textoAcesso(e.target.checked);
   if (e.target.name !== 'data' || !saida) return;
   $('guarda').textContent = avisoDaGuarda(e.target.value);
   $('depois').textContent = avisoDepoisDoTermino(estado.dados, saida.id, e.target.value);
@@ -116,7 +127,7 @@ $('dlg2').addEventListener('submit', async e => {
   try {
     if (s.tipo === 'encerrar') {
       const r = estado.demo
-        ? gravaNoExemplo('estagiarios', x.id, { ...x, status: f.get('sit'), encerrado: f.get('data') })
+        ? gravaNoExemplo('estagiarios', x.id, { ...x, status: f.get('sit'), encerrado: f.get('data'), acesso: fimDoAcesso() })
         : await servico().encerrar(s.id, s.versao, f.get('sit'), f.get('data'), { ...vai, p_apagar: f.has('apagar') });
       fecha();
       toast((f.has('apagar') ? 'Estágio encerrado e dados pessoais apagados.' : 'Estágio encerrado.') + n(r?.cancelados), () => abreReabre(x.id));

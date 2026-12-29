@@ -1,11 +1,12 @@
 // Título, filtros e botão principal de cada tela.
-import { CADASTROS, daClinica } from '../base/cadastros.js?v=75';
-import { $, BOTAO_FILTROS, esc, telaGrande } from '../base/dom.js?v=75';
-import { estado, noPortal } from '../base/estado.js?v=75';
-import { pintaMenu, SUBTITULOS, TELAS_PROPRIAS } from '../base/menu.js?v=75';
-import { ABORDAGENS, CLINICAS } from '../regras/opcoes.js?v=75';
-import { areas } from './areas.js?v=75';
-import { botaoConvidar, diaSel } from './calendario.js?v=75';
+import { CADASTROS, daClinica } from '../base/cadastros.js?v=76';
+import { dataBr } from '../base/datas.js?v=76';
+import { $, BOTAO_FILTROS, esc, telaGrande } from '../base/dom.js?v=76';
+import { estado, noPortal } from '../base/estado.js?v=76';
+import { pintaMenu, SUBTITULOS, TELAS_PROPRIAS } from '../base/menu.js?v=76';
+import { ABORDAGENS, CLINICAS } from '../regras/opcoes.js?v=76';
+import { areas } from './areas.js?v=76';
+import { botaoConvidar, diaSel } from './calendario.js?v=76';
 
 export function pintaTopo() {
   const P = noPortal(),
@@ -21,7 +22,9 @@ export function pintaTopo() {
         : CADASTROS[estado.tela].n;
   $('sub').textContent =
     TELAS_PROPRIAS[estado.tela] && !P
-      ? TELAS_PROPRIAS[estado.tela][1]
+      ? estado.acesso && estado.tela === 'dados'
+        ? 'O que está no seu cadastro'
+        : TELAS_PROPRIAS[estado.tela][1]
       : P
         ? 'Livros, vídeos e links escolhidos por ' + estado.responsavel
         : sm
@@ -36,8 +39,13 @@ export function pintaTopo() {
     )
     .join('');
   pintaMenu();
-  $('faixa').hidden = !estado.demo;
-  $('faixat').textContent = 'Você está vendo dados fictícios de exemplo. Nada do que mudar aqui fica salvo.';
+  $('faixa').hidden = !estado.demo && !estado.acesso;
+  $('sair').hidden = !estado.demo;
+  $('faixat').textContent = estado.demo
+    ? 'Você está vendo dados fictícios de exemplo. Nada do que mudar aqui fica salvo.'
+    : estado.acesso
+      ? `Seu estágio terminou em ${dataBr(estado.acesso.encerrado)}. Você pode entrar no sistema até ${dataBr(estado.acesso.ate)}.`
+      : '';
 }
 export function pintaFiltros() {
   if (noPortal()) {
