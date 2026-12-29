@@ -1,7 +1,7 @@
 // Avisos e limites da carga horária, com a data parada em 28/12/2026.
 import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
-import { avisoTempo, avisoTermino, confereLimite, confereTempo, diasDoEstagio, fh, informado, porConferir } from '../../regras/tempo.js';
+import { antesDoInicio, avisoTempo, avisoTermino, confereLimite, confereTempo, diasDoEstagio, fh, informado, porConferir } from '../../regras/tempo.js';
 
 mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-28T12:00:00-03:00') });
 const ok = (nome, veio, esperado) => test(nome, () => (esperado === '' ? assert.equal(veio, '') : assert.match(veio, esperado)));
@@ -76,6 +76,12 @@ test('término previsto', () => {
   assert.equal(avisoTermino('2026-12-31', '2026-12-31'), '');
   assert.equal(avisoTermino('', '2026-12-31'), '');
   assert.match(avisoTermino('2026-12-31', '2027-01-01'), /31\/12\/2026/);
+});
+test('horas só a partir do início', () => {
+  assert.equal(antesDoInicio('2026-08-03', '2026-08-03'), '');
+  assert.equal(antesDoInicio('', '2020-01-01'), '');
+  assert.equal(antesDoInicio('2026-08-03', ''), '');
+  assert.match(antesDoInicio('2026-08-03', '2026-08-02'), /03\/08\/2026/);
 });
 test('o que falta conferir', () => {
   assert.equal(porConferir({ status: 'Ativo', conferido: '', novoInicio: '' }), true);

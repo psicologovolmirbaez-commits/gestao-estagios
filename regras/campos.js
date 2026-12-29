@@ -3,7 +3,7 @@
 // n: telefone, CEP ou ramal, que têm máscara e ficam gravados só com os números.
 // op: não obrigatório no cadastro, com o texto que aparece ao lado do nome do campo.
 // esp: bloco só do estágio específico; gc, nota e lc: título, texto e nome de campo para o aluno; passoBasico: nome da etapa sem o bloco.
-import { CIDADES_RS } from './cidades.js?v=71';
+import { CIDADES_RS } from './cidades.js?v=72';
 
 // Horários da supervisão, de meia em meia hora, das 7h às 22h.
 const HORARIOS = Array.from({ length: 31 }, (_, i) => String(7 + (i >> 1)).padStart(2, '0') + (i % 2 ? ':30' : ':00'));

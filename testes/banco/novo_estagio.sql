@@ -145,6 +145,8 @@ select t.recusa('ficha sem datas precisa da correção', $$select estagiario_con
 
 \echo --- Registros de horas
 select t.como('e3@x.com') \g /dev/null
+select t.recusa('horas antes do início do novo estágio', $$select horas_salvar(null, '2026-12-01', 120, 'Observação da rotina', '')$$, 'anterior ao início');
+select t.fora($$update registros set dados = dados || '{"inicio":"2026-08-03"}' where id = 'e3b'$$) \g /dev/null
 select horas_salvar(null, '2026-12-01', 120, 'Observação da rotina', '') \g /dev/null
 select horas_salvar(null, '2026-12-02', 60, 'Observação da rotina', '') \g /dev/null
 select r->>'id' as ha from jsonb_array_elements(minhas_horas()->'registros') r where r->>'data' = '2026-12-01' \gset
@@ -184,7 +186,7 @@ select t.ok('o novo precisa aceitar a política', meu_papel() = 'aceite');
 select politica_aceitar(1, true, true) \g /dev/null
 select t.ok('e entra', meu_papel() = 'estagiario');
 select t.como('adm@x.com') \g /dev/null
-select estagiario_encerrar('e3b', t.versao('estagiarios','e3b'), 'Concluído', (now() at time zone 'America/Sao_Paulo')::date::text) from (select t.fora($$update registros set dados = dados || '{"inicio":"2026-08-03"}' where id = 'e3b'$$)) x \g /dev/null
+select estagiario_encerrar('e3b', t.versao('estagiarios','e3b'), 'Concluído', (now() at time zone 'America/Sao_Paulo')::date::text) \g /dev/null
 select estagiario_novo_estagio('e3b','e3c','Estágio básico','Canoas') \g /dev/null
 select t.ok('terceiro estágio, com a mesma pessoa', t.dado('estagiarios','e3c')->>'pessoa' = 'e3');
 select convite_criar('novo@x.com') \g /dev/null

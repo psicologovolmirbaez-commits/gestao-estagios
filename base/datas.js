@@ -1,5 +1,5 @@
 // Datas no formato do banco (2026-12-28) e no da tela (28/12/2026), semanas e horários.
-import { DIAS } from '../regras/opcoes.js?v=71';
+import { DIAS } from '../regras/opcoes.js?v=72';
 
 export const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 export const hoje = () => iso(new Date());

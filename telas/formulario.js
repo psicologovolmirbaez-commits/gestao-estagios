@@ -1,22 +1,22 @@
 // Formulário de inclusão e edição dos cadastros.
-import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=71';
-import { ligaNumero, mostraErro } from '../base/campo.js?v=71';
-import { fecha } from '../base/dialogo.js?v=71';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=71';
-import { estado } from '../base/estado.js?v=71';
-import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=71';
-import { confereAgenda } from '../regras/conflito.js?v=71';
-import { emailRepetido, mesmoEmail } from '../regras/estagio.js?v=71';
-import { limpaNumero, pontua } from '../regras/numeros.js?v=71';
-import { lePreferencia } from '../regras/preferencia.js?v=71';
-import { seguintes } from '../regras/repeticao.js?v=71';
-import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=71';
-import { confereLimite } from '../regras/tempo.js?v=71';
-import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=71';
-import { contaAtendimentos, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=71';
-import { abreSaida } from './saida.js?v=71';
-import { avisoDoTermino, respondeSup } from './supervisao.js?v=71';
-import { transfere } from './transferencia.js?v=71';
+import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=72';
+import { ligaNumero, mostraErro } from '../base/campo.js?v=72';
+import { fecha } from '../base/dialogo.js?v=72';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=72';
+import { estado } from '../base/estado.js?v=72';
+import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=72';
+import { confereAgenda } from '../regras/conflito.js?v=72';
+import { avisoDepoisDoTermino, emailRepetido, mesmoEmail } from '../regras/estagio.js?v=72';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=72';
+import { lePreferencia } from '../regras/preferencia.js?v=72';
+import { seguintes } from '../regras/repeticao.js?v=72';
+import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=72';
+import { confereLimite } from '../regras/tempo.js?v=72';
+import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=72';
+import { contaAtendimentos, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=72';
+import { abreSaida } from './saida.js?v=72';
+import { avisoDoTermino, respondeSup } from './supervisao.js?v=72';
+import { transfere } from './transferencia.js?v=72';
 
 // formulário
 // "so" limita a lista a uma situação. Quem já está no registro continua aparecendo, mesmo que a situação tenha mudado.
@@ -89,7 +89,7 @@ export function abreFormulario(c, id, vals) {
           .map(([k, n]) => `<button type="button" data-troca="${k}" aria-pressed="${k === c}">${n}</button>`)
           .join('')}</div>`
       : ''
-  }<datalist id="psis">${ps.map(p => `<option value="${esc(p)}">`).join('')}</datalist>${gs.map(([g, fs]) => `<fieldset>${g ? `<legend>${g}</legend>` : ''}${fs.map(f => campo(f, x[f.k], x.clinica) + (c === 'supervisoes' && f.k === 'estagiario' ? '<div class="f" id="c_pref" role="status"></div>' : '')).join('')}</fieldset>`).join('')}${c === 'supervisoes' ? '<p class="guarda av" id="c_termino" role="status" hidden></p>' : ''}<p class="err" id="ferro" role="alert" hidden></p><div class="act">${id && !(c === 'supervisoes' && pedidaPeloAluno(id)) ? '<button type="button" class="bad" id="exc">Excluir</button>' : ''}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">Salvar</button></div>${BOTAO_FECHAR}</form>`;
+  }<datalist id="psis">${ps.map(p => `<option value="${esc(p)}">`).join('')}</datalist>${gs.map(([g, fs]) => `<fieldset>${g ? `<legend>${g}</legend>` : ''}${fs.map(f => campo(f, x[f.k], x.clinica) + (c === 'supervisoes' && f.k === 'estagiario' ? '<div class="f" id="c_pref" role="status"></div>' : '')).join('')}</fieldset>`).join('')}${c === 'supervisoes' || saiu ? '<p class="guarda av" id="c_termino" role="status" hidden></p>' : ''}<p class="err" id="ferro" role="alert" hidden></p><div class="act">${id && !(c === 'supervisoes' && pedidaPeloAluno(id)) ? '<button type="button" class="bad" id="exc">Excluir</button>' : ''}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">Salvar</button></div>${BOTAO_FECHAR}</form>`;
   for (const f of s.f) if (f.n && $('c_' + f.k)) ligaNumero($('c_' + f.k), f.n);
   if (c === 'atendimentos') montaRepeticao(id, estado.edicao.base);
   veParticipa();
@@ -103,7 +103,8 @@ export function abreFormulario(c, id, vals) {
 const veTermino = () => {
   const p = $('c_termino');
   if (!p) return;
-  p.textContent = avisoDoTermino(leFormulario());
+  p.textContent =
+    estado.edicao.c === 'estagiarios' ? avisoDepoisDoTermino(estado.dados, estado.edicao.id, $('c_encerrado').value) : avisoDoTermino(leFormulario());
   p.hidden = !p.textContent;
 };
 // O que o estagiário escolhido prefere, só para consulta: nada é preenchido.

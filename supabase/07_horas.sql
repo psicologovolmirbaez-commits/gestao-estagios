@@ -71,6 +71,8 @@ begin
   return jsonb_build_object(
     'meta', (select dados->'meta' from public.registros where colecao = 'estagiarios' and id = v_est),
     'ampliada', (select dados->'ampliada' from public.registros where colecao = 'estagiarios' and id = v_est),
+    'inicio', (select dados->>'inicio' from public.registros where colecao = 'estagiarios' and id = v_est),
+    'fim', (select dados->>'fim' from public.registros where colecao = 'estagiarios' and id = v_est),
     'estudo', not exists (select 1 from public.registros e join public.registros f on f.colecao = 'faculdades' and f.id = e.dados->>'faculdade'
       where e.colecao = 'estagiarios' and e.id = v_est and f.dados->'estudo' = 'false'::jsonb),
     'atendimentos', (select coalesce(sum((dados->>'duracao')::numeric), 0) / 60
@@ -82,11 +84,14 @@ end $$;
 -- O tempo chega em minutos inteiros e fica guardado em horas. As somas arredondam ao minuto. O que já foi conferido não muda mais.
 create or replace function public.horas_salvar(p_id text, p_data date, p_minutos integer, p_atividade text, p_obs text) returns void
   language plpgsql security definer set search_path = '' as $$
-declare v_est text := privado.meu_estagiario(); v_id text := coalesce(p_id, 'h' || gen_random_uuid());
+declare v_est text := privado.meu_estagiario(); v_id text := coalesce(p_id, 'h' || gen_random_uuid()); v_inicio text;
 begin
   if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
   if not privado.limitar('horas:' || v_est, 100, 3600) then raise exception 'Muitos registros em pouco tempo. Tente de novo em uma hora.'; end if;
   if p_data is null or p_data < date '2020-01-01' or p_data > (now() at time zone 'America/Sao_Paulo')::date then raise exception 'Confira a data. Ela não pode ser futura.'; end if;
+  -- Mesma regra de antesDoInicio() em regras/tempo.js.
+  v_inicio := privado.dados_de('estagiarios', v_est)->>'inicio';
+  if p_data::text < v_inicio then raise exception 'Esta data é anterior ao início do estágio, %. Se o início está errado, corrija em “Meus dados”.', to_char(v_inicio::date, 'DD/MM/YYYY'); end if;
   if p_minutos is null or p_minutos < 5 or p_minutos % 5 <> 0 then raise exception 'Confira o tempo. Ele precisa ser maior que zero, com minutos de 5 em 5.'; end if;
   if length(coalesce(p_obs, '')) > 500 then raise exception 'As observações passam de 500 caracteres.'; end if;
   perform pg_advisory_xact_lock(hashtext('horas:' || v_est));

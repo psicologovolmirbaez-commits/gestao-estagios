@@ -1,7 +1,7 @@
 // Regras do estagiário: estágios da pessoa, horas, nomes e e-mail.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { contaEstudo, emailRepetido, estagiosDe, horasDe, nomeCurto, ordemDe, papel, podeNovo } from '../../regras/estagio.js';
+import { avisoDepoisDoTermino, contaEstudo, emailRepetido, estagiosDe, horasDe, nomeCurto, ordemDe, papel, podeNovo } from '../../regras/estagio.js';
 
 const e = (id, x = {}) => ({ id, pessoa: 'p' + id, nome: 'Ana Souza', status: 'Ativo', inicio: '2026-03-02', email: id + '@x.com', faculdade: 'f1', ...x });
 
@@ -24,6 +24,19 @@ test('novo estágio só para quem já saiu de todos', () => {
   assert.equal(podeNovo(l, l[0]), true);
   assert.equal(podeNovo([...l, e('c', { pessoa: 'p', status: 'Aguardando o aluno' })], l[0]), false);
   assert.equal(podeNovo([e('d')], e('d')), false);
+});
+test('registros depois do término real', () => {
+  const h = (data, x = {}) => ({ estagiario: 'a', data, horas: 2, ...x }),
+    at = (data, situacao, x = {}) => ({ estagiario: 'a', data, situacao, ...x });
+  const aviso = (horas, atendimentos, data = '2026-12-01') => avisoDepoisDoTermino({ horas, atendimentos }, 'a', data);
+  assert.equal(aviso([h('2026-12-01')], [at('2026-12-01', 'Realizado')]), '', 'no próprio dia vale');
+  assert.equal(aviso([h('2026-12-05', { estagiario: 'b' })], [at('2026-12-05', 'Agendado'), at('2026-12-05', 'Cancelado'), at('2026-12-05', 'Faltou')]), '');
+  assert.equal(aviso([h('2026-12-05')], [], ''), '', 'sem data');
+  assert.match(aviso([h('2026-12-05')], []), /^Há 1 registro de horas depois desta data\. É de 05\/12\/2026\. Continua /);
+  assert.match(
+    aviso([h('2026-12-05'), h('2026-12-20')], [at('2026-12-10', 'Realizado')]),
+    /^Há 2 registros de horas e 1 atendimento realizado depois desta data\. O último é de 20\/12\/2026\. Continuam /,
+  );
 });
 test('horas cumpridas', () => {
   const dados = estudo => ({

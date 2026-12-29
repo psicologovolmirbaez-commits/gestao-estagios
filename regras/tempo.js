@@ -75,6 +75,11 @@ export const avisoTempo = ({ inicio, fim, meta, semanal, dias }, feitas) => {
       : `São ${cerca}${fh(sobra)} a mais que a carga total de ${fh(alvo)}. Veja se o término e a carga semanal estão certos.`;
   return `${soma}. ${compara}${dias.length ? '' : ' Marque os dias do estágio para uma conta exata.'}`;
 };
+// O registro de horas não pode ser de antes do estágio. Mudou aqui, mude também public.horas_salvar no banco.
+export const antesDoInicio = (inicio, data) =>
+  inicio && data && data < inicio
+    ? `Esta data é anterior ao início do estágio, ${inicio.split('-').reverse().join('/')}. Se o início está errado, corrija em “Meus dados”.`
+    : '';
 // Avisa quando um compromisso cai depois do término previsto. Não impede: o estágio pode ser prorrogado.
 export const avisoTermino = (fim, data) => (fim && data > fim ? `Esta data passa do término previsto do estágio, ${fim.split('-').reverse().join('/')}.` : '');
 // Datas e horas: o aluno informa e o psicólogo confere. Os campos "novo..." são a mudança que espera; até lá, vale o que já estava conferido.

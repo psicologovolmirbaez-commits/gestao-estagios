@@ -1,14 +1,15 @@
 // Encerrar ou excluir um estagiário.
-import { mostraErro } from '../base/campo.js?v=71';
-import { dataBr, iso } from '../base/datas.js?v=71';
-import { fecha } from '../base/dialogo.js?v=71';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=71';
-import { estado } from '../base/estado.js?v=71';
-import { porConferir } from '../regras/tempo.js?v=71';
-import { desfeita, exclui, FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=71';
-import { linhaDoEvento } from './eventos.js?v=71';
-import { historico } from './historico.js?v=71';
-import { abreReabre } from './reabrir.js?v=71';
+import { mostraErro } from '../base/campo.js?v=72';
+import { dataBr, iso } from '../base/datas.js?v=72';
+import { fecha } from '../base/dialogo.js?v=72';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=72';
+import { estado } from '../base/estado.js?v=72';
+import { avisoDepoisDoTermino } from '../regras/estagio.js?v=72';
+import { porConferir } from '../regras/tempo.js?v=72';
+import { desfeita, exclui, FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=72';
+import { linhaDoEvento } from './eventos.js?v=72';
+import { historico } from './historico.js?v=72';
+import { abreReabre } from './reabrir.js?v=72';
 
 // Saída do estagiário, em um modal próprio por cima do que estiver aberto. O banco diz o que muda e tem a palavra final; a tela mostra e pede a confirmação.
 export let saida = null;
@@ -75,7 +76,7 @@ export async function abreSaida(id, tipo, versao = estado.servicos?.versao('esta
           )
           .join(
             '',
-          )}</div></div><label class="f">Data de término<input type="date" name="data" required max="${hoje}" ${x.inicio ? `min="${esc(x.inicio)}"` : ''} value="${esc(data)}">${x.fim ? `<em>Previsto no cadastro: ${dataBr(x.fim)}</em>` : ''}</label></fieldset>${semConferir(x)}${pediu ? `<section><ul><li><label><input type="checkbox" name="apagar" ${antes.apagar === false ? '' : 'checked'}>Apagar também os dados pessoais</label></li></ul><p>Telefone, endereço, nascimento, contato de emergência, preferências e observações. Não dá para desfazer.</p></section>` : ''}`
+          )}</div></div><label class="f">Data de término<input type="date" name="data" required max="${hoje}" ${x.inicio ? `min="${esc(x.inicio)}"` : ''} value="${esc(data)}">${x.fim ? `<em>Previsto no cadastro: ${dataBr(x.fim)}</em>` : ''}</label></fieldset><p class="guarda av" id="depois" role="status" ${avisoDepoisDoTermino(estado.dados, id, data) ? '' : 'hidden'}>${avisoDepoisDoTermino(estado.dados, id, data)}</p>${semConferir(x)}${pediu ? `<section><ul><li><label><input type="checkbox" name="apagar" ${antes.apagar === false ? '' : 'checked'}>Apagar também os dados pessoais</label></li></ul><p>Telefone, endereço, nascimento, contato de emergência, preferências e observações. Não dá para desfazer.</p></section>` : ''}`
       : `<p>O cadastro de ${nome} será apagado. ${r.itens.length ? 'Veja o que muda na agenda:' : 'Nada muda na agenda.'}</p>`) +
       blocoSaida(
         de('atendimentos', 'fica'),
@@ -94,7 +95,10 @@ export async function abreSaida(id, tipo, versao = estado.servicos?.versao('esta
   if (erro) mostraErro($('ferro2'), erro);
 }
 $('dlg2').addEventListener('input', e => {
-  if (e.target.name === 'data') $('guarda').textContent = avisoDaGuarda(e.target.value);
+  if (e.target.name !== 'data' || !saida) return;
+  $('guarda').textContent = avisoDaGuarda(e.target.value);
+  $('depois').textContent = avisoDepoisDoTermino(estado.dados, saida.id, e.target.value);
+  $('depois').hidden = !$('depois').textContent;
 });
 $('dlg2').addEventListener('close', () => {
   saida = null;

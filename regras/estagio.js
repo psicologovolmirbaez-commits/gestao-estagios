@@ -1,6 +1,6 @@
 // Regras do estagiário e dos estágios dele. Cada ficha é um estágio com os dados da pessoa, que pode ter mais de um.
-import { ESTUDO } from './campos.js?v=71';
-import { ENCERRADOS } from './opcoes.js?v=71';
+import { ESTUDO } from './campos.js?v=72';
+import { ENCERRADOS } from './opcoes.js?v=72';
 
 // No básico o estagiário acompanha o atendimento; no específico, atende.
 export const papel = e => (/básico/i.test(e?.tipo || '') ? 'acompanha' : 'atende');
@@ -21,6 +21,21 @@ export const horasDe = (dados, id, dia) => {
     dados.horas.filter(h => dele(h) && (h.atividade !== ESTUDO || contaEstudo(dados, id))).reduce((s, h) => s + (+h.horas || 0), 0) +
     dados.atendimentos.filter(a => dele(a) && a.situacao === 'Realizado').reduce((s, a) => s + (+a.duracao || 0) / 60, 0)
   );
+};
+// Avisa quando há horas ou atendimentos realizados depois do término real. Não impede: a data pode estar certa e o registro, errado.
+export const avisoDepoisDoTermino = (dados, id, data) => {
+  if (!data) return '';
+  const depois = l => l.filter(x => x.estagiario === id && x.data > data),
+    h = depois(dados.horas),
+    a = depois(dados.atendimentos).filter(x => x.situacao === 'Realizado'),
+    n = h.length + a.length;
+  if (!n) return '';
+  const partes = [
+      h.length && (h.length === 1 ? '1 registro de horas' : h.length + ' registros de horas'),
+      a.length && (a.length === 1 ? '1 atendimento realizado' : a.length + ' atendimentos realizados'),
+    ].filter(Boolean),
+    ultimo = [...h, ...a].reduce((m, x) => (x.data > m ? x.data : m), '');
+  return `Há ${partes.join(' e ')} depois desta data. ${n === 1 ? 'É de' : 'O último é de'} ${ultimo.split('-').reverse().join('/')}. ${n === 1 ? 'Continua' : 'Continuam'} no histórico e no total de horas.`;
 };
 // O mesmo, com o que o estagiário lê do banco: os registros dele e a semana, que traz os atendimentos de hoje. É para o aviso da carga horária.
 export const cumpridas = (lidas, semana, hoje) => {

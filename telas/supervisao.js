@@ -1,17 +1,18 @@
 // Pedidos de supervisão, para o administrador.
-import { agenda, daClinica, nomeDe } from '../base/cadastros.js?v=71';
-import { mostraErro } from '../base/campo.js?v=71';
-import { dataBr, iso, paraData } from '../base/datas.js?v=71';
-import { fecha } from '../base/dialogo.js?v=71';
-import { $, esc, tag, toast } from '../base/dom.js?v=71';
-import { estado } from '../base/estado.js?v=71';
-import { supervisaoVale } from '../regras/atendimento.js?v=71';
-import { conflito } from '../regras/conflito.js?v=71';
-import { avisoTermino } from '../regras/tempo.js?v=71';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=71';
+import { agenda, daClinica, nomeDe } from '../base/cadastros.js?v=72';
+import { mostraErro } from '../base/campo.js?v=72';
+import { dataBr, paraData } from '../base/datas.js?v=72';
+import { fecha } from '../base/dialogo.js?v=72';
+import { $, esc, tag, toast } from '../base/dom.js?v=72';
+import { estado } from '../base/estado.js?v=72';
+import { pedidoVencido, supervisaoVale } from '../regras/atendimento.js?v=72';
+import { conflito } from '../regras/conflito.js?v=72';
+import { avisoTermino } from '../regras/tempo.js?v=72';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=72';
 
-// Pedidos de supervisão que ainda vão acontecer e esperam a resposta do psicólogo.
-export const pedidos = () => daClinica('supervisoes').filter(s => s.situacao === 'Pedida' && s.data >= iso(new Date()));
+// Pedidos de supervisão que esperam a resposta do psicólogo, também os que venceram sem ela.
+export const pedidos = () => daClinica('supervisoes').filter(s => s.situacao === 'Pedida');
+export const avisoVencido = s => (pedidoVencido(s) ? 'O horário deste pedido já passou. Confirme só se a supervisão aconteceu. Se não, recuse.' : '');
 // O pedido depois do término previsto só recebe um aviso. Recusada ou cancelada, a data já não importa.
 export const avisoDoTermino = s => (supervisaoVale(s) ? avisoTermino(estado.dados.estagiarios.find(e => e.id === s.estagiario)?.fim, s.data) : '');
 export function listaPedidos() {
@@ -22,9 +23,13 @@ export function listaPedidos() {
           s =>
             `<article><div><h3>${esc(nomeDe('estagiarios', s.estagiario))}</h3>${tag(s.clinica)}</div><p>${paraData(s.data)
               .toLocaleDateString('pt-BR', { weekday: 'long' })
-              .replace(/^./, c =>
-                c.toUpperCase(),
-              )}, ${dataBr(s.data)}, às ${esc(s.hora)} · ${esc(s.forma)}</p>${s.obs ? `<p>${esc(s.obs)}</p>` : ''}${avisoDoTermino(s) ? `<p class="guarda av">${avisoDoTermino(s)}</p>` : ''}<div class="bar"><button class="pri" data-ver="supervisoes" data-id="${esc(s.id)}">Responder</button></div></article>`,
+              .replace(/^./, c => c.toUpperCase())}, ${dataBr(s.data)}, às ${esc(s.hora)} · ${esc(s.forma)}</p>${s.obs ? `<p>${esc(s.obs)}</p>` : ''}${[
+              avisoVencido(s),
+              avisoDoTermino(s),
+            ]
+              .filter(Boolean)
+              .map(m => `<p class="guarda av">${m}</p>`)
+              .join('')}<div class="bar"><button class="pri" data-ver="supervisoes" data-id="${esc(s.id)}">Responder</button></div></article>`,
         )
         .join('')}</div><h2>Lista de supervisões</h2>`
     : '';

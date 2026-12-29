@@ -1,9 +1,9 @@
 // "Meus dados", do estagiário.
-import { dataBr } from '../base/datas.js?v=71';
-import { $, toast } from '../base/dom.js?v=71';
-import { telasDeEntrada } from './entrada.js?v=71';
-import { espera, lido } from './lido.js?v=71';
-import { blocoExclusao } from './pedido-exclusao.js?v=71';
+import { dataBr } from '../base/datas.js?v=72';
+import { $, toast } from '../base/dom.js?v=72';
+import { telasDeEntrada } from './entrada.js?v=72';
+import { espera, lido } from './lido.js?v=72';
+import { blocoExclusao } from './pedido-exclusao.js?v=72';
 
 // O formulário fica em entrada.js.
 export function telaDados() {

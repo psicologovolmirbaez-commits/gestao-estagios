@@ -111,6 +111,12 @@ ok(
     /até \d\d\/\d\d\/\d{4}/.test(await T('#guarda').textContent()),
 );
 await foto(p, 'encerra');
+ok('nada depois de hoje, sem aviso', !(await vis('#depois')));
+await p.fill('#dlg2 [name=data]', '2026-01-09');
+ok('avisa do atendimento realizado depois do término', /Há 1 atendimento realizado depois desta data\. É de 10\/01\/2026/.test(await T('#depois').innerText()));
+await foto(p, 'depois');
+await p.fill('#dlg2 [name=data]', '2026-01-10');
+ok('no próprio dia, o aviso some', !(await vis('#depois')));
 await p.check('#dlg2 [value=Afastado]');
 await p.fill('#dlg2 [name=data]', '2026-06-15');
 ok('mostra até quando guarda', /15\/06\/2031/.test(await T('#guarda').textContent()));
@@ -135,6 +141,10 @@ ok(
 );
 await abre2('Tem Hist');
 ok('quem saiu mostra o término real', (await T('#c_encerrado').inputValue()) === '2026-06-15');
+ok('sem aviso com a data certa', !(await vis('#c_termino')));
+await p.fill('#c_encerrado', '2026-01-05');
+await p.dispatchEvent('#c_encerrado', 'change');
+ok('mudar o término real também avisa', /Há 1 atendimento realizado depois/.test(await T('#c_termino').innerText()));
 ok(
   'pela ficha não se volta para Ativo',
   await T('#c_status option')

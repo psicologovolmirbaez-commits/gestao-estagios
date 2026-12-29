@@ -33,6 +33,15 @@ select horas_salvar(t.registro('2026-11-02'), '2026-11-02', 240, 'Grupo de atend
 select horas_salvar(t.registro('2026-11-02'), '2026-11-02', 300, 'Grupo de atendimento', '') \g /dev/null
 select t.ok('ao editar, o próprio registro não soma duas vezes', t.dado('horas', t.registro('2026-11-02'))->>'horas' ~ '^5(\.0*)?$');
 
+\echo --- Só a partir do início do estágio
+select t.recusa('véspera do início', $$select horas_salvar(null, '2026-08-02', 60, 'Grupo de atendimento', '')$$, 'anterior ao início do estágio, 03/08/2026');
+select horas_salvar(null, '2026-08-03', 60, 'Grupo de atendimento', '') \g /dev/null
+select t.recusa('nem mudando a data de um registro', $$select horas_salvar(t.registro('2026-08-03'), '2025-03-01', 60, 'Grupo de atendimento', '')$$, 'anterior ao início');
+select t.ok('o registro continua como estava', t.registro('2026-08-03') is not null and t.registro('2025-03-01') is null);
+select t.ok('a tela recebe o início e o término', minhas_horas() @> '{"inicio":"2026-08-03","fim":"2026-12-18"}');
+select horas_salvar(null, '2026-12-19', 60, 'Grupo de atendimento', '') \g /dev/null
+select t.ok('depois do término previsto é aceito', t.registro('2026-12-19') is not null);
+
 \echo --- Registros na semana
 select horas_salvar(null, d::date, 360, 'Grupo de atendimento', '') from generate_series('2026-11-03'::date, '2026-11-06', '1 day') d \g /dev/null
 select t.recusa('sábado passaria de 30 horas', $$select horas_salvar(null, '2026-11-07', 5, 'Grupo de atendimento', '')$$, 'Na semana de 02/11/2026, você já tem 30 h');

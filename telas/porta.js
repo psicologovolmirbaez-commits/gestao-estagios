@@ -1,10 +1,10 @@
 // Login com Google e o que aparece antes de entrar: convite, aceite da política e avisos.
-import { estado } from '../base/estado.js?v=71';
-import { MANUAL } from '../base/manual.js?v=71';
-import { rascunho } from '../base/rascunho.js?v=71';
-import { sessao } from '../base/sessao.js?v=71';
-import { entrou, rpc, sb, URL_BD } from '../servicos/conexao.js?v=71';
-import { telasDeEntrada } from './entrada.js?v=71';
+import { estado } from '../base/estado.js?v=72';
+import { MANUAL } from '../base/manual.js?v=72';
+import { rascunho } from '../base/rascunho.js?v=72';
+import { sessao } from '../base/sessao.js?v=72';
+import { entrou, rpc, sb, URL_BD } from '../servicos/conexao.js?v=72';
+import { telasDeEntrada } from './entrada.js?v=72';
 
 // Só se cumpre quando a pessoa entra.
 let liberar;

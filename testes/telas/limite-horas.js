@@ -4,7 +4,7 @@ import { iniciar } from './apoio.js';
 const t = await iniciar('limite-horas', 'novo-estagio.sql');
 const { psql, ok, foto } = t,
   entra = (papel, w, h, escala) => t.abre(papel, '', { w, h, escala });
-psql(`select t_muda('e1','{"inicio":"2027-01-06","fim":"2027-04-30","meta":120,"semanal":6,"dias":["Segunda"]}')`);
+psql(`select t_muda('e1','{"inicio":"2026-11-30","fim":"2026-12-04","meta":120,"semanal":6,"dias":["Segunda"]}')`);
 psql("insert into aceites (email,estagiario,versao,confirmou_envio,aceitou_politica) values ('b@x.com','e1',1,true,true) on conflict do nothing");
 psql("delete from registros where id='h3'");
 let p = await entra('b', 900, 1000);
@@ -38,6 +38,30 @@ for (const d of ['02', '03', '04']) await reg('6', '2026-12-' + d);
 await reg('6', '2026-12-05');
 m = await reg('2', '2026-11-30');
 ok('semana cheia', /30 h por semana. Na semana de 30\/11\/2026, você já tem 29 h/.test(m), m);
+// O começo e o fim do estágio.
+const naData = async data => {
+  await p.fill('#dlg [name=data]', data);
+  return p.$eval('#dlg [name=data]', x => x.validationMessage);
+};
+m = await naData('2026-11-29');
+ok('antes do início, o campo recusa e diz por quê', /anterior ao início do estágio, 30\/11\/2026/.test(m), m);
+await p.click('#dlg .pri');
+ok(
+  'e não salva',
+  (await p.locator('#dlg[open]').count()) === 1 && psql("select count(*) from registros where colecao='horas' and dados->>'data'='2026-11-29'").out === '0',
+);
+ok('no início e no término, sem aviso', !(await naData('2026-11-30')) && !(await naData('2026-12-04')) && !(await p.isVisible('#horafim')));
+m = await naData('2026-12-05');
+ok('depois do término, só avisa', !m && /passa do término previsto do estágio, 04\/12\/2026/.test(await p.innerText('#horafim')), m);
+await foto(p, '1b-depois-do-termino');
+await p.click('#dlg [data-fecha]');
+await p.click('[data-hora=novo]');
+ok('o formulário já abre com o aviso', await p.isVisible('#horafim'));
+await p.click('#dlg [data-fecha]');
+m = await reg('1', '2026-12-07');
+ok('e aceita salvar', !m && psql("select count(*) from registros where colecao='horas' and dados->>'data'='2026-12-07'").out === '1', m);
+psql("delete from registros where colecao='horas' and dados->>'data'='2026-12-07'");
+psql(`select t_muda('e1','{"inicio":"2027-01-06","fim":"2027-04-30"}')`);
 await p.goto('about:blank');
 p = await entra('b', 900, 1000);
 await p.evaluate(() => {
@@ -122,6 +146,7 @@ await t.calma(p);
 m = await p.innerText('#ftempo');
 ok('o aluno vê o limite dele', /até 8 h por dia e 40 h por semana/.test(m) && /até 40 e/.test(m), m);
 ok('e não tem a caixa', !(await p.locator('[name=ampliada]').count()));
+psql(`select t_muda('e1','{"inicio":"2026-11-30"}')`);
 await p.evaluate(() => {
   location.hash = 'horas';
 });

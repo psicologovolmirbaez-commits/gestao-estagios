@@ -39,6 +39,37 @@ await calma(a);
 await a.keyboard.press('Escape');
 await vai(a, 'semana');
 ok('conferido sai da conta', (await itens(a)).includes('Horas de 5 estagiários'), await itens(a));
+// Um pedido que venceu sem resposta continua esperando. O relógio está em 28/12/2026, 12h.
+sql(`insert into registros(colecao,id,dados) values
+ ('supervisoes','s8','{"estagiario":"e4","clinica":"Canoas","data":"2026-12-21","hora":"16:00","duracao":50,"forma":"Presencial","situacao":"Pedida"}'),
+ ('supervisoes','s9','{"estagiario":"e5","clinica":"Cachoeirinha","data":"2026-12-28","hora":"11:00","duracao":50,"forma":"On-line","situacao":"Pedida"}')`);
+await t.recarrega(a);
+ok('pedido vencido continua em "Para resolver"', (await itens(a)).includes('4 supervisões'), await itens(a));
+await vai(a, 'supervisoes');
+const cartoes = await a.locator('.lis article').allInnerTexts();
+ok(
+  'os vencidos vêm primeiro e avisam, também o de hoje cedo',
+  cartoes.length === 4 && cartoes.map(x => /horário deste pedido já passou/.test(x)).join() === 'true,true,false,false',
+  cartoes,
+);
+ok('lista cabe na largura', (await sobra(a)) <= 0);
+await foto(a, '3-vencidos');
+await a.locator('.lis [data-ver]').first().click();
+await calma(a);
+ok('a resposta também avisa', /já passou\. Confirme só se a supervisão aconteceu/.test(await texto(a, '#dlg')));
+await foto(a, '3-vencido-resposta');
+await a.click('#fresp [value=Recusada]');
+await calma(a);
+await a.locator('.lis [data-ver]').first().click();
+await calma(a);
+await a.click('#fresp [value=Confirmada]');
+await calma(a);
+ok(
+  'dá para recusar ou confirmar',
+  sql("select string_agg(dados->>'situacao', ',' order by id) from registros where id in ('s8','s9')") === 'Recusada,Confirmada' &&
+    (await a.locator('.lis article').count()) === 2,
+);
+await vai(a, 'semana');
 sql(`update registros set dados=dados||'{"conferido":"2026-12-20"}' where colecao='horas' or (colecao='estagiarios' and dados->>'status'='Ativo')`);
 sql(`update registros set dados=dados||'{"conferido":""}' where id='h2_1'`);
 await t.recarrega(a);
