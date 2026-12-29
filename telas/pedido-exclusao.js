@@ -9,8 +9,8 @@ import { lido } from './lido.js?v=66';
 const miolo = pediu =>
   `<h2>Exclusão do cadastro</h2>` +
   (pediu
-    ? `<p>Você pediu a exclusão em ${dataBr(iso(new Date(pediu)))}. Até ${esc(estado.responsavel)} encerrar o seu estágio, nada muda e você pode desistir.</p><div class="bar"><button type="button" data-excluime="desiste">Desistir do pedido</button></div>`
-    : '<p>Encerra o seu estágio e o acesso ao sistema, e apaga os seus dados pessoais.</p><div class="bar"><button type="button" data-excluime="pede">Pedir exclusão do cadastro</button></div>');
+    ? `<p>Você pediu a exclusão em ${dataBr(iso(new Date(pediu)))}. Até ${esc(estado.responsavel)} encerrar o seu estágio, nada muda e você pode desistir.</p><div class="bar" style="margin-top:14px"><button type="button" data-excluime="desiste">Desistir do pedido</button></div>`
+    : '<p>Encerra o seu estágio e o acesso ao sistema, e apaga os seus dados pessoais.</p><div class="bar" style="margin-top:14px"><button type="button" data-excluime="pede">Pedir exclusão do cadastro</button></div>');
 export const blocoExclusao = pediu => `<section class="ficha" id="mexc">${miolo(pediu)}</section>`;
 const muda = pediu => {
   lido.dados.pediuExclusao = pediu;
