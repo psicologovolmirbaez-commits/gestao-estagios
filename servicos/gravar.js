@@ -1,8 +1,10 @@
 // Toda gravação do administrador passa por aqui: vai para os serviços do banco ou, no exemplo, só muda a memória.
-import { branco } from '../base/cadastros.js?v=68';
-import { toast } from '../base/dom.js?v=68';
-import { bloqueado, estado, pinta } from '../base/estado.js?v=68';
-import { situacao } from '../regras/atendimento.js?v=68';
+import { agenda, branco } from '../base/cadastros.js?v=69';
+import { toast } from '../base/dom.js?v=69';
+import { bloqueado, estado, pinta } from '../base/estado.js?v=69';
+import { situacao } from '../regras/atendimento.js?v=69';
+import { conflito } from '../regras/conflito.js?v=69';
+import { mudancaDaSerie, seguintes } from '../regras/repeticao.js?v=69';
 
 export const gravaNoExemplo = (c, id, b) => {
   estado.dados[c] = [...estado.dados[c].filter(y => y.id !== id), ...(b ? [{ ...branco(c), ...(c === 'estagiarios' && { pessoa: id }), ...b, id }] : [])];
@@ -27,6 +29,46 @@ export async function salva(c, id, x, versao = null) {
 }
 // Excluir um paciente desmarca o que ele ainda tem pela frente. Realizados e faltas ficam, porque contam nas horas e no histórico.
 export const aDesmarcar = id => estado.dados.atendimentos.filter(a => a.paciente === id && situacao(a) === 'Agendado').map(a => ({ ...a }));
+const cancelaNoExemplo = l => l.forEach(a => gravaNoExemplo('atendimentos', a.id, { ...a, situacao: 'Cancelado' }));
+// "cancelar" é quantos atendimentos futuros a pessoa confirmou, quando o paciente deixa o tratamento.
+export async function salvaPaciente(id, x, versao, cancelar) {
+  const { id: _, ...b } = x;
+  if (!estado.demo) return servico().salvarPaciente(id, b, versao, cancelar);
+  if (cancelar) cancelaNoExemplo(aDesmarcar(id));
+  gravaNoExemplo('pacientes', id, b);
+}
+export async function repete(x, datas) {
+  const { id: _, ...b } = x;
+  if (!estado.demo) return servico().repetir(b, datas);
+  const serie = 'r' + crypto.randomUUID();
+  datas.forEach(data => gravaNoExemplo('atendimentos', 'i' + crypto.randomUUID(), { ...b, data, serie }));
+}
+// Muda o atendimento e os seguintes da série. Passa adiante só o que mudou neste, como atendimento_serie_salvar no banco.
+export async function salvaSerie(antes, x, versao) {
+  const { id: _, ...b } = x;
+  if (!estado.demo) return servico().salvarSerie(antes.id, b, versao);
+  const muda = mudancaDaSerie(antes, b),
+    l = seguintes(estado.dados.atendimentos, antes).map(muda);
+  for (const a of l) {
+    const c = conflito(
+      { ...agenda(), dados: { ...estado.dados, atendimentos: estado.dados.atendimentos.filter(y => y.id === a.id || y.serie !== antes.serie) } },
+      a.id,
+      a,
+    );
+    if (c) throw c;
+  }
+  [{ ...b, id: antes.id }, ...l].forEach(a => gravaNoExemplo('atendimentos', a.id, a));
+}
+// Devolve quantos saíram e a função que desfaz.
+export async function excluiSerie(antes, versao) {
+  if (!estado.demo) {
+    const n = await servico().excluirSerie(antes.id, versao);
+    return [n, () => servico().desfazer('atendimentos', antes.id)];
+  }
+  const l = [antes, ...seguintes(estado.dados.atendimentos, antes)].map(a => ({ ...a }));
+  l.forEach(a => gravaNoExemplo('atendimentos', a.id));
+  return [l.length, async () => l.forEach(a => gravaNoExemplo('atendimentos', a.id, a))];
+}
 // Desfaz uma exclusão e avisa o que não coube mais na agenda.
 export async function desfeita(desfaz) {
   try {

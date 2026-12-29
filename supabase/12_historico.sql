@@ -83,7 +83,7 @@ begin
       from public.historico h cross join lateral (select coalesce(h.depois, h.antes) v) d cross join lateral (
         select array_agg(h.colecao || '.' || c.key) campos,
           string_agg(case c.key when 'arquivo' then c.value->>'nome' else c.value #>> '{}' end, E'\n')
-            filter (where c.key not in ('id','pessoa','paciente','estagiario','faculdade','presentes','texto','grupo','criado_em','expira_em','enviado_em')) textos,
+            filter (where c.key not in ('id','pessoa','paciente','estagiario','faculdade','serie','presentes','texto','grupo','criado_em','expira_em','enviado_em')) textos,
           string_agg(c.value #>> '{}', ' ') filter (where c.key in ('telefone','urgTel','coordTel','coordRamal','cep')) numeros,
           coalesce(array_agg(c.value #>> '{}') filter (where c.key in ('paciente','estagiario','faculdade')), '{}')
             || array(select jsonb_array_elements_text(p.value) from (values (h.antes->'presentes'), (h.depois->'presentes')) p(value) where h.colecao = 'reunioes' and jsonb_typeof(p.value) = 'array') ligados

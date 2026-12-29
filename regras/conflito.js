@@ -43,7 +43,8 @@ const ocupacoes = ({ dados, nome, responsavel }, c) => [
     : []),
 ];
 
-// Devolve { m: aviso } ou nada. "id" é o do próprio cadastro, que não conflita com ele mesmo.
+// Devolve { m: aviso } ou nada. "curto" é o mesmo aviso sem a data, para a lista de datas da repetição.
+// "id" é o do próprio cadastro, que não conflita com ele mesmo.
 export function conflito(agenda, id, x, c = 'atendimentos') {
   const { nome } = agenda,
     sup = c === 'supervisoes',
@@ -58,16 +59,19 @@ export function conflito(agenda, id, x, c = 'atendimentos') {
       folga = !a.local || !local || a.local === local ? 0 : TROCA * 6e4;
     if (!(i < g + folga && j < f + folga)) continue;
     const junto = i < g && j < f,
-      quando = `em ${dataBr(a.data)}, das ${hora(j)} às ${hora(g)}, ${a.local ? 'em ' + a.local : 'on-line'}.${junto ? '' : ` Entre uma clínica e outra, deixe pelo menos ${TROCA} minutos.`}`,
+      onde = `das ${hora(j)} às ${hora(g)}, ${a.local ? 'em ' + a.local : 'on-line'}.${junto ? '' : ` Entre uma clínica e outra, deixe pelo menos ${TROCA} minutos.`}`,
+      quando = `em ${dataBr(a.data)}, ${onde}`,
+      curto = q => `${q}${a.data === x.data ? '' : ' em ' + dataBr(a.data).slice(0, 5)}, ${onde}`,
       txt = junto ? 'Conflito de horário' : 'Intervalo curto entre as clínicas';
     if (!sup && a.paciente && a.paciente === x.paciente) {
       const com = pessoas(nome, a)
         .map(p => p[1])
         .join(' e ');
-      return { m: `${txt}: ${nome('pacientes', a.paciente)} já tem atendimento com ${com} ${quando}` };
+      const q = `${nome('pacientes', a.paciente)} já tem atendimento com ${com}`;
+      return { m: `${txt}: ${q} ${quando}`, curto: curto(q) };
     }
     const p = a.gente.find(p => eu.some(y => y[0] === p[0]));
-    if (p) return { m: `${txt}: ${p[1]} já está ${a.onde} ${quando}` };
+    if (p) return { m: `${txt}: ${p[1]} já está ${a.onde} ${quando}`, curto: curto(`${p[1]} já está ${a.onde}`) };
   }
 }
 

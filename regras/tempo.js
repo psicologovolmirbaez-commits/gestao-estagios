@@ -25,8 +25,10 @@ export const confereTempo = ({ inicio, fim, meta, semanal, dias, ampliada }) => 
   if (+meta && +semanal > +meta) return { k: 'semanal', m: 'A carga horária semanal não pode ser maior que a total.' };
   return null;
 };
-// Quantos dias do estágio caem no período, contando o primeiro e o último.
 const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+// O nome do dia, como nos "Dias do estágio".
+export const nomeDoDia = data => DIAS_SEMANA[new Date(data + 'T00:00Z').getUTCDay()];
+// Quantos dias do estágio caem no período, contando o primeiro e o último.
 export const diasDoEstagio = (inicio, fim, dias) => {
   let n = 0;
   for (const d = new Date(inicio + 'T00:00Z'), f = new Date(fim + 'T00:00Z'); d <= f; d.setUTCDate(d.getUTCDate() + 1))

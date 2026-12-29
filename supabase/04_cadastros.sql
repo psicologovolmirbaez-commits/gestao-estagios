@@ -85,7 +85,30 @@ end $$;
 
 create or replace function public.faculdade_salvar(p_id text, p_dados jsonb, p_versao timestamptz) returns jsonb language sql security definer set search_path = '' as $$ select privado.salvar('faculdades', p_id, p_dados, p_versao) $$;
 
-create or replace function public.paciente_salvar(p_id text, p_dados jsonb, p_versao timestamptz) returns jsonb language sql security definer set search_path = '' as $$ select privado.salvar('pacientes', p_id, p_dados, p_versao) $$;
+-- Cancela o que o paciente ainda tem pela frente. Realizados e faltas ficam, porque contam nas horas.
+create or replace function privado.paciente_desmarcar(p_id text) returns integer language plpgsql security definer set search_path = '' as $$
+declare v_n integer;
+begin
+  update public.registros set dados = dados || '{"situacao":"Cancelado"}', atualizado_em = clock_timestamp()
+    where colecao = 'atendimentos' and dados->>'paciente' = p_id and privado.situacao_atendimento(dados) = 'Agendado';
+  get diagnostics v_n = row_count;
+  return v_n;
+end $$;
+
+-- Quem deixa o tratamento sai também da agenda. p_cancelar é quantos atendimentos a pessoa viu e confirmou; se a agenda mudou, nada é gravado.
+create or replace function public.paciente_salvar(p_id text, p_dados jsonb, p_versao timestamptz, p_cancelar integer default 0) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_antes jsonb; v jsonb; v_n integer;
+begin
+  perform privado.so_adm();
+  perform privado.travar_agenda();
+  v_antes := privado.dados_de('pacientes', p_id);
+  v := privado.salvar('pacientes', p_id, p_dados, p_versao);
+  if v_antes->>'status' = 'Em tratamento' and v->'dados'->>'status' <> 'Em tratamento' then
+    v_n := privado.paciente_desmarcar(p_id);
+    if v_n is distinct from p_cancelar then raise exception 'Este paciente tem % pela frente. Feche e abra de novo para conferir antes de salvar.', case v_n when 1 then '1 atendimento' else v_n || ' atendimentos' end; end if;
+  end if;
+  return v;
+end $$;
 
 -- Muda a clínica do paciente e anota a transferência. Os atendimentos já registrados ficam como estão.
 create or replace function public.paciente_transferir(p_id text, p_clinica text, p_data date) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -137,15 +160,13 @@ begin
     v_saida := privado.sair(p_id, p_marca, p_cancelar);
   end if;
   if p_colecao = 'pacientes' then
-    update public.registros set dados = dados || '{"situacao":"Cancelado"}', atualizado_em = clock_timestamp()
-      where colecao = 'atendimentos' and dados->>'paciente' = p_id and privado.situacao_atendimento(dados) = 'Agendado';
-    get diagnostics v_n = row_count;
+    v_n := privado.paciente_desmarcar(p_id);
   end if;
   if p_colecao = 'estagiarios' then perform privado.estagio_excluir(p_id); else delete from public.registros where colecao = p_colecao and id = p_id; end if;
   return jsonb_build_object('cancelados', v_n) || v_saida;
 end $$;
 
--- Desfaz a última exclusão de um cadastro. Do paciente e do estagiário, voltam também os compromissos que mudaram com ela, menos os que já não cabem na agenda.
+-- Desfaz a última exclusão de um cadastro. Do paciente e do estagiário, voltam também os compromissos que mudaram com ela; do atendimento semanal, os excluídos junto. Fica de fora o que já não cabe na agenda.
 create or replace function public.exclusao_desfazer(p_colecao text, p_id text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare h public.historico; a record; v_volta integer := 0; v_fica integer := 0;
 begin
@@ -162,6 +183,14 @@ begin
         and (x.antes->>'paciente' = p_id or x.antes->>'estagiario' = p_id or x.antes->'presentes' ? p_id) loop
       if a.colecao <> 'reunioes' and privado.choque(a.colecao, a.registro, a.antes) is not null then v_fica := v_fica + 1; continue; end if;
       update public.registros set dados = a.antes || case a.colecao when 'atendimentos' then jsonb_build_object('situacao', privado.situacao_atendimento(a.antes)) else '{}' end, atualizado_em = clock_timestamp() where colecao = a.colecao and id = a.registro;
+      v_volta := v_volta + 1;
+    end loop;
+  end if;
+  if p_colecao = 'atendimentos' and h.antes->>'serie' <> '' then
+    for a in select x.registro, x.antes from public.historico x where x.colecao = 'atendimentos' and x.acao = 'excluiu' and x.quando = h.quando and x.registro <> p_id
+        and x.antes->>'serie' = h.antes->>'serie' and privado.dados_de('atendimentos', x.registro) is null order by x.id loop
+      if privado.choque('atendimentos', a.registro, a.antes) is not null then v_fica := v_fica + 1; continue; end if;
+      perform privado.gravar_evento('atendimentos', a.registro, privado.conferido('atendimentos', a.antes, a.antes, true), null);
       v_volta := v_volta + 1;
     end loop;
   end if;

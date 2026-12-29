@@ -1,10 +1,10 @@
 // Publicação da política de uso.
-import { fecha } from '../base/dialogo.js?v=68';
-import { esc, toast } from '../base/dom.js?v=68';
-import { abreDialogo, acoes, aoEnviar } from '../base/formulario.js?v=68';
-import { RASCUNHO_POLITICA } from '../base/politica.js?v=68';
-import { abrir } from './abrir.js?v=68';
-import { lido } from './lido.js?v=68';
+import { fecha } from '../base/dialogo.js?v=69';
+import { esc, toast } from '../base/dom.js?v=69';
+import { abreDialogo, acoes, aoEnviar } from '../base/formulario.js?v=69';
+import { RASCUNHO_POLITICA } from '../base/politica.js?v=69';
+import { abrir } from './abrir.js?v=69';
+import { lido } from './lido.js?v=69';
 
 export function formPolitica() {
   abreDialogo(

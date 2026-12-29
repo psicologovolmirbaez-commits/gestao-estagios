@@ -68,7 +68,7 @@ $$;
 -- Um cadastro vazio, com todos os campos. Campo opcional sem valor fica vazio, nunca ausente.
 create or replace function privado.modelo(p_colecao text) returns jsonb language sql immutable set search_path = '' as $$
   select case p_colecao
-    when 'atendimentos' then '{"clinica":"","data":"","hora":"","duracao":"","estagiario":"","obs":"","paciente":"","psicologo":"","participa":true,"situacao":""}'::jsonb
+    when 'atendimentos' then '{"clinica":"","data":"","hora":"","duracao":"","estagiario":"","obs":"","paciente":"","psicologo":"","participa":true,"situacao":"","serie":""}'::jsonb
     when 'supervisoes' then '{"clinica":"","data":"","hora":"","duracao":"","estagiario":"","obs":"","forma":"","situacao":"","resposta":""}'
     when 'config' then '{"dias":[],"inicio":"","fim":"","duracao":""}'
     else (select jsonb_object_agg(campo, case tipo when 'marca' then to_jsonb(campo <> 'ampliada') when 'lista' then '[]' when 'presentes' then '[]' when 'arquivo' then 'null' else '""' end) from privado.campos(p_colecao))
@@ -193,7 +193,10 @@ begin
   if trim(coalesce(p->>'psicologo', '')) = '' or length(p->>'psicologo') > 300 then raise exception 'Informe o psicólogo encarregado.'; end if;
   if coalesce(p->>'situacao', '') <> all (array['Agendado','Realizado','Faltou','Cancelado']) then raise exception 'Escolha a situação.'; end if;
   if jsonb_typeof(p->'participa') is distinct from 'boolean' then raise exception 'Informe se o psicólogo participa.'; end if;
-  v := v || jsonb_build_object('paciente', p->>'paciente', 'psicologo', trim(p->>'psicologo'), 'participa', p->'participa', 'situacao', p->>'situacao');
+  -- A série dos atendimentos semanais nunca vem da tela: quem a cria é atendimento_repetir. Vazia quando o atendimento não se repete.
+  if p_antigo and coalesce(p->>'serie', '') !~ '^(r[0-9a-f-]{36})?$' then raise exception 'Confira a repetição do atendimento.'; end if;
+  v := v || jsonb_build_object('paciente', p->>'paciente', 'psicologo', trim(p->>'psicologo'), 'participa', p->'participa', 'situacao', p->>'situacao',
+    'serie', coalesce(case when p_antigo then p->>'serie' else p_antes->>'serie' end, ''));
   -- "Agendado" ou "Realizado" sai do horário, não do que a tela mandou.
   return v || jsonb_build_object('situacao', privado.situacao_atendimento(v));
 end $$;

@@ -1,11 +1,11 @@
 // O que cada cadastro tem (campos, colunas, nomes) e as consultas sobre os dados abertos.
-import { ATIVIDADES, CAMPOS_FICHA } from '../regras/campos.js?v=68';
-import { horasDe, nomeCurto, papel } from '../regras/estagio.js?v=68';
-import { pontua } from '../regras/numeros.js?v=68';
-import { ABORDAGENS, ASSUNTOS, CLINICAS, ENCERRADOS, EXTERNA, SITUACOES, SITUACOES_SUPERVISAO, TIPOS_ESTAGIO } from '../regras/opcoes.js?v=68';
-import { fh } from '../regras/tempo.js?v=68';
-import { dataBr, iso } from './datas.js?v=68';
-import { estado } from './estado.js?v=68';
+import { ATIVIDADES, CAMPOS_FICHA } from '../regras/campos.js?v=69';
+import { horasDe, nomeCurto, papel } from '../regras/estagio.js?v=69';
+import { pontua } from '../regras/numeros.js?v=69';
+import { ABORDAGENS, ASSUNTOS, CLINICAS, ENCERRADOS, EXTERNA, SITUACOES, SITUACOES_SUPERVISAO, TIPOS_ESTAGIO } from '../regras/opcoes.js?v=69';
+import { fh } from '../regras/tempo.js?v=69';
+import { dataBr, iso } from './datas.js?v=69';
+import { estado } from './estado.js?v=69';
 
 const clinica = { k: 'clinica', l: 'Clínica', t: 'sel', o: CLINICAS, req: 1 };
 const psi = { k: 'psicologo', l: 'Psicólogo encarregado', t: 'text', req: 1, d: () => estado.responsavel, list: 1 };
@@ -117,17 +117,17 @@ export const CADASTROS = {
     f: [
       clinica,
       { k: 'paciente', l: 'Paciente', t: 'ref', r: 'pacientes', req: 1, so: 'Em tratamento' },
-      { k: 'estagiario', l: 'Estagiário', t: 'ref', r: 'estagiarios', vz: 'Nenhum, só o psicólogo', papel: 1, so: 'Ativo' },
+      psi,
       { k: 'data', l: 'Data', t: 'date', req: 1, d: () => iso(new Date()) },
       { k: 'hora', l: 'Horário', t: 'time', req: 1 },
       { k: 'duracao', l: 'Duração em minutos', t: 'number', d: 50, req: 1, min: 1 },
-      psi,
+      { k: 'estagiario', l: 'Estagiário', t: 'ref', r: 'estagiarios', vz: 'Nenhum, só o psicólogo', papel: 1, so: 'Ativo' },
       {
         k: 'participa',
         l: 'Psicólogo participa do atendimento',
         t: 'marca',
         d: true,
-        h: 'Com a marcação, o horário fica ocupado para o estagiário e para o psicólogo.',
+        h: 'Ocupa também o horário do psicólogo.',
       },
       { k: 'situacao', l: 'Situação', t: 'sel', o: SITUACOES, d: 'Agendado', req: 1, h: 'Passa a Realizado sozinho quando o horário termina.' },
       { k: 'obs', l: 'Observações', t: 'area', w: 1 },
@@ -262,6 +262,7 @@ export const branco = c => ({
       .map(f => [f.k, ['dias', 'multi'].includes(f.t) ? [] : f.t === 'marca' ? !!f.d : f.t === 'file' ? null : '']),
   ),
   ...(c === 'pacientes' && { transferencias: [] }),
+  ...(c === 'atendimentos' && { serie: '' }),
 });
 // O que as regras da agenda precisam saber: os cadastros e como se chama cada um.
 export const agenda = () => ({ dados: estado.dados, nome: nomeDe, responsavel: estado.responsavel });

@@ -83,3 +83,70 @@ begin
   update public.registros set dados = v, atualizado_em = v_nova where colecao = 'atendimentos' and id = p_id;
   return jsonb_build_object('dados', v, 'versao', v_nova);
 end $$;
+
+-- Atendimento semanal: cada data é um atendimento comum, e os da mesma repetição têm o mesmo código em "serie".
+-- Grava todas as datas ou nenhuma. A tela mostra antes as que têm conflito, e a pessoa escolhe. Mesmo limite de limiteRepetir() em regras/repeticao.js.
+create or replace function public.atendimento_repetir(p_dados jsonb, p_datas date[]) returns integer language plpgsql security definer set search_path = '' as $$
+declare d date; v_datas date[] := array(select distinct x from unnest(p_datas) x where x is not null order by x); v_serie text := 'r' || gen_random_uuid(); v jsonb;
+begin
+  perform privado.so_adm();
+  perform privado.travar_agenda();
+  if jsonb_typeof(p_dados) is distinct from 'object' then raise exception 'Confira os dados.'; end if;
+  if cardinality(v_datas) < 2 or cardinality(v_datas) is distinct from cardinality(p_datas) then raise exception 'Escolha pelo menos duas datas.'; end if;
+  if v_datas[cardinality(v_datas)] > v_datas[1] + interval '6 months' then raise exception 'A repetição vai até 6 meses depois da primeira data.'; end if;
+  foreach d in array v_datas loop
+    if (d - v_datas[1]) % 7 <> 0 then raise exception 'As datas precisam cair no mesmo dia da semana.'; end if;
+    v := privado.conferido('atendimentos', '{}', p_dados || jsonb_build_object('data', d::text, 'situacao', 'Agendado'), false) || jsonb_build_object('serie', v_serie);
+    perform privado.gravar_evento('atendimentos', 'i' || gen_random_uuid(), v, null);
+  end loop;
+  return cardinality(v_datas);
+end $$;
+
+-- Os próximos da mesma repetição que ainda vão acontecer. Mesma regra de seguintes() em regras/repeticao.js.
+create or replace function privado.serie_seguintes(p_id text) returns setof public.registros language sql stable security definer set search_path = '' as $$
+  select r.* from public.registros a join public.registros r on r.colecao = 'atendimentos' and r.id <> a.id and r.dados->>'serie' = a.dados->>'serie'
+  where a.colecao = 'atendimentos' and a.id = p_id and a.dados->>'serie' <> '' and privado.situacao_atendimento(r.dados) = 'Agendado'
+    and concat(r.dados->>'data', ' ', r.dados->>'hora') > concat(a.dados->>'data', ' ', a.dados->>'hora')
+  order by r.dados->>'data', r.dados->>'hora', r.id
+$$;
+
+-- Aplica a mudança de um atendimento também aos seguintes da repetição, ou a nenhum. Só passa adiante o que mudou neste: o que já era diferente nos outros fica.
+-- Mudar a data empurra os seguintes pelo mesmo número de dias. "Faltou" é só deste; "Cancelado" vale para todos.
+create or replace function public.atendimento_serie_salvar(p_id text, p_dados jsonb, p_versao timestamptz) returns integer language plpgsql security definer set search_path = '' as $$
+declare v_antes jsonb; v jsonb; v_muda jsonb; v_dias integer; v_ids text[]; i text; v_dado jsonb; v_aviso text;
+begin
+  perform privado.so_adm();
+  perform privado.travar_agenda();
+  v_antes := privado.dados_de('atendimentos', p_id);
+  if v_antes is null then raise exception 'Este atendimento não existe mais.'; end if;
+  perform privado.conferir_versao('atendimentos', p_id, p_versao);
+  v := privado.conferido('atendimentos', v_antes, p_dados, false);
+  v_dias := (v->>'data')::date - (v_antes->>'data')::date;
+  select coalesce(jsonb_object_agg(key, value), '{}') into v_muda from jsonb_each(v) where key not in ('data', 'situacao') and value is distinct from v_antes->key;
+  if v->>'situacao' = 'Cancelado' and v_antes->>'situacao' <> 'Cancelado' then v_muda := v_muda || '{"situacao":"Cancelado"}'; end if;
+  v_ids := array(select id from privado.serie_seguintes(p_id));
+  update public.registros set dados = v, atualizado_em = clock_timestamp() where colecao = 'atendimentos' and id = p_id;
+  foreach i in array v_ids loop
+    v_dado := privado.dados_de('atendimentos', i);
+    v_dado := privado.conferido('atendimentos', v_dado, v_dado || v_muda || jsonb_build_object('data', ((v_dado->>'data')::date + v_dias)::text), false);
+    update public.registros set dados = v_dado, atualizado_em = clock_timestamp() where colecao = 'atendimentos' and id = i;
+  end loop;
+  -- O horário é conferido só depois de todos mudarem, para um não esbarrar no lugar antigo do outro.
+  foreach i in array p_id || v_ids loop
+    v_aviso := privado.choque('atendimentos', i, privado.dados_de('atendimentos', i));
+    if v_aviso is not null then raise exception 'Nada foi alterado. %', v_aviso; end if;
+  end loop;
+  return 1 + cardinality(v_ids);
+end $$;
+
+create or replace function public.atendimento_serie_excluir(p_id text, p_versao timestamptz) returns integer language plpgsql security definer set search_path = '' as $$
+declare v_ids text[];
+begin
+  perform privado.so_adm();
+  perform privado.travar_agenda();
+  if p_versao is null then raise exception 'Este cadastro mudou depois que você abriu. Feche e abra de novo para ver como está.'; end if;
+  perform privado.conferir_versao('atendimentos', p_id, p_versao);
+  v_ids := p_id || array(select id from privado.serie_seguintes(p_id));
+  delete from public.registros where colecao = 'atendimentos' and id = any (v_ids);
+  return cardinality(v_ids);
+end $$;

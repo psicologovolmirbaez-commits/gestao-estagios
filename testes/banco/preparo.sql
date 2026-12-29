@@ -19,7 +19,7 @@ declare m text; begin
   if m !~ aviso then raise exception 'FALHOU: % (aviso: %)', nome, m; end if;
   return 'ok  ' || nome; end $$;
 create function t.at(o jsonb default '{}') returns jsonb language sql as $$
-  select '{"clinica":"Canoas","paciente":"p1","estagiario":"e1","data":"2040-01-10","hora":"10:00","duracao":50,"psicologo":"Volmir Baez","participa":true,"situacao":"Agendado","obs":""}'::jsonb || o $$;
+  select '{"clinica":"Canoas","paciente":"p1","estagiario":"e1","data":"2040-01-10","hora":"10:00","duracao":50,"psicologo":"Volmir Baez","participa":true,"situacao":"Agendado","obs":"","serie":""}'::jsonb || o $$;
 create function t.su(o jsonb default '{}') returns jsonb language sql as $$
   select '{"clinica":"Canoas","estagiario":"e1","data":"2040-02-10","hora":"10:00","duracao":50,"forma":"Presencial","situacao":"Confirmada","obs":"","resposta":""}'::jsonb || o $$;
 -- De um estagiário, a ficha inteira: o estágio com os dados da pessoa.

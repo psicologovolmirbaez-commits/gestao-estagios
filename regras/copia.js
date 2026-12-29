@@ -1,7 +1,7 @@
 // Cópia de segurança: confere o arquivo e separa o que falta ou mudou em relação aos cadastros atuais.
 // Só a cópia do formato atual é restaurada. Mudou o formato dos cadastros no banco, aumente o número.
 export const FORMATO_COPIA = 'gestao-de-estagios',
-  VERSAO_COPIA = 4;
+  VERSAO_COPIA = 5;
 
 // Diz "versao" quando é de outra versão do sistema, "ruim" quando não é uma cópia, ou nada quando serve.
 export function defeitoDaCopia(j, colecoes) {

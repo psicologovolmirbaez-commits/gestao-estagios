@@ -14,10 +14,10 @@ const TIPOS = { '.js': 'text/javascript', '.html': 'text/html', '.svg': 'image/s
 const FOTOS = process.env.FOTOS; // pasta para guardar as imagens; sem ela, nenhuma é feita
 
 export const lit = x => (x === null || x === undefined ? 'null' : "'" + (typeof x === 'object' ? JSON.stringify(x) : String(x)).replace(/'/g, "''") + "'");
-const TEXTOS = ['p_cancelar', 'p_devolver', 'p_ids']; // parâmetros que no banco são listas
+const TEXTOS = ['p_cancelar', 'p_devolver', 'p_ids', 'p_datas']; // parâmetros que no banco são listas
 const parametros = a =>
   Object.entries(a)
-    .map(([k, v]) => `${k}=>${TEXTOS.includes(k) ? lit(`{${v.join(',')}}`) : lit(v)}`)
+    .map(([k, v]) => `${k}=>${TEXTOS.includes(k) && Array.isArray(v) ? lit(`{${v.join(',')}}`) : lit(v)}`)
     .join(',');
 
 // "dados" é um arquivo da pasta dados; "comServidor" liga a função "servidor" de verdade, com Drive e e-mail imitados; com o nome de outra função, liga essa.

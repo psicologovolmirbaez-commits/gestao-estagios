@@ -86,7 +86,7 @@ grant execute on function
 -- 04_cadastros
 grant execute on function
   public.faculdade_salvar(text, jsonb, timestamptz),
-  public.paciente_salvar(text, jsonb, timestamptz),
+  public.paciente_salvar(text, jsonb, timestamptz, integer),
   public.paciente_transferir(text, text, date),
   public.reuniao_salvar(text, jsonb, timestamptz),
   public.estudo_salvar(text, jsonb, timestamptz),
@@ -96,7 +96,10 @@ grant execute on function
 -- 05_agenda
 grant execute on function
   public.atendimento_salvar(text, jsonb, timestamptz),
-  public.atendimento_situacao(text, text)
+  public.atendimento_situacao(text, text),
+  public.atendimento_repetir(jsonb, date[]),
+  public.atendimento_serie_salvar(text, jsonb, timestamptz),
+  public.atendimento_serie_excluir(text, timestamptz)
   to authenticated;
 -- 06_supervisao
 grant execute on function

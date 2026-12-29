@@ -1,19 +1,21 @@
 // Formulário de inclusão e edição dos cadastros.
-import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=68';
-import { ligaNumero, mostraErro } from '../base/campo.js?v=68';
-import { fecha } from '../base/dialogo.js?v=68';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=68';
-import { estado } from '../base/estado.js?v=68';
-import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=68';
-import { confereAgenda } from '../regras/conflito.js?v=68';
-import { emailRepetido, mesmoEmail } from '../regras/estagio.js?v=68';
-import { limpaNumero, pontua } from '../regras/numeros.js?v=68';
-import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=68';
-import { confereLimite } from '../regras/tempo.js?v=68';
-import { aDesmarcar, desfeita, exclui, FALHA, salva } from '../servicos/gravar.js?v=68';
-import { abreSaida } from './saida.js?v=68';
-import { avisoDoTermino, respondeSup } from './supervisao.js?v=68';
-import { transfere } from './transferencia.js?v=68';
+import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=69';
+import { ligaNumero, mostraErro } from '../base/campo.js?v=69';
+import { fecha } from '../base/dialogo.js?v=69';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=69';
+import { estado } from '../base/estado.js?v=69';
+import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=69';
+import { confereAgenda } from '../regras/conflito.js?v=69';
+import { emailRepetido, mesmoEmail } from '../regras/estagio.js?v=69';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=69';
+import { seguintes } from '../regras/repeticao.js?v=69';
+import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=69';
+import { confereLimite } from '../regras/tempo.js?v=69';
+import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=69';
+import { contaAtendimentos, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=69';
+import { abreSaida } from './saida.js?v=69';
+import { avisoDoTermino, respondeSup } from './supervisao.js?v=69';
+import { transfere } from './transferencia.js?v=69';
 
 // formulário
 // "so" limita a lista a uma situação. Quem já está no registro continua aparecendo, mesmo que a situação tenha mudado.
@@ -88,9 +90,11 @@ export function abreFormulario(c, id, vals) {
       : ''
   }<datalist id="psis">${ps.map(p => `<option value="${esc(p)}">`).join('')}</datalist>${gs.map(([g, fs]) => `<fieldset>${g ? `<legend>${g}</legend>` : ''}${fs.map(f => campo(f, x[f.k], x.clinica)).join('')}</fieldset>`).join('')}${c === 'supervisoes' ? '<p class="guarda av" id="c_termino" role="status" hidden></p>' : ''}<p class="err" id="ferro" role="alert" hidden></p><div class="act">${id && !(c === 'supervisoes' && pedidaPeloAluno(id)) ? '<button type="button" class="bad" id="exc">Excluir</button>' : ''}<button type="button" class="r" data-fecha="1">Cancelar</button><button class="pri" id="ok">Salvar</button></div>${BOTAO_FECHAR}</form>`;
   for (const f of s.f) if (f.n && $('c_' + f.k)) ligaNumero($('c_' + f.k), f.n);
+  if (c === 'atendimentos') montaRepeticao(id, estado.edicao.base);
   veParticipa();
   veSituacao();
   veTermino();
+  if (c === 'atendimentos') veRepeticao(leFormulario());
   if (!$('dlg').open) $('dlg').showModal();
   $('dlg').scrollTop = 0;
 }
@@ -140,16 +144,29 @@ $('dlg').addEventListener('submit', async e => {
   if (e.target.id === 'fresp') return respondeSup(e.target, e.submitter);
   if (!estado.edicao) return;
   const b = $('ok'),
-    { c, id, base, versao } = estado.edicao;
+    { c, id, base, versao } = estado.edicao,
+    rotulo = c === 'atendimentos' ? b.textContent : 'Salvar';
   b.disabled = true;
   b.textContent = 'Salvando…';
   let sobe = null;
   try {
     const novo = { ...base, ...leFormulario() },
+      datas = c === 'atendimentos' && !id ? datasEscolhidas(novo) : null,
+      toda = c === 'atendimentos' && mudaToda(),
       a = $('c_arquivo')?.files[0],
       velho = base.arquivo?.id,
-      tempo =
-        estado.edicao.c === 'estagiarios' ? confereLimite(novo) || emailRepetido(estado.dados.estagiarios, id, novo) : confereAgenda(agenda(), c, id, novo);
+      ag = agenda();
+    if (datas) {
+      if (!datas.length) throw { m: 'Escolha pelo menos uma data.' };
+      novo.data = datas[0];
+      novo.situacao = 'Agendado';
+    }
+    // Os seguintes mudam junto: o lugar antigo deles não conta como conflito.
+    if (toda) {
+      const l = seguintes(estado.dados.atendimentos, base);
+      ag.dados = { ...ag.dados, atendimentos: ag.dados.atendimentos.filter(a => !l.includes(a)) };
+    }
+    const tempo = estado.edicao.c === 'estagiarios' ? confereLimite(novo) || emailRepetido(estado.dados.estagiarios, id, novo) : confereAgenda(ag, c, id, novo);
     if (tempo) throw tempo;
     // O e-mail é a chave de entrada do aluno: a troca pede uma segunda confirmação.
     if (c === 'estagiarios' && id && base.email && mesmoEmail(base.email) !== mesmoEmail(novo.email) && b.dataset.email !== mesmoEmail(novo.email)) {
@@ -164,6 +181,18 @@ $('dlg').addEventListener('submit', async e => {
       );
       return;
     }
+    // Quem deixa o tratamento sai da agenda, com a confirmação de quantos atendimentos serão cancelados.
+    const cancela = c === 'pacientes' && id && base.status === 'Em tratamento' && novo.status !== 'Em tratamento' ? aDesmarcar(id).length : 0;
+    if (cancela && b.dataset.cancela !== String(cancela)) {
+      b.dataset.cancela = cancela;
+      b.disabled = false;
+      b.textContent = 'Confirmar e salvar';
+      mostraErro(
+        $('ferro'),
+        `${cancela === 1 ? 'O atendimento que ainda não aconteceu será cancelado' : `Os ${cancela} atendimentos que ainda não aconteceram serão cancelados`}.`,
+      );
+      return;
+    }
     if (a) {
       if (!/^(application\/pdf|video\/(mp4|webm))$/.test(a.type)) throw { m: 'Escolha um arquivo em PDF, MP4 ou WebM.' };
       if (a.size > 32 * 1048576) throw { m: 'O arquivo passa de 32 MB. Use um link para ele.' };
@@ -175,16 +204,20 @@ $('dlg').addEventListener('submit', async e => {
       }
       novo.arquivo = { id: sobe.id, nome: a.name, tipo: a.type };
     } else if ($('c_tira')?.checked) delete novo.arquivo;
-    await salva(c, id || 'i' + crypto.randomUUID(), novo, versao);
+    const n = toda ? quantosDaSerie() : (datas?.length ?? 1);
+    if (toda) await salvaSerie(base, novo, versao);
+    else if (n > 1) await repete(novo, datas);
+    else if (c === 'pacientes' && id) await salvaPaciente(id, novo, versao, cancela);
+    else await salva(c, id || 'i' + crypto.randomUUID(), novo, versao);
     if (velho && velho !== novo.arquivo?.id && !estado.demo) estado.anexos?.delete(velho).catch(() => {});
     fecha();
-    toast('Salvo.');
+    toast(toda ? `${contaAtendimentos(n)} alterados.` : n > 1 ? `${contaAtendimentos(n)} marcados.` : 'Salvo.');
   } catch (x) {
     if (sobe) estado.anexos.delete(sobe.id).catch(() => {});
     if ($('ferro')) {
       mostraErro($('ferro'), x?.m || FALHA);
       b.disabled = false;
-      b.textContent = 'Salvar';
+      b.textContent = rotulo;
     }
   }
 });
@@ -217,17 +250,26 @@ $('dlg').addEventListener('change', e => {
     veParticipa();
     veTermino();
     if (e.target.id !== 'c_situacao') veSituacao();
+    if (estado.edicao.c === 'atendimentos') veRepeticao(leFormulario(), e.target);
   }
+});
+$('dlg').addEventListener('click', e => {
+  const b = e.target.closest('[data-toda]');
+  if (!b) return;
+  escolheToda(b);
+  veRepeticao(leFormulario());
 });
 // Botão Excluir do formulário: o primeiro toque pede a confirmação.
 export async function excluiAberto(b) {
   const d = b.dataset;
   const { c, id, base, versao } = estado.edicao,
-    n = c === 'pacientes' ? aDesmarcar(id).length : 0;
+    n = c === 'pacientes' ? aDesmarcar(id).length : 0,
+    toda = c === 'atendimentos' && mudaToda();
   if (c === 'estagiarios') return abreSaida(id, 'excluir', versao);
   if (!d.ok) {
     d.ok = 1;
     b.textContent = 'Confirmar exclusão';
+    if (toda) mostraErro($('ferro'), `Este atendimento e os seguintes serão excluídos, ${quantosDaSerie()} no total.`);
     if (n)
       mostraErro(
         $('ferro'),
@@ -236,6 +278,11 @@ export async function excluiAberto(b) {
     return;
   }
   try {
+    if (toda) {
+      const [k, volta] = await excluiSerie(base, versao);
+      fecha();
+      return toast(`${contaAtendimentos(k)} excluídos.`, () => desfeita(volta));
+    }
     const [canc, desfaz] = await exclui(c, id, base, versao);
     fecha();
     const q = !estado.demo && base.arquivo?.id;

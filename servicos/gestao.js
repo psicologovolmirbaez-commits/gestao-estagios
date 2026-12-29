@@ -65,6 +65,27 @@ export const criarServicos = ({ rpc, dados }) => {
       await rpc('estagiario_apagar_de_vez', { p_id });
       await dados.recarregar(['supervisoes']).catch(() => {});
     },
+    // Atendimento semanal: devolvem quantos foram gravados ou excluídos. Os outros da série só chegam lendo a lista de novo.
+    repetir: async (p_dados, p_datas) => {
+      const n = await chama('atendimentos', 'atendimento_repetir', { p_dados, p_datas });
+      await dados.recarregar(['atendimentos']).catch(() => {});
+      return n;
+    },
+    salvarSerie: async (p_id, p_dados, p_versao) => {
+      const n = await chama('atendimentos', 'atendimento_serie_salvar', { p_id, p_dados, p_versao });
+      await dados.recarregar(['atendimentos']).catch(() => {});
+      return n;
+    },
+    excluirSerie: async (p_id, p_versao) => {
+      const n = await chama('atendimentos', 'atendimento_serie_excluir', { p_id, p_versao });
+      await dados.recarregar(['atendimentos']).catch(() => {});
+      return n;
+    },
+    // Quem deixa o tratamento sai da agenda. "p_cancelar" é quantos atendimentos a pessoa confirmou.
+    salvarPaciente: async (id, p_dados, p_versao, p_cancelar) => {
+      await grava('pacientes', id, 'paciente_salvar', { p_dados, p_versao, p_cancelar });
+      if (p_cancelar) await dados.recarregar(['atendimentos']).catch(() => {});
+    },
     situacao: (id, p_situacao) => grava('atendimentos', id, 'atendimento_situacao', { p_situacao }),
     responder: (id, p_situacao, p_resposta) => grava('supervisoes', id, 'supervisao_responder', { p_situacao, p_resposta }),
     transferir: (id, p_clinica, p_data) => grava('pacientes', id, 'paciente_transferir', { p_clinica, p_data }),

@@ -1,18 +1,20 @@
 // Ficha de um cadastro, só para ver, com as ações dela.
-import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=68';
-import { mostraErro } from '../base/campo.js?v=68';
-import { dataBr, iso } from '../base/datas.js?v=68';
-import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=68';
-import { estado } from '../base/estado.js?v=68';
-import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=68';
-import { ATIVIDADES, CAMPOS_APAGAVEIS, ESTUDO } from '../regras/campos.js?v=68';
-import { conflito } from '../regras/conflito.js?v=68';
-import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=68';
-import { ENCERRADOS } from '../regras/opcoes.js?v=68';
-import { fh } from '../regras/tempo.js?v=68';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=68';
-import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=68';
-import { avisoDoTermino } from './supervisao.js?v=68';
+import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=69';
+import { mostraErro } from '../base/campo.js?v=69';
+import { dataBr, iso } from '../base/datas.js?v=69';
+import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=69';
+import { estado } from '../base/estado.js?v=69';
+import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=69';
+import { ATIVIDADES, CAMPOS_APAGAVEIS, ESTUDO } from '../regras/campos.js?v=69';
+import { conflito } from '../regras/conflito.js?v=69';
+import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=69';
+import { ENCERRADOS } from '../regras/opcoes.js?v=69';
+import { fh } from '../regras/tempo.js?v=69';
+import { seguintes } from '../regras/repeticao.js?v=69';
+import { FALHA, gravaNoExemplo, salvaSerie, servico } from '../servicos/gravar.js?v=69';
+import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=69';
+import { contaAtendimentos, esteEos } from './repeticao.js?v=69';
+import { avisoDoTermino } from './supervisao.js?v=69';
 
 // Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
 const versoesDe = l => Object.fromEntries(l.map(h => [h.id, estado.servicos?.versao('horas', h.id)]));
@@ -153,7 +155,8 @@ export function abreFicha(c, id) {
   $('dlg').scrollTop = 0;
 }
 // Situação trocada na ficha do atendimento: grava na hora e avisa ali mesmo.
-export async function mudaSit(t) {
+// Ao cancelar um atendimento semanal que ainda tem outros pela frente, pergunta antes até onde vai. "toda" é a resposta.
+export async function mudaSit(t, toda) {
   const x = estado.dados.atendimentos.find(a => a.id === t.dataset.sit);
   if (!x) return;
   const novo = { ...x, situacao: t.value };
@@ -165,6 +168,16 @@ export async function mudaSit(t) {
     if (erro) mostraErro(p, m);
     else p.hidden = false;
   };
+  $('sitq')?.remove();
+  const l = t.value === 'Cancelado' && x.situacao !== 'Cancelado' ? seguintes(estado.dados.atendimentos, x) : [];
+  if (l.length && toda === undefined) {
+    $('ferro').hidden = true;
+    $('ferro').insertAdjacentHTML(
+      'afterend',
+      `<div class="guarda" id="sitq" role="status"><p>Este atendimento se repete toda semana. O que você quer cancelar?</p><div class="bar"><button data-cancela="">Só este</button><button data-cancela="1">${esteEos(l.length)}</button></div></div>`,
+    );
+    return;
+  }
   const cf = x.situacao === 'Cancelado' && conflito(agenda(), x.id, novo);
   if (cf) {
     t.value = x.situacao;
@@ -172,12 +185,17 @@ export async function mudaSit(t) {
   }
   t.disabled = true;
   try {
-    if (estado.demo) gravaNoExemplo('atendimentos', x.id, novo);
+    if (toda) await salvaSerie(x, novo, estado.servicos?.versao('atendimentos', x.id) ?? null);
+    else if (estado.demo) gravaNoExemplo('atendimentos', x.id, novo);
     else await servico().situacao(x.id, novo.situacao);
-    diz('Situação atualizada.');
+    diz(toda ? `${contaAtendimentos(l.length + 1)} cancelados.` : 'Situação atualizada.');
   } catch (e) {
     t.value = x.situacao;
     diz(e?.m || FALHA, 1);
   }
   t.disabled = false;
 }
+$('dlg').addEventListener('click', e => {
+  const b = e.target.closest('#sitq [data-cancela]');
+  if (b) mudaSit($('dlg').querySelector('[data-sit]'), !!b.dataset.cancela);
+});
