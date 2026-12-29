@@ -1,8 +1,8 @@
 // Campos da ficha do estagiário. Servem ao cadastro por convite e à tela do administrador.
-// g: título de um bloco; passo: começa uma etapa do cadastro; adm: só na tela do administrador; hc: dica no cadastro.
+// g: título de um bloco; passo: começa uma etapa do cadastro; adm: só na tela do administrador; hc: dica no cadastro; quando é função, recebe o nome do responsável.
 // n: telefone, CEP ou ramal, que têm máscara e ficam gravados só com os números.
 // op: não obrigatório no cadastro, com o texto que aparece ao lado do nome do campo.
-import { CIDADES_RS } from './cidades.js?v=64';
+import { CIDADES_RS } from './cidades.js?v=65';
 
 // Horários da supervisão, de meia em meia hora, das 7h às 22h.
 const HORARIOS = Array.from({ length: 31 }, (_, i) => String(7 + (i >> 1)).padStart(2, '0') + (i % 2 ? ':30' : ':00'));
@@ -28,7 +28,7 @@ export const CAMPOS_FICHA = [
   },
   { k: 'urgTel', l: 'Telefone ou WhatsApp do contato', t: 'tel', n: 'telefone', hc: 'Celular ou fixo, com DDD' },
   { g: 'Dados acadêmicos', passo: 'Faculdade e estágio' },
-  { k: 'faculdade', l: 'Instituição de ensino', t: 'ref', r: 'faculdades', w: 1, req: 1, hc: 'Se a sua não aparecer, peça ao Volmir para incluir.' },
+  { k: 'faculdade', l: 'Instituição de ensino', t: 'ref', r: 'faculdades', w: 1, req: 1, hc: r => `Se a sua não aparecer, peça a ${r} para incluir.` },
   { k: 'semestre', l: 'Semestre', t: 'sel', o: Array.from({ length: 12 }, (_, i) => i + 1 + 'º') },
   { k: 'modalidade', l: 'Modalidade do curso', t: 'sel', o: ['Presencial', 'EAD', 'Híbrido'] },
   { g: 'Estágio' },

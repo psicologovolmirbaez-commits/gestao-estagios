@@ -34,6 +34,7 @@ globalThis.Date = class extends Real {
     return Real.now() + desvio;
   }
 };
+const responsavel = psql('select privado.responsavel()');
 let falhas = 0;
 const compara = (nome, casos, tela, banco, minimo = 1) => {
   const dif = casos.map((c, i) => [c, tela[i], banco[i]]).filter(([, a, b]) => a !== b),
@@ -107,7 +108,7 @@ const compara = (nome, casos, tela, banco, minimo = 1) => {
     });
     const linhas = Object.entries(dados).flatMap(([c, l]) => l.map(({ id, ...d }) => ({ c, id, dados: d })));
     casos.push(...pedidos);
-    tela.push(...pedidos.map(p => conflito({ dados, nome }, p.id, p.x, p.c)?.m ?? ''));
+    tela.push(...pedidos.map(p => conflito({ dados, nome, responsavel }, p.id, p.x, p.c)?.m ?? ''));
     banco.push(
       ...JSON.parse(
         psql(`begin;insert into registros(colecao,id,dados) select x->>'c',x->>'id',x->'dados' from jsonb_array_elements(${json(linhas)}) x;

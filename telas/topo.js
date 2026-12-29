@@ -1,11 +1,11 @@
 // Título, filtros e botão principal de cada tela.
-import { CADASTROS, daClinica } from '../base/cadastros.js?v=64';
-import { $, BOTAO_FILTROS, esc, telaGrande } from '../base/dom.js?v=64';
-import { estado, noPortal } from '../base/estado.js?v=64';
-import { pintaMenu, SUBTITULOS, TELAS_PROPRIAS } from '../base/menu.js?v=64';
-import { ABORDAGENS, CLINICAS } from '../regras/opcoes.js?v=64';
-import { areas } from './areas.js?v=64';
-import { botaoConvidar, diaSel } from './calendario.js?v=64';
+import { CADASTROS, daClinica } from '../base/cadastros.js?v=65';
+import { $, BOTAO_FILTROS, esc, telaGrande } from '../base/dom.js?v=65';
+import { estado, noPortal } from '../base/estado.js?v=65';
+import { pintaMenu, SUBTITULOS, TELAS_PROPRIAS } from '../base/menu.js?v=65';
+import { ABORDAGENS, CLINICAS } from '../regras/opcoes.js?v=65';
+import { areas } from './areas.js?v=65';
+import { botaoConvidar, diaSel } from './calendario.js?v=65';
 
 export function pintaTopo() {
   const P = noPortal(),
@@ -15,7 +15,7 @@ export function pintaTopo() {
   $('ti').innerHTML = P
     ? 'Portal de Estudos'
     : sm
-      ? `<span class="so-g">${h < 5 || h > 17 ? 'Boa noite' : h < 12 ? 'Bom dia' : 'Boa tarde'}, Volmir</span><span class="so-p">Calendário</span>`
+      ? `<span class="so-g">${h < 5 || h > 17 ? 'Boa noite' : h < 12 ? 'Bom dia' : 'Boa tarde'}, ${esc(estado.nome.split(' ')[0])}</span><span class="so-p">Calendário</span>`
       : TELAS_PROPRIAS[estado.tela]
         ? TELAS_PROPRIAS[estado.tela][0]
         : CADASTROS[estado.tela].n;
@@ -23,7 +23,7 @@ export function pintaTopo() {
     TELAS_PROPRIAS[estado.tela] && !P
       ? TELAS_PROPRIAS[estado.tela][1]
       : P
-        ? 'Livros, vídeos e links escolhidos por Volmir Baez'
+        ? 'Livros, vídeos e links escolhidos por ' + estado.responsavel
         : sm
           ? 'Clínicas de Cachoeirinha e Canoas'
           : SUBTITULOS[estado.tela];

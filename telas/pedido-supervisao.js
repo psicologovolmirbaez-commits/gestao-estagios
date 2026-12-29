@@ -1,18 +1,19 @@
 // Pedido de supervisão, pelo estagiário.
-import { hoje, iso } from '../base/datas.js?v=64';
-import { fecha } from '../base/dialogo.js?v=64';
-import { $, esc, tag, toast } from '../base/dom.js?v=64';
-import { abreDialogo, acoes, aoEnviar, SIGLAS, textoDoErro } from '../base/formulario.js?v=64';
-import { avisoTermino } from '../regras/tempo.js?v=64';
-import { abrir } from './abrir.js?v=64';
-import { venceAgenda } from './agenda.js?v=64';
-import { aindaVale, desfeitas, diaCurto, itemAviso, supervisoes } from './avisos-supervisao.js?v=64';
-import { lido } from './lido.js?v=64';
+import { hoje, iso } from '../base/datas.js?v=65';
+import { fecha } from '../base/dialogo.js?v=65';
+import { $, esc, tag, toast } from '../base/dom.js?v=65';
+import { estado } from '../base/estado.js?v=65';
+import { abreDialogo, acoes, aoEnviar, SIGLAS, textoDoErro } from '../base/formulario.js?v=65';
+import { avisoTermino } from '../regras/tempo.js?v=65';
+import { abrir } from './abrir.js?v=65';
+import { venceAgenda } from './agenda.js?v=65';
+import { aindaVale, desfeitas, diaCurto, itemAviso, supervisoes } from './avisos-supervisao.js?v=65';
+import { lido } from './lido.js?v=65';
 
 export function formSup() {
   const minhas = supervisoes().filter(aindaVale);
   abreDialogo(
-    `<form class="largo"><h2 id="dt">Supervisão com o Volmir</h2>${minhas.length ? `<h3>Marcadas</h3><ul class="ver">${minhas.map(s => `<li>${diaCurto(s.data)}, às ${esc(s.hora)}, ${s.forma === 'On-line' ? 'on-line' : 'em ' + esc(s.clinica)} ${tag(s.situacao)} <button type="button" data-supcanc="${esc(s.id)}">Cancelar</button>${s.resposta ? `<p>${esc(s.resposta)}</p>` : ''}</li>`).join('')}</ul>` : ''}${desfeitas().length ? `<h3>Canceladas, recusadas e excluídas</h3><ul class="ver">${desfeitas().map(itemAviso).join('')}</ul>` : ''}<h3>Novo pedido</h3><p>Só aparecem os dias e horários livres. O pedido vale depois que o Volmir confirmar.</p><fieldset><div class="f w" role="group" aria-label="Forma">Forma<div class="chk"><label><input type="radio" name="forma" value="Presencial" checked><span>Presencial<span id="supcli"></span></span></label><label><input type="radio" name="forma" value="On-line">On-line</label></div></div><div class="f w" id="supdias" role="group" aria-label="Dia" aria-live="polite"></div><div class="f w" id="suphoras" role="group" aria-label="Horário" aria-live="polite" hidden></div><p class="guarda av w" id="supfim" role="status" hidden></p><label class="f w">O que você quer revisar <span class="op">(opcional)</span><textarea name="obs" maxlength="500"></textarea><em>${SIGLAS}</em></label></fieldset>${acoes('Pedir supervisão')}</form>`,
+    `<form class="largo"><h2 id="dt">Supervisão com ${esc(estado.responsavel)}</h2>${minhas.length ? `<h3>Marcadas</h3><ul class="ver">${minhas.map(s => `<li>${diaCurto(s.data)}, às ${esc(s.hora)}, ${s.forma === 'On-line' ? 'on-line' : 'em ' + esc(s.clinica)} ${tag(s.situacao)} <button type="button" data-supcanc="${esc(s.id)}">Cancelar</button>${s.resposta ? `<p>${esc(s.resposta)}</p>` : ''}</li>`).join('')}</ul>` : ''}${desfeitas().length ? `<h3>Canceladas, recusadas e excluídas</h3><ul class="ver">${desfeitas().map(itemAviso).join('')}</ul>` : ''}<h3>Novo pedido</h3><p>Só aparecem os dias e horários livres. O pedido vale depois que ${esc(estado.responsavel)} confirmar.</p><fieldset><div class="f w" role="group" aria-label="Forma">Forma<div class="chk"><label><input type="radio" name="forma" value="Presencial" checked><span>Presencial<span id="supcli"></span></span></label><label><input type="radio" name="forma" value="On-line">On-line</label></div></div><div class="f w" id="supdias" role="group" aria-label="Dia" aria-live="polite"></div><div class="f w" id="suphoras" role="group" aria-label="Horário" aria-live="polite" hidden></div><p class="guarda av w" id="supfim" role="status" hidden></p><label class="f w">O que você quer revisar <span class="op">(opcional)</span><textarea name="obs" maxlength="500"></textarea><em>${SIGLAS}</em></label></fieldset>${acoes('Pedir supervisão')}</form>`,
   );
   const f = $('dlg').querySelector('form'),
     primeiro = hoje();

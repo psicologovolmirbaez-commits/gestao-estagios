@@ -1,6 +1,6 @@
 // Acesso aos dados no Supabase.
 // A chave abaixo é pública por natureza: quem protege os dados são as regras em supabase/13_permissoes.sql.
-import { criarServicos } from './gestao.js?v=64';
+import { criarServicos } from './gestao.js?v=65';
 
 if (window.top !== window.self) throw new Error('Este site não abre dentro de outra página.');
 export const URL_BD = 'https://tjcirvjfzwlqaqbmzobw.supabase.co';

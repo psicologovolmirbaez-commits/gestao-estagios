@@ -1,4 +1,4 @@
-insert into privado.administradores values ('adm@x.com'); update privado.ajustes set ligado=true;
+insert into privado.administradores values ('adm@x.com','Volmir Baez',true); update privado.ajustes set ligado=true;
 insert into public.politicas values (1,repeat('x',300),now(),'adm');
 insert into registros (colecao,id,dados) values
 ('faculdades','f1','{"nome":"Universidade"}'),

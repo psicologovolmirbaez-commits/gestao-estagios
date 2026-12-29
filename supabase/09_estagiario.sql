@@ -120,7 +120,7 @@ begin
   perform privado.pessoa_gravar(v_pessoa, privado.dados_de('pessoas', v_pessoa) || v);
 end $$;
 
--- Datas e horas. Antes da primeira conferência, o que o aluno informa já vale; depois, espera o Volmir. Voltar ao conferido desfaz o pedido.
+-- Datas e horas. Antes da primeira conferência, o que o aluno informa já vale; depois, espera o psicólogo. Voltar ao conferido desfaz o pedido.
 create or replace function public.meu_tempo_salvar(p_dados jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_est text := privado.meu_estagiario(); v jsonb; n jsonb;
 begin

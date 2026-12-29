@@ -1,14 +1,14 @@
 // O que cada cadastro tem (campos, colunas, nomes) e as consultas sobre os dados abertos.
-import { ATIVIDADES, CAMPOS_FICHA } from '../regras/campos.js?v=64';
-import { horasDe, nomeCurto, papel } from '../regras/estagio.js?v=64';
-import { pontua } from '../regras/numeros.js?v=64';
-import { ABORDAGENS, ASSUNTOS, CLINICAS, ENCERRADOS, EXTERNA, PSICOLOGO, SITUACOES, SITUACOES_SUPERVISAO, TIPOS_ESTAGIO } from '../regras/opcoes.js?v=64';
-import { fh } from '../regras/tempo.js?v=64';
-import { dataBr, iso } from './datas.js?v=64';
-import { estado } from './estado.js?v=64';
+import { ATIVIDADES, CAMPOS_FICHA } from '../regras/campos.js?v=65';
+import { horasDe, nomeCurto, papel } from '../regras/estagio.js?v=65';
+import { pontua } from '../regras/numeros.js?v=65';
+import { ABORDAGENS, ASSUNTOS, CLINICAS, ENCERRADOS, EXTERNA, SITUACOES, SITUACOES_SUPERVISAO, TIPOS_ESTAGIO } from '../regras/opcoes.js?v=65';
+import { fh } from '../regras/tempo.js?v=65';
+import { dataBr, iso } from './datas.js?v=65';
+import { estado } from './estado.js?v=65';
 
 const clinica = { k: 'clinica', l: 'Clínica', t: 'sel', o: CLINICAS, req: 1 };
-const psi = { k: 'psicologo', l: 'Psicólogo encarregado', t: 'text', req: 1, d: PSICOLOGO, list: 1 };
+const psi = { k: 'psicologo', l: 'Psicólogo encarregado', t: 'text', req: 1, d: () => estado.responsavel, list: 1 };
 // f = campos do formulário; c = colunas da tabela; flt = campo do filtro
 export const CADASTROS = {
   estagiarios: {
@@ -264,7 +264,7 @@ export const branco = c => ({
   ...(c === 'pacientes' && { transferencias: [] }),
 });
 // O que as regras da agenda precisam saber: os cadastros e como se chama cada um.
-export const agenda = () => ({ dados: estado.dados, nome: nomeDe });
+export const agenda = () => ({ dados: estado.dados, nome: nomeDe, responsavel: estado.responsavel });
 // Transferência entre as duas clínicas: muda só a clínica. A situação e os atendimentos já registrados ficam como estão.
 export const marcadosFora = (x, cl = x.clinica) =>
   ordem(

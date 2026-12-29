@@ -1,13 +1,13 @@
 // Novo estágio da mesma pessoa.
-import { mostraErro } from '../base/campo.js?v=64';
-import { dataBr } from '../base/datas.js?v=64';
-import { fecha } from '../base/dialogo.js?v=64';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=64';
-import { estado } from '../base/estado.js?v=64';
-import { CAMPOS_FICHA } from '../regras/campos.js?v=64';
-import { CLINICAS } from '../regras/opcoes.js?v=64';
-import { conexao } from '../servicos/conexao.js?v=64';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=64';
+import { mostraErro } from '../base/campo.js?v=65';
+import { dataBr } from '../base/datas.js?v=65';
+import { fecha } from '../base/dialogo.js?v=65';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=65';
+import { estado } from '../base/estado.js?v=65';
+import { CAMPOS_FICHA } from '../regras/campos.js?v=65';
+import { CLINICAS } from '../regras/opcoes.js?v=65';
+import { conexao } from '../servicos/conexao.js?v=65';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=65';
 
 export function formNovoEstagio(id) {
   const x = estado.dados.estagiarios.find(e => e.id === id);

@@ -1,5 +1,5 @@
 -- Um estagiário com a ficha completa e término em 31/12/2026, uma supervisão confirmada em 01/03/2040 e pacientes nas duas clínicas.
-insert into privado.administradores values ('adm@x.com') on conflict do nothing; update privado.ajustes set ligado=true;
+insert into privado.administradores values ('adm@x.com','Volmir Baez',true) on conflict do nothing; update privado.ajustes set ligado=true;
 insert into public.politicas values (1,repeat('x',300),now(),'adm');
 insert into registros (colecao,id,dados) values ('faculdades','f1','{"nome":"Universidade Exemplo","estudo":true}'),
 ('estagiarios','e1','{"nome":"Larissa Prado","email":"e1@x.com","telefone":"51999990000","cep":"94900000","cidade":"Cachoeirinha","bairro":"Centro","endereco":"Rua A","numero":"1","complemento":"casa","nascimento":"2000-01-01","urgNome":"Dois","urgPar":"Mãe","urgTel":"51999990001","status":"Ativo","clinica":"Canoas","tipo":"Estágio específico","faculdade":"f1","meta":200,"semanal":20,"inicio":"2026-08-03","fim":"2026-12-31","dias":["Segunda","Terça","Quarta","Quinta"]}'),

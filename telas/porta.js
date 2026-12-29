@@ -1,9 +1,10 @@
 // Login com Google e o que aparece antes de entrar: convite, aceite da política e avisos.
-import { MANUAL } from '../base/manual.js?v=64';
-import { rascunho } from '../base/rascunho.js?v=64';
-import { sessao } from '../base/sessao.js?v=64';
-import { entrou, rpc, sb, URL_BD } from '../servicos/conexao.js?v=64';
-import { telasDeEntrada } from './entrada.js?v=64';
+import { estado } from '../base/estado.js?v=65';
+import { MANUAL } from '../base/manual.js?v=65';
+import { rascunho } from '../base/rascunho.js?v=65';
+import { sessao } from '../base/sessao.js?v=65';
+import { entrou, rpc, sb, URL_BD } from '../servicos/conexao.js?v=65';
+import { telasDeEntrada } from './entrada.js?v=65';
 
 // Só se cumpre quando a pessoa entra.
 let liberar;
@@ -119,12 +120,13 @@ async function comecar() {
   if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
   if (!session) return telaEntrar(falhou ? 'O login não foi concluído. Confira se escolheu a conta autorizada e tente de novo.' : parou());
   sessao.vigia(session.user.id, parado => (parado ? sairParado() : location.replace(location.pathname)));
-  const { data, error } = await sb.rpc('meu_papel');
-  if (error)
+  const [{ data, error }, nomes] = await Promise.all([sb.rpc('meu_papel'), sb.rpc('nomes')]);
+  if (error || nomes.error)
     return porta('Sem conexão', 'Não foi possível conferir seu acesso. Verifique a internet.', [
       ['Tentar de novo', () => location.reload()],
       ['Sair', sair],
     ]);
+  Object.assign(estado, nomes.data);
   const email = session.user.email,
     caixa = () => {
       porta('', '', []);
@@ -133,7 +135,7 @@ async function comecar() {
   if (data === 'aguardando') {
     esquecer();
     rascunho.apaga();
-    return porta('Cadastro recebido', 'Agora é só esperar a autorização de Volmir Baez. Depois dela, entre de novo com a conta ' + email + '.', [
+    return porta('Cadastro recebido', 'Agora é só esperar a autorização de ' + estado.responsavel + '. Depois dela, entre de novo com a conta ' + email + '.', [
       ['Conferir de novo', () => location.reload()],
       ['Sair', sair],
     ]);
@@ -200,7 +202,7 @@ async function comecar() {
       ]);
     }
     if (!c.faculdades?.length)
-      return porta('Cadastro ainda não disponível', 'Volmir Baez precisa cadastrar as faculdades antes. Seu convite continua valendo.', [
+      return porta('Cadastro ainda não disponível', estado.responsavel + ' precisa cadastrar as faculdades antes. Seu convite continua valendo.', [
         ['Tentar de novo', () => location.reload()],
         ['Sair', sair],
       ]);

@@ -1,5 +1,5 @@
 -- Dois estagiários do específico, para relatórios, supervisão, horas e convites.
-insert into privado.administradores values ('adm@x.com') on conflict do nothing; update privado.ajustes set ligado=true;
+insert into privado.administradores values ('adm@x.com','Volmir Baez',true) on conflict do nothing; update privado.ajustes set ligado=true;
 insert into public.politicas values (1,repeat('x',300),now(),'adm');
 insert into registros (colecao,id,dados) values ('faculdades','f1','{"nome":"Universidade Exemplo","estudo":true}'),
 ('estagiarios','e1','{"nome":"Larissa Prado","email":"e1@x.com","telefone":"51900000001","cidade":"Canoas","status":"Ativo","clinica":"Canoas","tipo":"Estágio específico","faculdade":"f1","meta":80,"semanal":8,"inicio":"2026-08-03","fim":"2027-06-30","dias":["Terça"]}'),

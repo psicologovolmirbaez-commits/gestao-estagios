@@ -4,6 +4,7 @@
 -- Gatilhos: todo cadastro é conferido antes de entrar, e toda mudança fica no histórico.
 create trigger formato_atual before insert or update on public.registros for each row execute function privado.conferir_formato();
 create trigger anotar_historico after insert or update or delete on public.registros for each row execute function privado.anotar_historico();
+create trigger nome_corrigido after update of nome on privado.administradores for each row when (old.nome <> new.nome) execute function privado.nome_corrigido();
 create trigger anotar after insert or update or delete on public.convites for each row execute function privado.anotar_tabela('id');
 create trigger anotar after insert or update or delete on public.relatorios for each row execute function privado.anotar_tabela('id');
 create trigger anotar after insert or update or delete on public.politicas for each row execute function privado.anotar_tabela('versao');
@@ -69,7 +70,8 @@ grant execute on function public.limite_de_uso() to anon, authenticated, service
 -- Os serviços que o site chama. Cada um confere por dentro quem está pedindo.
 -- 02_acesso
 grant execute on function
-  public.meu_papel()
+  public.meu_papel(),
+  public.nomes()
   to authenticated;
 -- 04_cadastros
 grant execute on function

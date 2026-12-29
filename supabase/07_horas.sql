@@ -1,5 +1,5 @@
 -- Limites de horas, datas do estágio e registros de horas.
--- O aluno informa datas e horas, e o Volmir confere. Depois da conferência, a mudança do aluno espera nos campos "novo...".
+-- O aluno informa datas e horas, e o psicólogo confere. Depois da conferência, a mudança do aluno espera nos campos "novo...".
 set check_function_bodies = off; -- uma função pode usar outra que vem depois
 
 create or replace function privado.tempo_texto(p_minutos numeric) returns text language sql immutable set search_path = '' as $$
@@ -92,7 +92,7 @@ begin
   perform pg_advisory_xact_lock(hashtext('horas:' || v_est));
   if p_id is not null and not exists (select 1 from public.registros where colecao = 'horas' and id = p_id and dados->>'estagiario' = v_est) then
     raise exception 'Registro não encontrado.'; end if;
-  if exists (select 1 from public.registros where colecao = 'horas' and id = p_id and dados->>'conferido' <> '') then raise exception 'Este registro já foi conferido e não muda mais. Se houver erro, fale com Volmir Baez.'; end if;
+  if exists (select 1 from public.registros where colecao = 'horas' and id = p_id and dados->>'conferido' <> '') then raise exception 'Este registro já foi conferido e não muda mais. Se houver erro, fale com %.', privado.responsavel(); end if;
   if coalesce(p_atividade, '') <> all (array['Grupo de atendimento','Observação da rotina','Supervisão e reuniões','Estudo e relatórios']) then raise exception 'Escolha a atividade.'; end if;
   perform privado.conferir_jornada(v_est, p_data, v_id, p_minutos);
   insert into public.registros (colecao, id, dados) values ('horas', v_id, jsonb_build_object(
@@ -105,7 +105,7 @@ create or replace function public.horas_excluir(p_id text) returns void
 declare v_est text := privado.meu_estagiario();
 begin
   if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
-  if exists (select 1 from public.registros where colecao = 'horas' and id = p_id and dados->>'estagiario' = v_est and dados->>'conferido' <> '') then raise exception 'Este registro já foi conferido e não pode ser excluído. Se houver erro, fale com Volmir Baez.'; end if;
+  if exists (select 1 from public.registros where colecao = 'horas' and id = p_id and dados->>'estagiario' = v_est and dados->>'conferido' <> '') then raise exception 'Este registro já foi conferido e não pode ser excluído. Se houver erro, fale com %.', privado.responsavel(); end if;
   delete from public.registros where colecao = 'horas' and id = p_id and dados->>'estagiario' = v_est and dados->>'conferido' = '';
   if not found then raise exception 'Registro não encontrado.'; end if;
 end $$;

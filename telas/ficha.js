@@ -1,18 +1,18 @@
 // Ficha de um cadastro, só para ver, com as ações dela.
-import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=64';
-import { mostraErro } from '../base/campo.js?v=64';
-import { dataBr, iso } from '../base/datas.js?v=64';
-import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=64';
-import { estado } from '../base/estado.js?v=64';
-import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=64';
-import { ATIVIDADES, ESTUDO } from '../regras/campos.js?v=64';
-import { conflito } from '../regras/conflito.js?v=64';
-import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=64';
-import { ENCERRADOS } from '../regras/opcoes.js?v=64';
-import { fh } from '../regras/tempo.js?v=64';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=64';
-import { fichaTempo } from './ficha-tempo.js?v=64';
-import { avisoDoTermino } from './supervisao.js?v=64';
+import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=65';
+import { mostraErro } from '../base/campo.js?v=65';
+import { dataBr, iso } from '../base/datas.js?v=65';
+import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=65';
+import { estado } from '../base/estado.js?v=65';
+import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=65';
+import { ATIVIDADES, ESTUDO } from '../regras/campos.js?v=65';
+import { conflito } from '../regras/conflito.js?v=65';
+import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=65';
+import { ENCERRADOS } from '../regras/opcoes.js?v=65';
+import { fh } from '../regras/tempo.js?v=65';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=65';
+import { fichaTempo } from './ficha-tempo.js?v=65';
+import { avisoDoTermino } from './supervisao.js?v=65';
 
 // Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
 const versoesDe = l => Object.fromEntries(l.map(h => [h.id, estado.servicos?.versao('horas', h.id)]));

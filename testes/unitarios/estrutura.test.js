@@ -36,6 +36,16 @@ test('nenhuma volta entre os arquivos', () => {
   };
   arquivos.forEach(f => segue(f, []));
 });
+test('o nome do psicólogo não fica escrito no código', () => {
+  const pasta = path.join(RAIZ, 'supabase');
+  const textos = [
+    ...arquivos.filter(f => f !== path.join('base', 'politica.js')).map(f => [f, le(f)]), // a política é um texto assinado, com versão própria
+    ...readdirSync(pasta)
+      .filter(f => f.endsWith('.sql'))
+      .map(f => [f, readFileSync(path.join(pasta, f), 'utf8')]),
+  ];
+  for (const [f, t] of textos) assert.doesNotMatch(t, /\bvolmir\b/i, f);
+});
 test('as funções do banco citadas no código existem', () => {
   const pasta = path.join(RAIZ, 'supabase'),
     sql = readdirSync(pasta, { recursive: true })

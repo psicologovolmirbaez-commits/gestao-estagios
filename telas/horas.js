@@ -1,13 +1,14 @@
 // "Minhas horas", do estagiário.
-import { dataBr, hoje } from '../base/datas.js?v=64';
-import { fecha } from '../base/dialogo.js?v=64';
-import { esc, toast } from '../base/dom.js?v=64';
-import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=64';
-import { fatiaDaTela } from '../base/paginas.js?v=64';
-import { ATIVIDADES, ESTUDO } from '../regras/campos.js?v=64';
-import { fh, limiteDe } from '../regras/tempo.js?v=64';
-import { abrir } from './abrir.js?v=64';
-import { espera, lido } from './lido.js?v=64';
+import { dataBr, hoje } from '../base/datas.js?v=65';
+import { fecha } from '../base/dialogo.js?v=65';
+import { esc, toast } from '../base/dom.js?v=65';
+import { estado } from '../base/estado.js?v=65';
+import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=65';
+import { fatiaDaTela } from '../base/paginas.js?v=65';
+import { ATIVIDADES, ESTUDO } from '../regras/campos.js?v=65';
+import { fh, limiteDe } from '../regras/tempo.js?v=65';
+import { abrir } from './abrir.js?v=65';
+import { espera, lido } from './lido.js?v=65';
 
 export function horas() {
   const p = espera(lido.horas);
@@ -20,7 +21,7 @@ export function horas() {
     t = at + soma(lido.horas.registros) - fora,
     m = +lido.horas.meta || 0;
   return `<section class="cfg"><div style="flex:1"><b>${fh(t)} cumpridas${m ? ' de ' + fh(m) : ''}</b>${m ? `<div class="tr" style="margin:10px 0 6px;background:var(--line)"><i style="width:${Math.min(100, (t / m) * 100)}%"></i></div>` : ''}<p>${at ? `Inclui ${fh(at)} de atendimentos da agenda, que contam sozinhos.` : 'Os atendimentos da agenda já contam sozinhos. Não registre de novo.'}</p>${fora ? `<p>Fora do total: ${fh(fora)} de estudo e relatórios, que a sua faculdade não aceita como horas de estágio.</p>` : ''}</div></section>
-    <div class="bar" style="margin-top:22px"><h2>Registros</h2><button class="pri" data-hora="novo">Registrar horas</button></div>${lido.horas.registros.some(r => r.conferido) ? '<p>Registros já conferidos por Volmir Baez não mudam mais. Se houver erro, fale com ele.</p>' : ''}${
+    <div class="bar" style="margin-top:22px"><h2>Registros</h2><button class="pri" data-hora="novo">Registrar horas</button></div>${lido.horas.registros.some(r => r.conferido) ? `<p>Registros já conferidos não mudam mais. Se houver erro, fale com ${esc(estado.responsavel)}.</p>` : ''}${
       lido.horas.registros.length
         ? `<table class="stack"><thead><tr><th>Data</th><th>Horas</th><th>Atividade</th><th>Conferência</th><th>Observações</th></tr></thead><tbody>${pagina.itens
             .map(

@@ -25,7 +25,7 @@ create or replace function privado.ocupado(p_est text, p_de date, p_ate date) re
   cross join lateral (select case when r.dados->>'hora' <> '' then ((r.dados->>'data') || ' ' || (r.dados->>'hora'))::timestamp end as ini) t
   where r.dados->>'data' between p_de::text and p_ate::text and t.ini is not null and (
     (r.colecao = 'atendimentos' and r.dados->>'situacao' <> 'Cancelado' and (r.dados->>'estagiario' = p_est
-      or (lower(r.dados->>'psicologo') = 'volmir baez'
+      or (lower(trim(r.dados->>'psicologo')) = (select lower(privado.responsavel()))
         and (r.dados->>'estagiario' = '' or r.dados->'participa' = 'true'))))
     or r.colecao = 'reunioes'
     or (r.colecao = 'supervisoes' and r.dados->>'situacao' in ('Pedida', 'Confirmada')))

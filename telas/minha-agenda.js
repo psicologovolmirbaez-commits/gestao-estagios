@@ -1,7 +1,7 @@
 // "Minha agenda", do estagiário: os avisos de supervisão e a agenda.
-import { telaDaAgenda } from './agenda.js?v=64';
-import { avisoSup, guardaVistas } from './avisos-supervisao.js?v=64';
-import { espera, lido } from './lido.js?v=64';
+import { telaDaAgenda } from './agenda.js?v=65';
+import { avisoSup, guardaVistas } from './avisos-supervisao.js?v=65';
+import { espera, lido } from './lido.js?v=65';
 
 export const agenda = () => {
   guardaVistas();

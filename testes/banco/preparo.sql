@@ -2,7 +2,7 @@
 \pset format unaligned
 \pset tuples_only on
 \set ON_ERROR_STOP 1
-insert into privado.administradores values ('adm@x.com');
+insert into privado.administradores values ('adm@x.com','Volmir Baez',true);
 update privado.ajustes set ligado = true;
 insert into public.politicas values (1, repeat('x', 300), now(), 'adm');
 

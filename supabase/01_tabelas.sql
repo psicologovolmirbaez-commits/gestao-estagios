@@ -1,8 +1,14 @@
 -- Tabelas, chaves e índices. O navegador só lê, e só o que as políticas de 13_permissoes.sql deixam; toda gravação passa pelas funções dos outros arquivos.
 create schema if not exists privado;
 
--- Inclua o administrador à mão: insert into privado.administradores values ('email@gmail.com');
-create table privado.administradores (email text primary key check (email = lower(email)));
+-- Quem administra, incluído à mão: insert into privado.administradores values ('email@gmail.com', 'Nome e Sobrenome', true);
+-- "nome" aparece na saudação. O do responsável aparece também nos avisos e nos textos de contato, e é ele quem dá as supervisões.
+create table privado.administradores (
+  email text primary key check (email = lower(email)),
+  nome text not null check (nome = trim(nome) and length(nome) between 1 and 100),
+  responsavel boolean not null default false
+);
+create unique index administradores_um_responsavel on privado.administradores (responsavel) where responsavel;
 
 -- Chaves de funcionamento. Enquanto 'portal_estagiarios' estiver desligada, só o administrador entra.
 create table privado.ajustes (chave text primary key, ligado boolean not null);

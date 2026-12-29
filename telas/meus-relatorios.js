@@ -1,10 +1,11 @@
 // Relatórios do estagiário: lista, envio e correção.
-import { dataBr, iso } from '../base/datas.js?v=64';
-import { fecha } from '../base/dialogo.js?v=64';
-import { $, esc, ico, toast } from '../base/dom.js?v=64';
-import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=64';
-import { abrir } from './abrir.js?v=64';
-import { espera, lido } from './lido.js?v=64';
+import { dataBr, iso } from '../base/datas.js?v=65';
+import { fecha } from '../base/dialogo.js?v=65';
+import { $, esc, ico, toast } from '../base/dom.js?v=65';
+import { estado } from '../base/estado.js?v=65';
+import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=65';
+import { abrir } from './abrir.js?v=65';
+import { espera, lido } from './lido.js?v=65';
 import {
   anteriores,
   arquivo,
@@ -21,7 +22,7 @@ import {
   TIPOS_ESPECIFICO,
   tituloDe,
   VAI,
-} from './pecas-relatorio.js?v=64';
+} from './pecas-relatorio.js?v=65';
 
 export function meus() {
   const p = espera(lido.relatorios);
@@ -35,7 +36,7 @@ export function meus() {
       'Para corrigir',
       grupo(lido.relatorios, 'Devolvido'),
       r =>
-        `<article class="cor"><div><button class="link" data-rver="${esc(r.id)}">${esc(tituloDe(r))}</button><p>${esc([r.periodo, 'devolvido em ' + dataCurta(data(r))].join(', '))}</p></div><button class="pri" data-rel="${esc(r.id)}">Enviar correção</button>${recado('Comentário do Volmir', r.comentario)}</article>`,
+        `<article class="cor"><div><button class="link" data-rver="${esc(r.id)}">${esc(tituloDe(r))}</button><p>${esc([r.periodo, 'devolvido em ' + dataCurta(data(r))].join(', '))}</p></div><button class="pri" data-rel="${esc(r.id)}">Enviar correção</button>${recado('Comentário de ' + estado.responsavel, r.comentario)}</article>`,
     ) +
     secao('Em análise', grupo(lido.relatorios, 'avaliar'), linha) +
     secao('Aprovados', porPagina('', grupo(lido.relatorios, 'Aprovado')), linha)
@@ -46,7 +47,7 @@ export function verMeu(id) {
   if (!r) return;
   const envia = { Devolvido: 'Enviar correção', Enviado: 'Trocar o arquivo' }[r.situacao];
   abreDialogo(
-    `<div class="relat"><h2 id="dt">${esc(tituloDe(r))}</h2><p>${selo(r.situacao)} ${r.nota === null ? '' : `<b>Nota ${esc(nota(r.nota))}</b> `}${esc(r.periodo)}</p>${r.relatorio_versoes[0] ? arquivo(r.relatorio_versoes[0]) : ''}${recado('Comentário do Volmir', r.comentario)}${anteriores(r, 'Comentário do Volmir')}${r.tipo === 'Semanal' ? `<h3>Colegas do grupo</h3><p>${esc(r.colegas || 'Nenhum colega informado.')}</p><button type="button" data-colegas="${esc(r.id)}">${r.colegas ? 'Mudar colegas' : 'Informar colegas'}</button>` : ''}<div class="act"><button type="button" class="r" data-fecha="1">Fechar</button>${envia ? `<button type="button" class="pri" data-rel="${esc(r.id)}">${envia}</button>` : ''}</div></div>`,
+    `<div class="relat"><h2 id="dt">${esc(tituloDe(r))}</h2><p>${selo(r.situacao)} ${r.nota === null ? '' : `<b>Nota ${esc(nota(r.nota))}</b> `}${esc(r.periodo)}</p>${r.relatorio_versoes[0] ? arquivo(r.relatorio_versoes[0]) : ''}${recado('Comentário de ' + estado.responsavel, r.comentario)}${anteriores(r, 'Comentário de ' + estado.responsavel)}${r.tipo === 'Semanal' ? `<h3>Colegas do grupo</h3><p>${esc(r.colegas || 'Nenhum colega informado.')}</p><button type="button" data-colegas="${esc(r.id)}">${r.colegas ? 'Mudar colegas' : 'Informar colegas'}</button>` : ''}<div class="act"><button type="button" class="r" data-fecha="1">Fechar</button>${envia ? `<button type="button" class="pri" data-rel="${esc(r.id)}">${envia}</button>` : ''}</div></div>`,
   );
 }
 // Semanas para o relatório semanal: a atual e as sete anteriores.
@@ -60,7 +61,7 @@ const semanas = () =>
     return [dataBr(iso(a)), `${dataBr(iso(a)).slice(0, 5)} a ${dataBr(iso(b))}`];
   });
 const campoColegas = v =>
-  `<label class="f w" id="lcol">Colegas do grupo <span class="op">(opcional)</span><input name="colegas" maxlength="300" value="${esc(v)}" placeholder="Ex.: Ana Souza e Bruno Lima"><em>Se o relatório foi feito em grupo, um envio basta. Só o Volmir vê estes nomes.</em></label>`;
+  `<label class="f w" id="lcol">Colegas do grupo <span class="op">(opcional)</span><input name="colegas" maxlength="300" value="${esc(v)}" placeholder="Ex.: Ana Souza e Bruno Lima"><em>Se o relatório foi feito em grupo, um envio basta. Só ${esc(estado.responsavel)} vê estes nomes.</em></label>`;
 export function formColegas(id) {
   const r = lido.relatorios.find(x => x.id === id);
   abreDialogo(

@@ -1,11 +1,11 @@
 // Lê do servidor o que a tela precisa e pinta quando chega.
-import { hoje, iso, segunda } from '../base/datas.js?v=64';
-import { estado, pinta } from '../base/estado.js?v=64';
-import { textoDoErro } from '../base/formulario.js?v=64';
-import { cumpridas } from '../regras/estagio.js?v=64';
-import { conexao } from '../servicos/conexao.js?v=64';
-import { leAgenda } from './agenda.js?v=64';
-import { lido } from './lido.js?v=64';
+import { hoje, iso, segunda } from '../base/datas.js?v=65';
+import { estado, pinta } from '../base/estado.js?v=65';
+import { textoDoErro } from '../base/formulario.js?v=65';
+import { cumpridas } from '../regras/estagio.js?v=65';
+import { conexao } from '../servicos/conexao.js?v=65';
+import { leAgenda } from './agenda.js?v=65';
+import { lido } from './lido.js?v=65';
 
 // Se a pessoa já foi para outra tela, a resposta antiga é ignorada.
 let vez = 0;

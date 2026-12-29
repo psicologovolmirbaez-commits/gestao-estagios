@@ -1,8 +1,7 @@
 // As opções dos campos e das situações.
 
 export const CLINICAS = ['Cachoeirinha', 'Canoas'],
-  DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'],
-  PSICOLOGO = 'Volmir Baez';
+  DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 export const TIPOS_ESTAGIO = ['Estágio básico', 'Estágio específico'],
   ABORDAGENS = ['TCC', 'Sistêmica', 'Entrevista motivacional', 'Prevenção de recaída', 'Psicanálise', 'Humanista', 'Outra'];
 export const ASSUNTOS = ['Dependência química', 'Técnicas da TCC', 'Família e sistêmica', 'Avaliação psicológica', 'Ética e documentos', 'Outro'];

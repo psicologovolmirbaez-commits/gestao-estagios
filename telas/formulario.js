@@ -1,19 +1,19 @@
 // Formulário de inclusão e edição dos cadastros.
-import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=64';
-import { ligaNumero, mostraErro } from '../base/campo.js?v=64';
-import { fecha } from '../base/dialogo.js?v=64';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=64';
-import { estado } from '../base/estado.js?v=64';
-import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=64';
-import { confereAgenda } from '../regras/conflito.js?v=64';
-import { emailRepetido, mesmoEmail } from '../regras/estagio.js?v=64';
-import { limpaNumero, pontua } from '../regras/numeros.js?v=64';
-import { DIAS, ENCERRADOS, EXCECOES, PSICOLOGO } from '../regras/opcoes.js?v=64';
-import { confereLimite } from '../regras/tempo.js?v=64';
-import { aDesmarcar, desfeita, exclui, FALHA, salva } from '../servicos/gravar.js?v=64';
-import { abreSaida } from './saida.js?v=64';
-import { avisoDoTermino, respondeSup } from './supervisao.js?v=64';
-import { transfere } from './transferencia.js?v=64';
+import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=65';
+import { ligaNumero, mostraErro } from '../base/campo.js?v=65';
+import { fecha } from '../base/dialogo.js?v=65';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=65';
+import { estado } from '../base/estado.js?v=65';
+import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=65';
+import { confereAgenda } from '../regras/conflito.js?v=65';
+import { emailRepetido, mesmoEmail } from '../regras/estagio.js?v=65';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=65';
+import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=65';
+import { confereLimite } from '../regras/tempo.js?v=65';
+import { aDesmarcar, desfeita, exclui, FALHA, salva } from '../servicos/gravar.js?v=65';
+import { abreSaida } from './saida.js?v=65';
+import { avisoDoTermino, respondeSup } from './supervisao.js?v=65';
+import { transfere } from './transferencia.js?v=65';
 
 // formulário
 // "so" limita a lista a uma situação. Quem já está no registro continua aparecendo, mesmo que a situação tenha mudado.
@@ -77,7 +77,9 @@ export function abreFormulario(c, id, vals) {
     if (f.g || !gs.length) gs.push([f.g || '', []]);
     if (f.k) gs.at(-1)[1].push(f);
   }
-  const ps = [...new Set([PSICOLOGO, ...estado.dados.pacientes.map(p => p.psicologo), ...estado.dados.atendimentos.map(p => p.psicologo)].filter(Boolean))];
+  const ps = [
+    ...new Set([estado.responsavel, ...estado.dados.pacientes.map(p => p.psicologo), ...estado.dados.atendimentos.map(p => p.psicologo)].filter(Boolean)),
+  ];
   $('dlg').innerHTML = `<form id="form" autocomplete="off"><h2 id="dt" style="margin-bottom:18px">${id ? 'Editar' : s.a} ${s.s}</h2>${
     !id && estado.tela === 'semana' && EVENTO[c]
       ? `<div class="seg ev2" role="group" aria-label="Tipo de evento">${Object.entries(EVENTO)
@@ -208,7 +210,7 @@ $('dlg').addEventListener('change', e => {
         $('c_clinica').value = p.clinica;
         $('c_clinica').dispatchEvent(new Event('change', { bubbles: true }));
       }
-      $('c_psicologo').value = p.psicologo || PSICOLOGO;
+      $('c_psicologo').value = p.psicologo || estado.responsavel;
     }
   }
   if (estado.edicao) {

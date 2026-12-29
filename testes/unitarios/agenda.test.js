@@ -40,6 +40,7 @@ const agenda = (atendimentos = [], supervisoes = [], reunioes = []) => ({
     ],
   },
   nome: (c, i) => i,
+  responsavel: 'Volmir Baez',
 });
 
 test('vira Realizado quando o horário termina, em São Paulo', () => {

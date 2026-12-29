@@ -1,10 +1,10 @@
 // Dados inventados, para conhecer o sistema sem gravar nada.
-import { branco } from '../base/cadastros.js?v=64';
-import { iso, segunda } from '../base/datas.js?v=64';
-import { COLECOES, vazio } from '../base/estado.js?v=64';
-import { ESTUDO } from '../regras/campos.js?v=64';
-import { PSICOLOGO, SITUACOES, TIPOS_ESTAGIO } from '../regras/opcoes.js?v=64';
-import { assuntoDaSugestao, SUGESTOES } from './estudos.js?v=64';
+import { branco } from '../base/cadastros.js?v=65';
+import { iso, segunda } from '../base/datas.js?v=65';
+import { COLECOES, estado, vazio } from '../base/estado.js?v=65';
+import { ESTUDO } from '../regras/campos.js?v=65';
+import { SITUACOES, TIPOS_ESTAGIO } from '../regras/opcoes.js?v=65';
+import { assuntoDaSugestao, SUGESTOES } from './estudos.js?v=65';
 
 export function exemplo() {
   const s0 = segunda(0),
@@ -43,7 +43,7 @@ export function exemplo() {
     ['p2', 'Paciente B. M.', 'Cachoeirinha', 'e2'],
     ['p3', 'Paciente C. R.', 'Canoas', 'e3'],
     ['p4', 'Paciente D. L.', 'Canoas', 'e4'],
-  ].map(([id, nome, clinica, estagiario]) => ({ id, nome, clinica, estagiario, psicologo: PSICOLOGO, status: 'Em tratamento', inicio: dia(-30) }));
+  ].map(([id, nome, clinica, estagiario]) => ({ id, nome, clinica, estagiario, psicologo: estado.responsavel, status: 'Em tratamento', inicio: dia(-30) }));
   E.atendimentos = [
     [0, '09:30', 0, 1],
     [1, '10:00', 2, 1],
@@ -60,7 +60,7 @@ export function exemplo() {
     paciente: E.pacientes[p].id,
     clinica: E.pacientes[p].clinica,
     estagiario: E.pacientes[p].estagiario,
-    psicologo: PSICOLOGO,
+    psicologo: estado.responsavel,
     duracao: 50,
     situacao: SITUACOES[s],
   }));

@@ -1,10 +1,11 @@
 // Agenda do estagiário, só para consulta: dia, semana e mês no computador; semana e mês no celular.
 // O endereço guarda a visão e o dia: #agenda/mes/2026-12-25.
-import { dataBr, hoje, iso } from '../base/datas.js?v=64';
-import { esc, ico, telaGrande } from '../base/dom.js?v=64';
-import { papel } from '../regras/estagio.js?v=64';
-import { CLINICAS } from '../regras/opcoes.js?v=64';
-import { classeDoEvento, contaEventos, evento, mioloDoEvento } from './eventos.js?v=64';
+import { dataBr, hoje, iso } from '../base/datas.js?v=65';
+import { esc, ico, telaGrande } from '../base/dom.js?v=65';
+import { estado } from '../base/estado.js?v=65';
+import { papel } from '../regras/estagio.js?v=65';
+import { CLINICAS } from '../regras/opcoes.js?v=65';
+import { classeDoEvento, contaEventos, evento, mioloDoEvento } from './eventos.js?v=65';
 
 const VISOES = [
     ['dia', 'Dia'],
@@ -230,7 +231,7 @@ function legenda(l) {
     .map(c => i(c, 'Atendimento em ' + c))
     .join(
       '',
-    )}${l.some(e => !e.situacao && e.sup !== 'Pedida') ? i('', 'Reunião ou supervisão') : ''}${l.some(e => e.sup === 'Pedida') ? i('pedida', 'Supervisão pedida, à espera do Volmir') : ''}<span class="agd">Dúvidas sobre horários: fale com o psicólogo responsável.</span></p>`;
+    )}${l.some(e => !e.situacao && e.sup !== 'Pedida') ? i('', 'Reunião ou supervisão') : ''}${l.some(e => e.sup === 'Pedida') ? i('pedida', `Supervisão pedida, à espera de ${esc(estado.responsavel)}`) : ''}<span class="agd">Dúvidas sobre horários: fale com ${esc(estado.responsavel)}.</span></p>`;
 }
 const listaDoDia = () => {
   const l = doDia(dia);

@@ -11,6 +11,25 @@ create or replace function privado.eh_adm() returns boolean language sql stable 
   select exists (select 1 from privado.administradores a where a.email = privado.email_google())
 $$;
 
+-- O nome do psicólogo responsável. No banco, ele fica só em privado.administradores.
+create or replace function privado.responsavel() returns text language sql stable security definer set search_path = '' as $$
+  select coalesce((select nome from privado.administradores where responsavel), 'Psicólogo responsável')
+$$;
+
+-- Os nomes que a tela mostra: o de quem entrou, se for administrador, e o do responsável.
+create or replace function public.nomes() returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('nome', coalesce((select a.nome from privado.administradores a where a.email = privado.email_google()), ''), 'responsavel', privado.responsavel())
+$$;
+
+-- Corrigir o nome de um psicólogo corrige também os pacientes e atendimentos dele, porque a agenda reconhece a pessoa pelo nome.
+-- Para trocar o responsável por outra pessoa, mude a marca "responsavel", não o nome: assim o que já passou continua com quem atendeu.
+create or replace function privado.nome_corrigido() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  update public.registros set dados = dados || jsonb_build_object('psicologo', new.nome), atualizado_em = clock_timestamp()
+    where colecao in ('pacientes', 'atendimentos') and lower(trim(dados->>'psicologo')) = lower(old.nome);
+  return null;
+end $$;
+
 -- Enquanto a entrada dos estagiários estiver desligada, só o administrador entra.
 create or replace function privado.portal_ligado() returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from privado.ajustes where chave = 'portal_estagiarios' and ligado)

@@ -121,7 +121,7 @@ begin
   v_d := privado.ficha_do_aluno(p_dados);
   perform pg_advisory_xact_lock(hashtext('ficha:' || v_email));
   if privado.eh_adm() or exists (select 1 from public.registros where colecao = 'pessoas' and lower(trim(dados->>'email')) = v_email) then
-    raise exception 'Esta conta já tem cadastro no sistema. Para um novo estágio, peça ao Volmir para abrir pela sua ficha.'; end if;
+    raise exception 'Esta conta já tem cadastro no sistema. Para um novo estágio, peça a % para abrir pela sua ficha.', privado.responsavel(); end if;
   -- Com e-mail pré-cadastrado o acesso é imediato; sem ele, espera a autorização manual.
   v_status := case when v.email is not null then 'Ativo' else 'Aguardando autorização' end;
   v_d := v_d || jsonb_build_object('email', v_email, 'status', v_status, 'pessoa', v_pessoa);

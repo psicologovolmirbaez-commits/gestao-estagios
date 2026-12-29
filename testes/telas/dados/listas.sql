@@ -1,4 +1,4 @@
-insert into privado.administradores values ('adm@x.com'); update privado.ajustes set ligado=true;
+insert into privado.administradores values ('adm@x.com','Volmir Baez',true); update privado.ajustes set ligado=true;
 insert into public.politicas values (1,repeat('x',300),now(),'adm');
 insert into registros (colecao,id,dados) values ('faculdades','f1','{"nome":"Universidade Exemplo","estudo":true}'),
 ('estagiarios','e1','{"nome":"Larissa Prado","email":"e1@x.com","telefone":"51900000001","cidade":"Canoas","status":"Ativo","clinica":"Canoas","tipo":"Estágio específico","faculdade":"f1","meta":80,"inicio":"2026-03-02"}'),

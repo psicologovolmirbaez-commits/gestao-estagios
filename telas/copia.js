@@ -1,11 +1,11 @@
 // Cópia de segurança: baixar e restaurar.
-import { iso } from '../base/datas.js?v=64';
-import { fecha } from '../base/dialogo.js?v=64';
-import { $, esc, toast } from '../base/dom.js?v=64';
-import { COLECOES, estado } from '../base/estado.js?v=64';
-import { compara, defeitoDaCopia, FORMATO_COPIA, VERSAO_COPIA } from '../regras/copia.js?v=64';
-import { servico } from '../servicos/gravar.js?v=64';
-import { historico } from './historico.js?v=64';
+import { iso } from '../base/datas.js?v=65';
+import { fecha } from '../base/dialogo.js?v=65';
+import { $, esc, toast } from '../base/dom.js?v=65';
+import { COLECOES, estado } from '../base/estado.js?v=65';
+import { compara, defeitoDaCopia, FORMATO_COPIA, VERSAO_COPIA } from '../regras/copia.js?v=65';
+import { servico } from '../servicos/gravar.js?v=65';
+import { historico } from './historico.js?v=65';
 
 // histórico e cópia de segurança
 let copia = null;

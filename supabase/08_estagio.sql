@@ -206,7 +206,7 @@ begin
   return privado.gravar_evento('estagiarios', p_id, privado.dados_de('estagiarios', p_id) || '{"status":"Ativo","encerrado":""}', p_versao) || jsonb_build_object('voltaram', v_n);
 end $$;
 
--- O Volmir escolhe só tipo e clínica. Os dados da pessoa e da faculdade vêm da ficha encerrada, para o aluno conferir.
+-- O psicólogo escolhe só tipo e clínica. Os dados da pessoa e da faculdade vêm da ficha encerrada, para o aluno conferir.
 create or replace function public.estagiario_novo_estagio(p_de text, p_id text, p_tipo text, p_clinica text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v jsonb;
 begin

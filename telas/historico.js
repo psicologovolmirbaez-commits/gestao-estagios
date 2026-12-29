@@ -1,12 +1,12 @@
 // Histórico: pesquisa e lista das alterações. Quem procura é o banco (public.historico_buscar), em todo o histórico; aqui fica só a página aberta.
-import { CADASTROS, nomeDe, valorDe } from '../base/cadastros.js?v=64';
-import { iso } from '../base/datas.js?v=64';
-import { $, esc, toast } from '../base/dom.js?v=64';
-import { alvo, estado, noPortal } from '../base/estado.js?v=64';
-import * as paginas from '../base/paginas.js?v=64';
-import { palavras, simples, trechos } from '../regras/busca.js?v=64';
-import { CAMPOS_DA_PESSOA } from '../regras/campos.js?v=64';
-import { FALHA, servico } from '../servicos/gravar.js?v=64';
+import { CADASTROS, nomeDe, valorDe } from '../base/cadastros.js?v=65';
+import { iso } from '../base/datas.js?v=65';
+import { $, esc, toast } from '../base/dom.js?v=65';
+import { alvo, estado, noPortal } from '../base/estado.js?v=65';
+import * as paginas from '../base/paginas.js?v=65';
+import { palavras, simples, trechos } from '../regras/busca.js?v=65';
+import { CAMPOS_DA_PESSOA } from '../regras/campos.js?v=65';
+import { FALHA, servico } from '../servicos/gravar.js?v=65';
 
 const COPIA = `<section class="copia"><div><h2>Cópia de segurança</h2><p>Contém dados pessoais: guarde em local seguro. Arquivos em PDF, Word e vídeo não entram, e a restauração traz só os cadastros.</p></div><div class="bar"><button id="copiar">Baixar cópia</button><button id="escolhe">Restaurar</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section>`;
 // Campos que não têm formulário.

@@ -5,6 +5,8 @@ const reais = vazio();
 export const estado = {
   // Quem entrou
   adm: true,
+  nome: '', // de quem entrou, se for administrador
+  responsavel: '', // o nome do psicólogo responsável
   previa: false, // o administrador vendo o portal como o estagiário vê
   // Dados. "dados" aponta para os reais ou, no exemplo, para os inventados.
   reais,

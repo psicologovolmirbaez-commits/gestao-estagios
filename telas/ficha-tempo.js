@@ -1,8 +1,8 @@
 // Datas e horas que esperam a conferência: o aviso na lista e o quadro na ficha.
-import { CADASTROS, daClinica, horas, ordem, valorDe } from '../base/cadastros.js?v=64';
-import { dataBr, iso } from '../base/datas.js?v=64';
-import { esc } from '../base/dom.js?v=64';
-import { avisoTempo, informado, porConferir, TEMPO } from '../regras/tempo.js?v=64';
+import { CADASTROS, daClinica, horas, ordem, valorDe } from '../base/cadastros.js?v=65';
+import { dataBr, iso } from '../base/datas.js?v=65';
+import { esc } from '../base/dom.js?v=65';
+import { avisoTempo, informado, porConferir, TEMPO } from '../regras/tempo.js?v=65';
 
 export function avisoTempos() {
   const l = ordem('estagiarios', daClinica('estagiarios').filter(porConferir));

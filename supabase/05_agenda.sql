@@ -18,7 +18,7 @@ create or replace function privado.gente(p_colecao text, p jsonb) returns jsonb 
     select x.id, coalesce((select dados->>'nome' from privado.fichas where id = x.id), 'Cadastro excluído') as nome, x.n
     from (select p->>'estagiario' as id, 1::bigint as n where p_colecao <> 'reunioes' and p->>'estagiario' <> ''
       union all select t.v, t.n from jsonb_array_elements_text(case when p_colecao = 'reunioes' then p->'presentes' else '[]' end) with ordinality t(v, n)) x),
-  psi as (select case when p_colecao = 'atendimentos' then p->>'psicologo' else 'Volmir Baez' end as nome
+  psi as (select case when p_colecao = 'atendimentos' then p->>'psicologo' else privado.responsavel() end as nome
     where p_colecao <> 'atendimentos' or p->>'estagiario' = '' or p->'participa' = 'true')
   select coalesce(jsonb_agg(jsonb_build_array(chave, nome) order by ordem), '[]') from (
     select id as chave, nome, n as ordem from nomes

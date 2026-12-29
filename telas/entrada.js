@@ -1,10 +1,11 @@
 // Telas de quem ainda não entrou: cadastro por convite e aceite da política de uso.
-import { CIDADES_RS } from '../regras/cidades.js?v=64';
-import { ligaNumero, mostraErro } from '../base/campo.js?v=64';
-import { MANUAL } from '../base/manual.js?v=64';
-import { CAMPOS_FICHA } from '../regras/campos.js?v=64';
-import { limpaNumero, pontua } from '../regras/numeros.js?v=64';
-import { avisoTempo, confereTempo, limiteDe } from '../regras/tempo.js?v=64';
+import { CIDADES_RS } from '../regras/cidades.js?v=65';
+import { ligaNumero, mostraErro } from '../base/campo.js?v=65';
+import { estado } from '../base/estado.js?v=65';
+import { MANUAL } from '../base/manual.js?v=65';
+import { CAMPOS_FICHA } from '../regras/campos.js?v=65';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=65';
+import { avisoTempo, confereTempo, limiteDe } from '../regras/tempo.js?v=65';
 
 export const telasDeEntrada = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -265,7 +266,8 @@ export const telasDeEntrada = (() => {
   }
   const dicaSemanal = ampliada => `Em horas, até ${limiteDe(ampliada).semana} e sem passar da total`;
   function campo(f) {
-    const dica = f.hc ? `<em>${f.hc}</em>` : '',
+    const hc = typeof f.hc === 'function' ? f.hc(esc(estado.responsavel)) : f.hc,
+      dica = hc ? `<em>${hc}</em>` : '',
       at = `name="${f.k}" ${f.op ? '' : 'required'}`,
       w = f.w ? ' w' : '';
     if (f.sug)
@@ -448,7 +450,7 @@ export const telasDeEntrada = (() => {
       preenche(form, c.ficha);
       for (const k of TRAVADOS) {
         e[k].disabled = true;
-        e[k].insertAdjacentHTML('afterend', '<em>Definido por Volmir Baez</em>');
+        e[k].insertAdjacentHTML('afterend', `<em>Definido por ${esc(estado.responsavel)}</em>`);
       }
     }
     // ----- Rascunho -----
@@ -566,7 +568,7 @@ export const telasDeEntrada = (() => {
       l
         .map(k => campo({ ...CAMPOS_FICHA.find(f => f.k === k), ...(k === 'bairro' && { w: 0 }), ...(k === 'semanal' && { hc: dicaSemanal(d.ampliada) }) }))
         .join('');
-    caixa.innerHTML = `<div class="md"><form novalidate autocomplete="on"><fieldset><legend>Contato</legend>${campos(CONTATO)}</fieldset><fieldset><legend>Contato de emergência</legend>${campos(URGENCIA)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar contato</button></div></form><form novalidate id="ftempo"><fieldset><legend>Datas e horas do estágio</legend><p class="w sit" role="status"></p><p class="w limite"><b>Seu limite: até ${lim.dia} h por dia e ${lim.semana} h por semana.</b> ${d.ampliada ? 'Volmir Baez liberou a exceção da lei para o seu curso.' : 'É o que a lei permite. Se o seu curso prevê 40 h em período sem aulas, fale com Volmir Baez.'}</p>${campos(TEMPO)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar datas e horas</button></div></form><section class="ficha"><h2>Dados do estágio</h2><p>Se algo aqui estiver errado, fale com Volmir Baez.</p><dl>${itens
+    caixa.innerHTML = `<div class="md"><form novalidate autocomplete="on"><fieldset><legend>Contato</legend>${campos(CONTATO)}</fieldset><fieldset><legend>Contato de emergência</legend>${campos(URGENCIA)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar contato</button></div></form><form novalidate id="ftempo"><fieldset><legend>Datas e horas do estágio</legend><p class="w sit" role="status"></p><p class="w limite"><b>Seu limite: até ${lim.dia} h por dia e ${lim.semana} h por semana.</b> ${d.ampliada ? `${esc(estado.responsavel)} liberou a exceção da lei para o seu curso.` : `É o que a lei permite. Se o seu curso prevê 40 h em período sem aulas, fale com ${esc(estado.responsavel)}.`}</p>${campos(TEMPO)}</fieldset><p class="err" role="alert" hidden></p><div class="bar"><button class="pri">Salvar datas e horas</button></div></form><section class="ficha"><h2>Dados do estágio</h2><p>Se algo aqui estiver errado, fale com ${esc(estado.responsavel)}.</p><dl>${itens
       .filter(x => x[1])
       .map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v)}</dd></div>`)
       .join('')}</dl></section></div>`;
@@ -613,10 +615,10 @@ export const telasDeEntrada = (() => {
         .join('; ');
     const situacao = () => {
       ft.querySelector('.sit').innerHTML = d.novoInicio
-        ? `<span class="tag t-av">Aguardando conferência</span> Você mudou em ${br(d.mudou)}. Até Volmir Baez conferir, vale o que já estava conferido (${esc(emUso())}).`
+        ? `<span class="tag t-av">Aguardando conferência</span> Você mudou em ${br(d.mudou)}. Até ${esc(estado.responsavel)} conferir, vale o que já estava conferido (${esc(emUso())}).`
         : d.conferido
-          ? `<span class="tag t-ok">Conferido</span> Volmir Baez conferiu em ${br(d.conferido)}.`
-          : '<span class="tag t-av">A conferir</span> Você pode corrigir estes dados livremente até Volmir Baez conferir. Depois disso, cada mudança precisa da conferência dele.';
+          ? `<span class="tag t-ok">Conferido</span> ${esc(estado.responsavel)} conferiu em ${br(d.conferido)}.`
+          : `<span class="tag t-av">A conferir</span> Você pode corrigir estes dados livremente até ${esc(estado.responsavel)} conferir. Depois disso, cada mudança precisa de uma nova conferência.`;
     };
     datas(ft);
     preenche(ft, informado());
@@ -641,10 +643,10 @@ export const telasDeEntrada = (() => {
           t,
           informado(),
           !d.conferido
-            ? 'Ao confirmar, os novos dados já passam a valer. Volmir Baez vai conferi-los depois.'
+            ? `Ao confirmar, os novos dados já passam a valer. ${estado.responsavel} vai conferi-los depois.`
             : volta
               ? 'Você volta aos números já conferidos, e o pedido de mudança é retirado.'
-              : 'A mudança só passa a valer depois que Volmir Baez conferir.',
+              : `A mudança só passa a valer depois que ${estado.responsavel} conferir.`,
           feitas,
         ))
       )
