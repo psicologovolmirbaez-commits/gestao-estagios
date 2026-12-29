@@ -179,7 +179,7 @@ await t.calma(a);
 const novo = dado("select to_json(id) from registros where id<>'e3' and dados->>'pessoa'='e3'");
 ok(
   'aviso na lista',
-  /Datas e horas para conferir em 3 fichas/.test(
+  /Datas e horas para conferir em 4 fichas/.test(
     await (async () => {
       await a.evaluate(() => {
         location.hash = 'estagiarios';

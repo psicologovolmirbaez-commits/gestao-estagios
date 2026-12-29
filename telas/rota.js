@@ -1,11 +1,12 @@
 // O endereço da página (depois do #) diz a tela e o dia abertos.
-import { iso, semanaDe } from '../base/datas.js?v=67';
-import { $, telaGrande } from '../base/dom.js?v=67';
-import { COLECOES, estado } from '../base/estado.js?v=67';
-import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=67';
-import { areas } from './areas.js?v=67';
-import { historico } from './historico.js?v=67';
-import { pintaTudo } from './pintura.js?v=67';
+import { iso, semanaDe } from '../base/datas.js?v=68';
+import { $, telaGrande } from '../base/dom.js?v=68';
+import { COLECOES, estado } from '../base/estado.js?v=68';
+import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=68';
+import { leRelatorios } from './abrir.js?v=68';
+import { areas } from './areas.js?v=68';
+import { historico } from './historico.js?v=68';
+import { pintaTudo } from './pintura.js?v=68';
 
 // As horas são registradas pelo estagiário; o administrador confere na ficha, por isso não têm tela própria aqui.
 const TELAS = COLECOES.filter(c => c !== 'horas');
@@ -34,6 +35,7 @@ export function rota() {
   }
   if (n === 'historico') historico.le(true);
   else if (TELAS_PROPRIAS[n] && n !== 'manual' && !estado.demo) areas.abrir(n);
+  if (['semana', 'agenda'].includes(n) && !estado.demo) leRelatorios();
   pintaTudo();
   if (estado.dia && estado.dia !== era)
     $('v')

@@ -1,11 +1,11 @@
 // Agenda do estagiário, só para consulta: dia, semana e mês no computador; semana e mês no celular.
 // O endereço guarda a visão e o dia: #agenda/mes/2026-12-25.
-import { dataBr, hoje, iso } from '../base/datas.js?v=67';
-import { esc, ico, telaGrande } from '../base/dom.js?v=67';
-import { estado } from '../base/estado.js?v=67';
-import { papel } from '../regras/estagio.js?v=67';
-import { CLINICAS } from '../regras/opcoes.js?v=67';
-import { classeDoEvento, contaEventos, evento, mioloDoEvento } from './eventos.js?v=67';
+import { dataBr, hoje, iso } from '../base/datas.js?v=68';
+import { esc, ico, telaGrande } from '../base/dom.js?v=68';
+import { estado } from '../base/estado.js?v=68';
+import { papel } from '../regras/estagio.js?v=68';
+import { CLINICAS } from '../regras/opcoes.js?v=68';
+import { classeDoEvento, contaEventos, evento, mioloDoEvento } from './eventos.js?v=68';
 
 const VISOES = [
     ['dia', 'Dia'],
@@ -111,13 +111,13 @@ function barra(l) {
   const v = atual(),
     s = segunda(dia),
     f = mais(s, 5),
-    ano = d => (d.slice(0, 4) === hoje().slice(0, 4) ? '' : ' de ' + d.slice(0, 4));
+    ano = (...ds) => (ds.some(d => d.slice(0, 4) === hoje().slice(0, 4)) ? '' : ' de ' + ds[0].slice(0, 4)); // na virada do ano, a semana é a atual ou a vizinha
   const t =
     v === 'dia'
       ? `${nomeDia(dia)}, ${num(dia)} de ${nomeMes(dia)}${ano(dia)}`
       : v === 'mes'
         ? `${nomeMes(dia).replace(/^./, c => c.toUpperCase())} de ${dia.slice(0, 4)}`
-        : `${num(s)}${nomeMes(s) === nomeMes(f) ? '' : ' de ' + nomeMes(s)} a ${num(f)} de ${nomeMes(f)}${ano(f)}`;
+        : `${num(s)}${nomeMes(s) === nomeMes(f) ? '' : ' de ' + nomeMes(s)} a ${num(f)} de ${nomeMes(f)}${ano(f, s)}`;
   const q = { dia: ['Dia anterior', 'Próximo dia'], semana: ['Semana anterior', 'Próxima semana'], mes: ['Mês anterior', 'Próximo mês'] }[v];
   const seta = (n, rot, p) => `<button class="q" ${vai(v, anda(n), n < 0 ? 'ant' : 'prox', 1)} aria-label="${rot}" title="${rot}">${ico(p)}</button>`;
   return `<div class="bar agb"><h2 tabindex="-1">${t}</h2>${l ? `<span class="none so-g">${conta(l)}</span>` : ''}<div class="seg" role="group" aria-label="Visualização">${VISOES.filter(
@@ -181,6 +181,20 @@ function horas(ds, detalhe) {
           .join('')}</div>`
       : ''
   }<div class="aggr"><div class="agt">${Array.from({ length: n }, (_, i) => `<time style="top:${pos((de + i) * 60)}">${hora((de + i) * 60)}</time>`).join('')}</div>${ds.map(coluna).join('')}</div></div>`;
+}
+// Ao abrir um período, a grade começa perto do primeiro compromisso, e não sempre às 8h. Repintar o mesmo período não mexe na rolagem.
+let aberto = '';
+function rolaAoPrimeiro(chave) {
+  if (chave === aberto && document.querySelector('.agh')) return;
+  aberto = chave;
+  // Só depois que a página recebe a grade nova.
+  queueMicrotask(() => {
+    const g = document.querySelector('.agh'),
+      l = g ? [...g.querySelectorAll('.agp')] : [];
+    if (!l.length) return;
+    const hora = g.querySelector('.aggr').offsetHeight / g.querySelectorAll('.agt time').length;
+    g.scrollTop = Math.min(...l.map(x => x.offsetTop)) - hora / 2;
+  });
 }
 function poeAgora() {
   const x = document.querySelector('.agora');
@@ -253,6 +267,7 @@ export function telaDaAgenda(espera, avisos) {
             .filter(d => !deFora(d))
             .flatMap(doDia);
   setTimeout(poeAgora);
+  rolaAoPrimeiro(v + (v === 'semana' ? s : dia));
   if (!telaGrande.matches)
     return (
       barra(l) +

@@ -2,7 +2,7 @@
 // g: título de um bloco; passo: começa uma etapa do cadastro; adm: só na tela do administrador; hc: dica no cadastro; quando é função, recebe o nome do responsável.
 // n: telefone, CEP ou ramal, que têm máscara e ficam gravados só com os números.
 // op: não obrigatório no cadastro, com o texto que aparece ao lado do nome do campo.
-import { CIDADES_RS } from './cidades.js?v=67';
+import { CIDADES_RS } from './cidades.js?v=68';
 
 // Horários da supervisão, de meia em meia hora, das 7h às 22h.
 const HORARIOS = Array.from({ length: 31 }, (_, i) => String(7 + (i >> 1)).padStart(2, '0') + (i % 2 ? ':30' : ':00'));

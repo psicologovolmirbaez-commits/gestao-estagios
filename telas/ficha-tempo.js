@@ -1,30 +1,41 @@
 // Datas e horas que esperam a conferência: o aviso na lista e o quadro na ficha.
-import { CADASTROS, daClinica, horas, ordem, valorDe } from '../base/cadastros.js?v=67';
-import { dataBr, iso } from '../base/datas.js?v=67';
-import { esc } from '../base/dom.js?v=67';
-import { avisoTempo, informado, porConferir, TEMPO } from '../regras/tempo.js?v=67';
+import { CADASTROS, daClinica, horas, ordem, valorDe } from '../base/cadastros.js?v=68';
+import { dataBr, iso } from '../base/datas.js?v=68';
+import { esc } from '../base/dom.js?v=68';
+import { estado } from '../base/estado.js?v=68';
+import { avisoTempo, informado, porConferir, TEMPO } from '../regras/tempo.js?v=68';
 
 // Quem pediu a exclusão do cadastro e espera o encerramento.
 const abreEnc = x => `<button data-encerra="${esc(x.id)}">Encerrar estágio</button>`;
 const quando = x => dataBr(iso(new Date(x.pediuExclusao)));
-export const avisoPedidos = () =>
+export const pedidosDeExclusao = () =>
   ordem(
     'estagiarios',
     daClinica('estagiarios').filter(x => x.pediuExclusao && x.status === 'Ativo'),
-  )
+  );
+export const avisoPedidos = () =>
+  pedidosDeExclusao()
     .map(x => `<div class="cfg"><div><b>${esc(x.nome)} pediu a exclusão do cadastro</b><p>Em ${quando(x)}.</p></div>${abreEnc(x)}</div>`)
     .join('');
 export const fichaPedido = x =>
   x.pediuExclusao && x.status === 'Ativo'
     ? `<p class="guarda av"><b>Pediu a exclusão do cadastro</b> em ${quando(x)}. Para atender, use “Encerrar estágio”.</p>`
     : '';
+// Fichas com algo para conferir: as datas e horas do estágio ou os registros de horas do aluno.
+export const fichasPorConferir = () => {
+  const comRegistro = new Set(estado.dados.horas.filter(h => !h.conferido).map(h => h.estagiario));
+  return ordem(
+    'estagiarios',
+    daClinica('estagiarios').filter(x => porConferir(x) || comRegistro.has(x.id)),
+  );
+};
 export function avisoTempos() {
-  const l = ordem('estagiarios', daClinica('estagiarios').filter(porConferir));
+  const l = fichasPorConferir();
   if (!l.length) return '';
   const b = (x, t, c) => `<button ${c} data-ver="estagiarios" data-id="${esc(x.id)}">${t}</button>`;
   return l.length === 1
-    ? `<div class="cfg"><b>${esc(l[0].nome)} ${l[0].novoInicio ? 'mudou' : 'informou'} datas e horas do estágio</b>${b(l[0], 'Conferir', '')}</div>`
-    : `<div class="cfg"><div><b>Datas e horas para conferir em ${l.length} fichas</b><p>${l.map(x => b(x, esc(x.nome), 'class="link"')).join(' ')}</p></div></div>`;
+    ? `<div class="cfg"><b>${esc(l[0].nome)} ${!porConferir(l[0]) ? 'registrou horas do estágio' : l[0].novoInicio ? 'mudou datas e horas do estágio' : 'informou datas e horas do estágio'}</b>${b(l[0], 'Conferir', '')}</div>`
+    : `<div class="cfg"><div><b>${l.some(porConferir) ? 'Datas e horas' : 'Horas'} para conferir em ${l.length} fichas</b><p>${l.map(x => b(x, esc(x.nome), 'class="link"')).join(' ')}</p></div></div>`;
 }
 export function fichaTempo(x) {
   if (x.status !== 'Ativo') return '';

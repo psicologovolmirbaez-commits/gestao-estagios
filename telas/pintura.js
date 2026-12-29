@@ -1,20 +1,20 @@
 // Desenha a tela aberta.
-import { CADASTROS, daClinica } from '../base/cadastros.js?v=67';
-import { $, esc, telaGrande } from '../base/dom.js?v=67';
-import { alvo, aoPintar, estado, noPortal, pinta } from '../base/estado.js?v=67';
-import { MANUAL } from '../base/manual.js?v=67';
-import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=67';
-import { fatia } from '../base/paginas.js?v=67';
-import { situacao } from '../regras/atendimento.js?v=67';
-import { areas } from './areas.js?v=67';
-import { semana } from './calendario.js?v=67';
-import { telasDeEntrada } from './entrada.js?v=67';
-import { portal, SUGESTOES } from './estudos.js?v=67';
-import { avisoPedidos, avisoTempos } from './ficha-tempo.js?v=67';
-import { historico } from './historico.js?v=67';
-import { chipsFase, daFase, DATADAS, linhas, tabela } from './lista.js?v=67';
-import { listaPedidos } from './supervisao.js?v=67';
-import { pintaAcao, pintaFiltros, pintaResumo, pintaTopo } from './topo.js?v=67';
+import { CADASTROS, daClinica } from '../base/cadastros.js?v=68';
+import { $, esc, telaGrande } from '../base/dom.js?v=68';
+import { alvo, aoPintar, estado, noPortal, pinta } from '../base/estado.js?v=68';
+import { MANUAL } from '../base/manual.js?v=68';
+import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=68';
+import { fatia } from '../base/paginas.js?v=68';
+import { situacao } from '../regras/atendimento.js?v=68';
+import { areas } from './areas.js?v=68';
+import { semana } from './calendario.js?v=68';
+import { telasDeEntrada } from './entrada.js?v=68';
+import { portal, SUGESTOES } from './estudos.js?v=68';
+import { avisoPedidos, avisoTempos } from './ficha-tempo.js?v=68';
+import { historico } from './historico.js?v=68';
+import { chipsFase, daFase, DATADAS, linhas, tabela } from './lista.js?v=68';
+import { listaPedidos } from './supervisao.js?v=68';
+import { pintaAcao, pintaFiltros, pintaResumo, pintaTopo } from './topo.js?v=68';
 
 telaGrande.addEventListener('change', () => {
   menuCel(false);

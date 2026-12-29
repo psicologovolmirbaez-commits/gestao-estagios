@@ -30,7 +30,7 @@ ok('continua ao abrir de novo', /Desistir/.test(await texto(e, '#mexc')));
 await foto(e, 'aluno-pediu', 1);
 
 const a = await t.abre('adm', '', { cel: celular });
-if (!celular) ok('o calendário avisa', /1 pedido de exclusão/.test(await texto(a, '#sub')));
+ok('o calendário avisa', /1 pedido de exclusão/.test(await texto(a, '.pend')));
 await t.vai(a, 'estagiarios');
 ok('a lista avisa', /Bruno Alves pediu a exclusão/.test(await texto(a)));
 await foto(a, 'lista');

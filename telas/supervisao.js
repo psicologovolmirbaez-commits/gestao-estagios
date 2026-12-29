@@ -1,23 +1,17 @@
 // Pedidos de supervisão, para o administrador.
-import { agenda, daClinica, nomeDe } from '../base/cadastros.js?v=67';
-import { mostraErro } from '../base/campo.js?v=67';
-import { dataBr, iso, paraData } from '../base/datas.js?v=67';
-import { fecha } from '../base/dialogo.js?v=67';
-import { $, esc, tag, toast } from '../base/dom.js?v=67';
-import { estado } from '../base/estado.js?v=67';
-import { supervisaoVale } from '../regras/atendimento.js?v=67';
-import { conflito } from '../regras/conflito.js?v=67';
-import { avisoTermino } from '../regras/tempo.js?v=67';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=67';
+import { agenda, daClinica, nomeDe } from '../base/cadastros.js?v=68';
+import { mostraErro } from '../base/campo.js?v=68';
+import { dataBr, iso, paraData } from '../base/datas.js?v=68';
+import { fecha } from '../base/dialogo.js?v=68';
+import { $, esc, tag, toast } from '../base/dom.js?v=68';
+import { estado } from '../base/estado.js?v=68';
+import { supervisaoVale } from '../regras/atendimento.js?v=68';
+import { conflito } from '../regras/conflito.js?v=68';
+import { avisoTermino } from '../regras/tempo.js?v=68';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=68';
 
 // Pedidos de supervisão que ainda vão acontecer e esperam a resposta do psicólogo.
-const pedidos = () => daClinica('supervisoes').filter(s => s.situacao === 'Pedida' && s.data >= iso(new Date()));
-export const avisoDePedidos = () => {
-  const n = pedidos().length;
-  return n
-    ? `<div class="cfg"><b>${n === 1 ? '1 pedido de supervisão espera' : n + ' pedidos de supervisão esperam'} sua resposta</b><button data-ir="supervisoes">Ver ${n === 1 ? 'pedido' : 'pedidos'}</button></div>`
-    : '';
-};
+export const pedidos = () => daClinica('supervisoes').filter(s => s.situacao === 'Pedida' && s.data >= iso(new Date()));
 // O pedido depois do término previsto só recebe um aviso. Recusada ou cancelada, a data já não importa.
 export const avisoDoTermino = s => (supervisaoVale(s) ? avisoTermino(estado.dados.estagiarios.find(e => e.id === s.estagiario)?.fim, s.data) : '');
 export function listaPedidos() {

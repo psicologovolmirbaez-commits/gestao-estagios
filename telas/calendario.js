@@ -1,13 +1,13 @@
 // Calendário do administrador: a semana, o dia e os estagiários previstos.
-import { daClinica, nomeComPapel, nomeCurtoDe, nomeDe } from '../base/cadastros.js?v=67';
-import { dataBr, diasDe, iso, minutos, porHora, relogio, segunda } from '../base/datas.js?v=67';
-import { esc, seta, SETA_ANTES, SETA_DEPOIS, tag, telaGrande } from '../base/dom.js?v=67';
-import { COLECOES, estado } from '../base/estado.js?v=67';
-import { supervisaoVale } from '../regras/atendimento.js?v=67';
-import { nomeCurto } from '../regras/estagio.js?v=67';
-import { CLINICAS } from '../regras/opcoes.js?v=67';
-import { cartao, contaEventos, evento, fora } from './eventos.js?v=67';
-import { avisoDePedidos } from './supervisao.js?v=67';
+import { daClinica, nomeComPapel, nomeCurtoDe, nomeDe } from '../base/cadastros.js?v=68';
+import { dataBr, diasDe, iso, minutos, porHora, relogio, segunda } from '../base/datas.js?v=68';
+import { esc, seta, SETA_ANTES, SETA_DEPOIS, tag, telaGrande } from '../base/dom.js?v=68';
+import { COLECOES, estado } from '../base/estado.js?v=68';
+import { supervisaoVale } from '../regras/atendimento.js?v=68';
+import { nomeCurto } from '../regras/estagio.js?v=68';
+import { CLINICAS } from '../regras/opcoes.js?v=68';
+import { cartao, contaEventos, evento, fora } from './eventos.js?v=68';
+import { paraResolver } from './pendencias.js?v=68';
 
 export const botaoConvidar = () => (estado.demo ? '' : '<button class="pri" data-ir="convites">Convidar estagiário</button>');
 function inicio() {
@@ -158,7 +158,7 @@ export function semana() {
     f = ats.filter(a => a.situacao === 'Realizado').length;
   return (
     barraSemana(ini, `${n} ${n === 1 ? 'atendimento' : 'atendimentos'}, ${f} ${f === 1 ? 'realizado' : 'realizados'}`) +
-    avisoDePedidos() +
+    paraResolver() +
     (COLECOES.every(c => !estado.dados[c].length) ? inicio() : grade(ini, evs, rodape, true))
   );
 }

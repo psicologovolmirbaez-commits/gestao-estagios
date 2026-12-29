@@ -1,12 +1,31 @@
 // Lê do servidor o que a tela precisa e pinta quando chega.
-import { hoje, iso, segunda } from '../base/datas.js?v=67';
-import { estado, pinta } from '../base/estado.js?v=67';
-import { textoDoErro } from '../base/formulario.js?v=67';
-import { cumpridas } from '../regras/estagio.js?v=67';
-import { conexao } from '../servicos/conexao.js?v=67';
-import { leAgenda } from './agenda.js?v=67';
-import { lido } from './lido.js?v=67';
+import { hoje, iso, segunda } from '../base/datas.js?v=68';
+import { estado, pinta } from '../base/estado.js?v=68';
+import { textoDoErro } from '../base/formulario.js?v=68';
+import { cumpridas } from '../regras/estagio.js?v=68';
+import { conexao } from '../servicos/conexao.js?v=68';
+import { leAgenda } from './agenda.js?v=68';
+import { lido } from './lido.js?v=68';
 
+// Os relatórios que esperam alguém aparecem no calendário e na agenda do aluno. A leitura não segura a tela; se falhar, ela segue sem o aviso.
+const VALE = 60000;
+let lidosEm = 0;
+export async function leRelatorios() {
+  if (lido.relatorios && Date.now() - lidosEm < VALE) return;
+  const n = vez,
+    antes = lidosEm;
+  lidosEm = Date.now();
+  try {
+    lido.sistema ||= await conexao.use('sistema');
+    const r = await lido.sistema.relatorios();
+    // Se outra tela leu os relatórios enquanto isso, vale a leitura dela.
+    if (lido.relatorios && n !== vez) return;
+    lido.relatorios = r;
+    if (['semana', 'agenda'].includes(estado.tela)) pinta();
+  } catch (_) {
+    lidosEm = antes;
+  }
+}
 // Se a pessoa já foi para outra tela, a resposta antiga é ignorada.
 let vez = 0;
 export async function abrir(view) {

@@ -1,14 +1,14 @@
 // Pedido de supervisão, pelo estagiário.
-import { hoje, iso } from '../base/datas.js?v=67';
-import { fecha } from '../base/dialogo.js?v=67';
-import { $, esc, tag, toast } from '../base/dom.js?v=67';
-import { estado } from '../base/estado.js?v=67';
-import { abreDialogo, acoes, aoEnviar, SIGLAS, textoDoErro } from '../base/formulario.js?v=67';
-import { avisoTermino } from '../regras/tempo.js?v=67';
-import { abrir } from './abrir.js?v=67';
-import { venceAgenda } from './agenda.js?v=67';
-import { aindaVale, desfeitas, diaCurto, itemAviso, supervisoes } from './avisos-supervisao.js?v=67';
-import { lido } from './lido.js?v=67';
+import { hoje, iso } from '../base/datas.js?v=68';
+import { fecha } from '../base/dialogo.js?v=68';
+import { $, esc, tag, toast } from '../base/dom.js?v=68';
+import { estado } from '../base/estado.js?v=68';
+import { abreDialogo, acoes, aoEnviar, SIGLAS, textoDoErro } from '../base/formulario.js?v=68';
+import { avisoTermino } from '../regras/tempo.js?v=68';
+import { abrir } from './abrir.js?v=68';
+import { venceAgenda } from './agenda.js?v=68';
+import { aindaVale, desfeitas, diaCurto, itemAviso, supervisoes } from './avisos-supervisao.js?v=68';
+import { lido } from './lido.js?v=68';
 
 export function formSup() {
   const minhas = supervisoes().filter(aindaVale);
@@ -65,7 +65,11 @@ export function formSup() {
   };
   f.addEventListener('change', e => {
     if (e.target.name === 'forma') busca();
-    else if (e.target.name === 'data') pintaHoras();
+    else if (e.target.name === 'data') {
+      pintaHoras();
+      // Os horários aparecem abaixo dos dias: sem descer até eles, parece que nada aconteceu.
+      $('suphoras').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    }
   });
   f.addEventListener('click', e => {
     const b = e.target.closest('[data-supmais]');

@@ -1,11 +1,11 @@
 // Título, filtros e botão principal de cada tela.
-import { CADASTROS, daClinica } from '../base/cadastros.js?v=67';
-import { $, BOTAO_FILTROS, esc, telaGrande } from '../base/dom.js?v=67';
-import { estado, noPortal } from '../base/estado.js?v=67';
-import { pintaMenu, SUBTITULOS, TELAS_PROPRIAS } from '../base/menu.js?v=67';
-import { ABORDAGENS, CLINICAS } from '../regras/opcoes.js?v=67';
-import { areas } from './areas.js?v=67';
-import { botaoConvidar, diaSel } from './calendario.js?v=67';
+import { CADASTROS, daClinica } from '../base/cadastros.js?v=68';
+import { $, BOTAO_FILTROS, esc, telaGrande } from '../base/dom.js?v=68';
+import { estado, noPortal } from '../base/estado.js?v=68';
+import { pintaMenu, SUBTITULOS, TELAS_PROPRIAS } from '../base/menu.js?v=68';
+import { ABORDAGENS, CLINICAS } from '../regras/opcoes.js?v=68';
+import { areas } from './areas.js?v=68';
+import { botaoConvidar, diaSel } from './calendario.js?v=68';
 
 export function pintaTopo() {
   const P = noPortal(),
@@ -73,10 +73,9 @@ export function pintaResumo() {
   const n = s => daClinica('estagiarios').filter(e => e.status === s).length,
     t = daClinica('pacientes').filter(p => p.status === 'Em tratamento').length,
     a = n('Ativo'),
-    g = n('Aguardando autorização'),
-    p = daClinica('estagiarios').filter(e => e.pediuExclusao && e.status === 'Ativo').length;
+    g = n('Aguardando autorização');
   $('sub').textContent =
     estado.tela === 'semana'
-      ? `${a} ${a === 1 ? 'estagiário ativo' : 'estagiários ativos'} e ${t} ${t === 1 ? 'paciente' : 'pacientes'} em tratamento${p ? `. ${p === 1 ? '1 pedido' : p + ' pedidos'} de exclusão de cadastro em Estagiários` : ''}`
+      ? `${a} ${a === 1 ? 'estagiário ativo' : 'estagiários ativos'} e ${t} ${t === 1 ? 'paciente' : 'pacientes'} em tratamento`
       : `${a} ${a === 1 ? 'ativo' : 'ativos'}${g ? ` e ${g} aguardando autorização` : ''}`;
 }
