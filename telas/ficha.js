@@ -1,20 +1,20 @@
 // Ficha de um cadastro, só para ver, com as ações dela.
-import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=72';
-import { mostraErro } from '../base/campo.js?v=72';
-import { dataBr, iso } from '../base/datas.js?v=72';
-import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=72';
-import { estado } from '../base/estado.js?v=72';
-import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=72';
-import { ATIVIDADES, CAMPOS_APAGAVEIS, ESTUDO } from '../regras/campos.js?v=72';
-import { conflito } from '../regras/conflito.js?v=72';
-import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=72';
-import { ENCERRADOS } from '../regras/opcoes.js?v=72';
-import { fh } from '../regras/tempo.js?v=72';
-import { seguintes } from '../regras/repeticao.js?v=72';
-import { FALHA, gravaNoExemplo, salvaSerie, servico } from '../servicos/gravar.js?v=72';
-import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=72';
-import { contaAtendimentos, esteEos } from './repeticao.js?v=72';
-import { avisoDoTermino, avisoVencido } from './supervisao.js?v=72';
+import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=73';
+import { mostraErro } from '../base/campo.js?v=73';
+import { dataBr, iso } from '../base/datas.js?v=73';
+import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=73';
+import { estado } from '../base/estado.js?v=73';
+import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=73';
+import { ATIVIDADES, CAMPOS_APAGAVEIS, ESTUDO } from '../regras/campos.js?v=73';
+import { conflito } from '../regras/conflito.js?v=73';
+import { contaEstudo, estagiosDe, podeNovo } from '../regras/estagio.js?v=73';
+import { ENCERRADOS } from '../regras/opcoes.js?v=73';
+import { fh } from '../regras/tempo.js?v=73';
+import { seguintes } from '../regras/repeticao.js?v=73';
+import { FALHA, gravaNoExemplo, salvaSerie, servico } from '../servicos/gravar.js?v=73';
+import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=73';
+import { contaAtendimentos, esteEos } from './repeticao.js?v=73';
+import { avisoDoTermino, avisoVencido } from './supervisao.js?v=73';
 
 // Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
 const versoesDe = l => Object.fromEntries(l.map(h => [h.id, estado.servicos?.versao('horas', h.id)]));
@@ -80,6 +80,7 @@ function fichaEstagios(x) {
     .reverse()
     .join('')}</div>`;
 }
+const NA_FICHA = 5; // atendimentos de cada lado: próximos e últimos
 export function abreFicha(c, id) {
   const x = estado.dados[c].find(y => y.id === id);
   if (!x) return;
@@ -87,18 +88,29 @@ export function abreFicha(c, id) {
   estado.edicao = null;
   const s = CADASTROS[c];
   let m = '';
-  const lst = (t, cc, r) =>
-    `<h3>${t}</h3>${
-      r.length
-        ? r
-            .slice(0, 30)
-            .map(
-              y =>
-                `<div><button class="link" data-ver="${cc}" data-id="${esc(y.id)}">${esc(CADASTROS[cc].nome(y))}</button>${cc === 'atendimentos' ? ' ' + tag(y.situacao) : ''}</div>`,
-            )
-            .join('')
-        : '<p class="none">Nada registrado ainda.</p>'
-    }`;
+  const linha = (cc, y) =>
+      `<div><button class="link" data-ver="${cc}" data-id="${esc(y.id)}">${esc(CADASTROS[cc].nome(y))}</button>${cc === 'atendimentos' ? ' ' + tag(y.situacao) : ''}</div>`,
+    lst = (t, cc, r) =>
+      `<h3>${t}</h3>${r.length ? `<div class="cols">${r.map(y => linha(cc, y)).join('')}</div>` : '<p class="none">Nada registrado ainda.</p>'}`;
+  // Só os mais próximos de hoje. A lista inteira fica na tela Atendimentos, com páginas e períodos.
+  const atendimentos = quem => {
+    const l = ordem(
+        'atendimentos',
+        estado.dados.atendimentos.filter(a => a[quem] === id),
+      ),
+      passou = a => situacao({ ...a, situacao: '' }) === 'Realizado',
+      parte = (t, p) =>
+        `<section><h4>${t}</h4>${
+          p
+            .slice(0, NA_FICHA)
+            .map(a => linha('atendimentos', a))
+            .join('') || '<p class="none">Nenhum.</p>'
+        }</section>`,
+      vem = l.filter(a => !passou(a)).reverse(),
+      foi = l.filter(passou);
+    if (!l.length) return lst('Atendimentos', 'atendimentos', l);
+    return `<h3>Atendimentos</h3><div class="cols">${parte('Próximos', vem)}${parte('Últimos', foi)}</div>${Math.max(vem.length, foi.length) > NA_FICHA ? `<p><button class="link" data-todos="${c}" data-id="${esc(id)}">Ver todos os atendimentos</button></p>` : ''}`;
+  };
   if (c === 'estagiarios')
     m =
       fichaEstagios(x) +
@@ -110,14 +122,7 @@ export function abreFicha(c, id) {
           estado.dados.pacientes.filter(p => estado.dados.atendimentos.some(a => a.paciente === p.id && a.estagiario === id)),
         ),
       ) +
-      lst(
-        'Atendimentos',
-        'atendimentos',
-        ordem(
-          'atendimentos',
-          estado.dados.atendimentos.filter(p => p.estagiario === id),
-        ),
-      );
+      atendimentos('estagiario');
   if (c === 'atendimentos')
     m = `<label class="f">Situação<select data-sit="${esc(id)}">${opcoesDeSituacao(x)
       .map(o => `<option ${o === situacao(x) ? 'selected' : ''}>${o}</option>`)
@@ -135,14 +140,7 @@ export function abreFicha(c, id) {
         ? `<h3>Transferências entre as clínicas</h3><ul class="ver">${x.transferencias.map(t => `<li>${dataBr(t.data)}, de ${esc(t.de)} para ${esc(t.para)}</li>`).join('')}</ul>`
         : '') +
       (marcadosFora(x).length ? lst('Ainda marcados na outra clínica', 'atendimentos', marcadosFora(x)) : '') +
-      lst(
-        'Atendimentos',
-        'atendimentos',
-        ordem(
-          'atendimentos',
-          estado.dados.atendimentos.filter(p => p.paciente === id),
-        ),
-      );
+      atendimentos('paciente');
   $('dlg').innerHTML =
     `<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2>${c === 'estagiarios' ? fichaPedido(x) + fichaTempo(x) + fichaHoras(id, x) : ''}<dl>${s.f
       .filter(f => f.k && !['nome', 'titulo'].includes(f.k) && !(c === 'atendimentos' && f.k === 'situacao') && !(f.k === 'ampliada' && !x.ampliada))

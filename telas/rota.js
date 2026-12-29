@@ -1,15 +1,17 @@
 // O endereço da página (depois do #) diz a tela e o dia abertos.
-import { iso, semanaDe } from '../base/datas.js?v=72';
-import { $, telaGrande } from '../base/dom.js?v=72';
-import { COLECOES, estado } from '../base/estado.js?v=72';
-import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=72';
-import { leRelatorios } from './abrir.js?v=72';
-import { areas } from './areas.js?v=72';
-import { historico } from './historico.js?v=72';
-import { pintaTudo } from './pintura.js?v=72';
+import { iso, semanaDe } from '../base/datas.js?v=73';
+import { $, telaGrande } from '../base/dom.js?v=73';
+import { COLECOES, estado } from '../base/estado.js?v=73';
+import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=73';
+import { leRelatorios } from './abrir.js?v=73';
+import { areas } from './areas.js?v=73';
+import { historico } from './historico.js?v=73';
+import { pintaTudo } from './pintura.js?v=73';
 
 // As horas são registradas pelo estagiário; o administrador confere na ficha, por isso não têm tela própria aqui.
 const TELAS = COLECOES.filter(c => c !== 'horas');
+// "#atendimentos/pacientes/p1" mostra só os atendimentos daquela ficha.
+const donoDe = ([h, c, id]) => (estado.adm && h === 'atendimentos' && ['estagiarios', 'pacientes'].includes(c) && id ? { c, id } : null);
 // "#semana/2026-12-25" abre um dia da agenda; assim o botão voltar do navegador retorna à semana.
 export function rota() {
   estado.previa = false;
@@ -27,10 +29,12 @@ export function rota() {
   if (n !== 'semana') estado.dia = '';
   if (n === 'agenda') areas.rotaAgenda(h === 'agenda' ? location.hash.slice(1).split('/').slice(1) : []);
   if (estado.dia) estado.semana = semanaDe(estado.dia);
-  if (n !== estado.tela) {
+  const de = donoDe(location.hash.slice(1).split('/'));
+  if (n !== estado.tela || de?.id !== estado.de?.id || de?.c !== estado.de?.c) {
     estado.tela = n;
+    estado.de = de;
     estado.busca = estado.filtro = '';
-    estado.fase = 'hoje';
+    estado.fase = de ? '' : 'hoje';
     historico.limpa();
   }
   if (n === 'historico') historico.le(true);

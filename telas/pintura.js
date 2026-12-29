@@ -1,20 +1,20 @@
 // Desenha a tela aberta.
-import { CADASTROS, daClinica } from '../base/cadastros.js?v=72';
-import { $, esc, telaGrande } from '../base/dom.js?v=72';
-import { alvo, aoPintar, estado, noPortal, pinta } from '../base/estado.js?v=72';
-import { MANUAL } from '../base/manual.js?v=72';
-import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=72';
-import { fatia } from '../base/paginas.js?v=72';
-import { situacao } from '../regras/atendimento.js?v=72';
-import { areas } from './areas.js?v=72';
-import { semana } from './calendario.js?v=72';
-import { telasDeEntrada } from './entrada.js?v=72';
-import { portal, SUGESTOES } from './estudos.js?v=72';
-import { avisoPedidos, avisoTempos } from './ficha-tempo.js?v=72';
-import { historico } from './historico.js?v=72';
-import { chipsFase, daFase, DATADAS, linhas, tabela } from './lista.js?v=72';
-import { listaPedidos } from './supervisao.js?v=72';
-import { pintaAcao, pintaFiltros, pintaResumo, pintaTopo } from './topo.js?v=72';
+import { CADASTROS } from '../base/cadastros.js?v=73';
+import { $, esc, telaGrande } from '../base/dom.js?v=73';
+import { alvo, aoPintar, estado, noPortal, pinta } from '../base/estado.js?v=73';
+import { MANUAL } from '../base/manual.js?v=73';
+import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=73';
+import { fatia } from '../base/paginas.js?v=73';
+import { situacao } from '../regras/atendimento.js?v=73';
+import { areas } from './areas.js?v=73';
+import { semana } from './calendario.js?v=73';
+import { telasDeEntrada } from './entrada.js?v=73';
+import { portal, SUGESTOES } from './estudos.js?v=73';
+import { avisoPedidos, avisoTempos } from './ficha-tempo.js?v=73';
+import { historico } from './historico.js?v=73';
+import { chipsFase, daFase, daTela, DATADAS, faixaDaFicha, linhas, tabela } from './lista.js?v=73';
+import { listaPedidos } from './supervisao.js?v=73';
+import { pintaAcao, pintaFiltros, pintaResumo, pintaTopo } from './topo.js?v=73';
 
 telaGrande.addEventListener('change', () => {
   menuCel(false);
@@ -89,19 +89,20 @@ function pintaTela() {
   const l = linhas(),
     r = daFase(l),
     s = CADASTROS[estado.tela],
-    datada = DATADAS.includes(estado.tela) && daClinica(estado.tela).length;
+    datada = DATADAS.includes(estado.tela) && daTela().length;
   let h = '';
   if (estado.tela === 'estudos' && !estado.dados.estudos.length)
     h = `<section class="vazio"><h2>Monte a biblioteca do estágio</h2><p>Adicione livros e temas, ou comece com ${SUGESTOES.length} obras conhecidas de TCC, sistêmica, entrevista motivacional e prevenção de recaída. Você pode editar ou excluir cada uma.</p><div><button class="pri" data-sug="1">Adicionar as ${SUGESTOES.length} sugestões</button></div></section>`;
   else
     h +=
       (estado.tela === 'supervisoes' ? listaPedidos() : estado.tela === 'estagiarios' ? avisoPedidos() + avisoTempos() : '') +
+      faixaDaFicha() +
       (datada ? chipsFase(l) : '') +
       (r.length
         ? (f => tabela(estado.tela, f.itens) + f.rodape)(
-            fatia(JSON.stringify([estado.tela, estado.clinica, estado.busca.trim(), estado.filtro, estado.fase]), r),
+            fatia(JSON.stringify([estado.tela, estado.clinica, estado.busca.trim(), estado.filtro, estado.fase, estado.de]), r),
           )
-        : `<p>${datada && l.length ? 'Nada nesta parte da lista. Veja os outros botões acima.' : daClinica(estado.tela).length ? 'Nenhum resultado para esta busca.' : estado.tela === 'estagiarios' ? 'Nenhum estagiário ainda. A ficha aparece aqui quando ele conclui o cadastro pelo convite.' : 'Nada cadastrado aqui ainda. Use o botão “' + s.a + ' ' + s.s + '”.'}</p>`);
+        : `<p>${datada && l.length ? 'Nada nesta parte da lista. Veja os outros botões acima.' : daTela().length ? 'Nenhum resultado para esta busca.' : estado.de ? 'Nenhum atendimento nesta ficha.' : estado.tela === 'estagiarios' ? 'Nenhum estagiário ainda. A ficha aparece aqui quando ele conclui o cadastro pelo convite.' : 'Nada cadastrado aqui ainda. Use o botão “' + s.a + ' ' + s.s + '”.'}</p>`);
   v.innerHTML = h;
 }
 export const pintaTudo = () => {

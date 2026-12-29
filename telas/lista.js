@@ -1,10 +1,10 @@
 // Tabelas dos cadastros: busca, filtro, períodos e colunas.
-import { CADASTROS, celula, daClinica, ordem, tituloDaColuna, valorDe } from '../base/cadastros.js?v=72';
-import { iso } from '../base/datas.js?v=72';
-import { esc, tag, toast } from '../base/dom.js?v=72';
-import { estado } from '../base/estado.js?v=72';
-import { ordemDe } from '../regras/estagio.js?v=72';
-import { planilha } from '../regras/planilha.js?v=72';
+import { CADASTROS, celula, daClinica, nomeDe, ordem, tituloDaColuna, valorDe } from '../base/cadastros.js?v=73';
+import { iso } from '../base/datas.js?v=73';
+import { esc, tag, toast } from '../base/dom.js?v=73';
+import { estado } from '../base/estado.js?v=73';
+import { ordemDe } from '../regras/estagio.js?v=73';
+import { planilha } from '../regras/planilha.js?v=73';
 
 // Telas com data abrem no que ainda vem pela frente, do mais próximo ao mais distante. As outras fases ficam com o mais recente no topo.
 export const DATADAS = ['atendimentos', 'supervisoes', 'reunioes'],
@@ -27,11 +27,23 @@ export const daFase = l => {
   const r = l.filter(FASES[estado.fase][1]);
   return estado.fase === 'hoje' ? r.reverse() : r;
 };
+// Os cadastros da tela. Vindo de uma ficha, só os dela, nas duas clínicas: quem mudou de clínica tem atendimentos nas duas.
+export const daTela = () => {
+  const { de, tela } = estado;
+  return de ? estado.dados[tela].filter(a => a[de.c === 'pacientes' ? 'paciente' : 'estagiario'] === de.id) : daClinica(tela);
+};
+export function faixaDaFicha() {
+  const { de } = estado;
+  if (!de) return '';
+  const x = estado.dados[de.c].find(y => y.id === de.id),
+    n = x && de.c === 'estagiarios' ? ordemDe(estado.dados.estagiarios, x) : '';
+  return `<div class="cfg"><b>Atendimentos de ${esc(nomeDe(de.c, de.id))}${n ? ', ' + n : ''}</b><div class="bar" style="margin:0">${x ? `<button data-aficha="${de.c}" data-id="${esc(de.id)}">Voltar à ficha</button>` : ''}<button data-ir="atendimentos">Mostrar de todos</button></div></div>`;
+}
 export function linhas() {
   const s = CADASTROS[estado.tela],
     q = estado.busca.trim().toLowerCase(),
     nq = /^[\d\s()+.-]{3,}$/.test(q) ? q.replace(/\D/g, '') : '';
-  return ordem(estado.tela, daClinica(estado.tela)).filter(
+  return ordem(estado.tela, daTela()).filter(
     x =>
       (!estado.filtro || x[s.flt] === estado.filtro) &&
       (!q ||

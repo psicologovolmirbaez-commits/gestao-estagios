@@ -1,5 +1,5 @@
 // Situação do atendimento e da supervisão.
-import { EXCECOES } from './opcoes.js?v=72';
+import { EXCECOES } from './opcoes.js?v=73';
 
 // O atendimento vira "Realizado" sozinho quando o horário termina, no fuso de São Paulo. Só as exceções são marcadas à mão.
 // Mudou aqui, mude também privado.situacao_atendimento no banco.

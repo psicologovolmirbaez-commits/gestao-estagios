@@ -1,11 +1,11 @@
 // Agenda do estagiário, só para consulta: dia, semana e mês no computador; semana e mês no celular.
 // O endereço guarda a visão e o dia: #agenda/mes/2026-12-25.
-import { dataBr, hoje, iso } from '../base/datas.js?v=72';
-import { esc, ico, telaGrande } from '../base/dom.js?v=72';
-import { estado } from '../base/estado.js?v=72';
-import { papel } from '../regras/estagio.js?v=72';
-import { CLINICAS } from '../regras/opcoes.js?v=72';
-import { classeDoEvento, contaEventos, evento, mioloDoEvento } from './eventos.js?v=72';
+import { dataBr, hoje, iso } from '../base/datas.js?v=73';
+import { esc, ico, telaGrande } from '../base/dom.js?v=73';
+import { estado } from '../base/estado.js?v=73';
+import { papel } from '../regras/estagio.js?v=73';
+import { CLINICAS } from '../regras/opcoes.js?v=73';
+import { classeDoEvento, contaEventos, evento, mioloDoEvento } from './eventos.js?v=73';
 
 const VISOES = [
     ['dia', 'Dia'],

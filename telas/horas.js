@@ -1,14 +1,14 @@
 // "Minhas horas", do estagiário.
-import { dataBr, hoje } from '../base/datas.js?v=72';
-import { fecha } from '../base/dialogo.js?v=72';
-import { $, esc, toast } from '../base/dom.js?v=72';
-import { estado } from '../base/estado.js?v=72';
-import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=72';
-import { fatiaDaTela } from '../base/paginas.js?v=72';
-import { ATIVIDADES, ESTUDO } from '../regras/campos.js?v=72';
-import { antesDoInicio, avisoTermino, fh, limiteDe } from '../regras/tempo.js?v=72';
-import { abrir } from './abrir.js?v=72';
-import { espera, lido } from './lido.js?v=72';
+import { dataBr, hoje } from '../base/datas.js?v=73';
+import { fecha } from '../base/dialogo.js?v=73';
+import { $, esc, toast } from '../base/dom.js?v=73';
+import { estado } from '../base/estado.js?v=73';
+import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=73';
+import { fatiaDaTela } from '../base/paginas.js?v=73';
+import { ATIVIDADES, ESTUDO } from '../regras/campos.js?v=73';
+import { antesDoInicio, avisoTermino, fh, limiteDe } from '../regras/tempo.js?v=73';
+import { abrir } from './abrir.js?v=73';
+import { espera, lido } from './lido.js?v=73';
 
 export function horas() {
   const p = espera(lido.horas);

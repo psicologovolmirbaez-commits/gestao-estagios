@@ -1,7 +1,7 @@
 // Cartões e linhas dos eventos, no calendário do administrador e na agenda do estagiário.
-import { dataBr } from '../base/datas.js?v=72';
-import { esc, ico } from '../base/dom.js?v=72';
-import { EXCECOES } from '../regras/opcoes.js?v=72';
+import { dataBr } from '../base/datas.js?v=73';
+import { esc, ico } from '../base/dom.js?v=73';
+import { EXCECOES } from '../regras/opcoes.js?v=73';
 
 export const fora = e => EXCECOES.includes(e.situacao),
   contaEventos = l => {

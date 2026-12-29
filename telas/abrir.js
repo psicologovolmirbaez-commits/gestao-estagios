@@ -1,11 +1,11 @@
 // Lê do servidor o que a tela precisa e pinta quando chega.
-import { hoje, iso, segunda } from '../base/datas.js?v=72';
-import { estado, pinta } from '../base/estado.js?v=72';
-import { textoDoErro } from '../base/formulario.js?v=72';
-import { cumpridas } from '../regras/estagio.js?v=72';
-import { conexao } from '../servicos/conexao.js?v=72';
-import { leAgenda } from './agenda.js?v=72';
-import { lido } from './lido.js?v=72';
+import { hoje, iso, segunda } from '../base/datas.js?v=73';
+import { estado, pinta } from '../base/estado.js?v=73';
+import { textoDoErro } from '../base/formulario.js?v=73';
+import { cumpridas } from '../regras/estagio.js?v=73';
+import { conexao } from '../servicos/conexao.js?v=73';
+import { leAgenda } from './agenda.js?v=73';
+import { lido } from './lido.js?v=73';
 
 // Os relatórios que esperam alguém aparecem no calendário e na agenda do aluno. A leitura não segura a tela; se falhar, ela segue sem o aviso.
 const VALE = 60000;

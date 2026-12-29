@@ -29,6 +29,7 @@ export const estado = {
   busca: '',
   filtro: '',
   fase: 'hoje',
+  de: null, // { c, id }, o estagiário ou paciente que filtra os atendimentos, vindo da ficha
   assunto: '',
   // Diálogo aberto
   edicao: null, // { c, id, versao, base }, o cadastro no formulário

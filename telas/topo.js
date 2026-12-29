@@ -1,11 +1,11 @@
 // Título, filtros e botão principal de cada tela.
-import { CADASTROS, daClinica } from '../base/cadastros.js?v=72';
-import { $, BOTAO_FILTROS, esc, telaGrande } from '../base/dom.js?v=72';
-import { estado, noPortal } from '../base/estado.js?v=72';
-import { pintaMenu, SUBTITULOS, TELAS_PROPRIAS } from '../base/menu.js?v=72';
-import { ABORDAGENS, CLINICAS } from '../regras/opcoes.js?v=72';
-import { areas } from './areas.js?v=72';
-import { botaoConvidar, diaSel } from './calendario.js?v=72';
+import { CADASTROS, daClinica } from '../base/cadastros.js?v=73';
+import { $, BOTAO_FILTROS, esc, telaGrande } from '../base/dom.js?v=73';
+import { estado, noPortal } from '../base/estado.js?v=73';
+import { pintaMenu, SUBTITULOS, TELAS_PROPRIAS } from '../base/menu.js?v=73';
+import { ABORDAGENS, CLINICAS } from '../regras/opcoes.js?v=73';
+import { areas } from './areas.js?v=73';
+import { botaoConvidar, diaSel } from './calendario.js?v=73';
 
 export function pintaTopo() {
   const P = noPortal(),
@@ -27,7 +27,7 @@ export function pintaTopo() {
         : sm
           ? 'Clínicas de Cachoeirinha e Canoas'
           : SUBTITULOS[estado.tela];
-  $('clin').hidden = P || ['estudos', 'faculdades', 'convites', 'historico', 'agenda', 'meus', 'horas', 'dados', 'manual'].includes(estado.tela);
+  $('clin').hidden = P || !!estado.de || ['estudos', 'faculdades', 'convites', 'historico', 'agenda', 'meus', 'horas', 'dados', 'manual'].includes(estado.tela);
   $('nav').hidden = $('barra').hidden = estado.previa;
   $('vp').hidden = !estado.previa;
   $('clin').innerHTML = ['', ...CLINICAS]
