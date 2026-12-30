@@ -124,8 +124,13 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
       if (p.indo.size) quieto = Date.now();
       else if (Date.now() - quieto >= 120) {
         // A última resposta chegou, mas a tela pode ainda não ter sido refeita com ela.
-        await p.evaluate(() => new Promise(f => setTimeout(f))).catch(() => {});
-        if (!p.indo.size) return;
+        const abrindo = await p
+          .evaluate(
+            () =>
+              new Promise(f => setTimeout(() => f([...document.querySelectorAll('#v p')].some(x => /^Carregando/.test(x.innerText) && x.checkVisibility())))),
+          )
+          .catch(() => false);
+        if (!abrindo && !p.indo.size) return;
       }
       await new Promise(f => setTimeout(f, 30));
     }
