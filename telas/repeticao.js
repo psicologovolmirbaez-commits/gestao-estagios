@@ -19,6 +19,11 @@ import {
 } from '../regras/repeticao.js?v=81';
 import { avisoTermino, nomeDoDia } from '../regras/tempo.js?v=81';
 
+// Troca as letras, não o texto inteiro: ao clicar no botão logo depois de editar um campo, o Safari perderia o clique.
+const botaoDiz = t => {
+  $('ok').firstChild.data = t;
+};
+
 // As escolhas da pessoa: datas que ela tirou, datas depois do término que ela quis marcar e se já mexeu no "Até".
 // Em vários dias por semana, os dias escolhidos, ou nulo enquanto valem os sugeridos.
 let tiradas, postas, mexeu, escolhidos;
@@ -171,7 +176,7 @@ function veDatas(x) {
   ate.required = r;
   if (!r) {
     $('r_datas').hidden = true;
-    $('ok').textContent = 'Salvar';
+    botaoDiz('Salvar');
     $('ok').disabled = false;
     return;
   }
@@ -214,7 +219,7 @@ function veDatas(x) {
         ? `<div><b>${termino.length === 1 ? curta(termino[0].d) : `De ${curta(termino[0].d)} em diante`}:</b> o estágio de ${esc(e.nome)} termina antes, em ${curta(e.fim)}. Se quiser marcar mesmo assim, selecione ${termino.length === 1 ? 'a data' : 'as datas'}.</div>`
         : '');
   }
-  $('ok').textContent = `Marcar ${contaAtendimentos(n)}`;
+  botaoDiz(`Marcar ${contaAtendimentos(n)}`);
   $('ok').disabled = !n;
 }
 // As datas que o formulário vai gravar: a do atendimento, as da repetição ou as da série.
@@ -257,7 +262,7 @@ export function veRepeticao(x, alvo) {
   }
   veEstagiario(x);
   if ($('r_rep')) veDatas(x);
-  if (mudaToda()) $('ok').textContent = `Salvar ${contaAtendimentos(quantosDaSerie())}`;
-  else if (estado.edicao.id) $('ok').textContent = 'Salvar';
+  if (mudaToda()) botaoDiz(`Salvar ${contaAtendimentos(quantosDaSerie())}`);
+  else if (estado.edicao.id) botaoDiz('Salvar');
   veLimite(x);
 }

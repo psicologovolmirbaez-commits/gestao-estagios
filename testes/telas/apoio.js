@@ -78,11 +78,22 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
         r.end(JSON.stringify(o));
       };
     let u = q.url.split('?')[0];
+    if (u.startsWith('/functions/v1/servidor/')) {
+      const x = await fetch(servidor.url + '/servidor/' + u.split('/').pop(), {
+        method: 'POST',
+        headers: { authorization: q.headers.authorization, 'content-type': q.headers['content-type'] },
+        body: corpo,
+      });
+      r.writeHead(x.status, { 'content-type': x.headers.get('content-type') });
+      return r.end(Buffer.from(await x.arrayBuffer()));
+    }
     if (u === '/bd') return json(bd(JSON.parse(corpo)));
     if (servidor?.rotas(u, corpo, json, q)) return;
     if (u === '/') u = '/index.html';
     try {
-      const f = readFileSync(u.startsWith('/vendor/') ? path.join(AQUI, 'cliente.js') : path.join(SITE, path.normalize(u)));
+      let f = readFileSync(u.startsWith('/vendor/') ? path.join(AQUI, 'cliente.js') : path.join(SITE, path.normalize(u)));
+      // O banco dos testes fica neste endereço, e o WebKit mantém a CSP da página mesmo com "bypassCSP".
+      if (u === '/index.html') f = f.toString().replace('connect-src ', "connect-src 'self' ");
       r.writeHead(200, { 'content-type': TIPOS[path.extname(u)] || 'text/plain' });
       r.end(f);
     } catch {
@@ -111,7 +122,11 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
     await p.evaluate(() => 0).catch(() => {}); // só responde depois que a página termina o que estava fazendo
     while (Date.now() < fim) {
       if (p.indo.size) quieto = Date.now();
-      else if (Date.now() - quieto >= 120) return;
+      else if (Date.now() - quieto >= 120) {
+        // A última resposta chegou, mas a tela pode ainda não ter sido refeita com ela.
+        await p.evaluate(() => new Promise(f => setTimeout(f))).catch(() => {});
+        if (!p.indo.size) return;
+      }
       await new Promise(f => setTimeout(f, 30));
     }
     throw new Error('A página não parou de carregar: ' + [...p.indo].map(r => r.url()).join(' '));
@@ -138,19 +153,11 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
       x => !/^(http:\/\/127\.0\.0\.1|blob|data|about)/.test(x.href),
       r => r.abort(),
     );
+    // A função "servidor" também fica neste endereço. A troca é aqui porque o WebKit não entrega os arquivos enviados a quem intercepta o pedido.
     if (servidor)
-      await c.route('**/functions/v1/servidor/**', async r => {
-        const q = r.request(),
-          x = await fetch(servidor.url + '/servidor/' + q.url().split('/').pop(), {
-            method: 'POST',
-            headers: { authorization: q.headers().authorization, 'content-type': q.headers()['content-type'] },
-            body: q.postDataBuffer(),
-          });
-        await r.fulfill({
-          status: x.status,
-          headers: { 'access-control-allow-origin': '*', 'content-type': x.headers.get('content-type') },
-          body: Buffer.from(await x.arrayBuffer()),
-        });
+      await c.addInitScript(() => {
+        const vai = window.fetch;
+        window.fetch = (u, o) => vai(String(u).replace(/^https:[^?]*(?=\/functions\/v1\/servidor\/)/, ''), o);
       });
     return c;
   };

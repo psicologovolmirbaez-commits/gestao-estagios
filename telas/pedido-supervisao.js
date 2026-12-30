@@ -68,7 +68,10 @@ export function formSup() {
     else if (e.target.name === 'data') {
       pintaHoras();
       // Os horários aparecem abaixo dos dias: sem descer até eles, parece que nada aconteceu.
-      $('suphoras').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+      // No quadro seguinte, porque o Safari não desce enquanto eles ainda estão entrando na página.
+      requestAnimationFrame(() =>
+        $('suphoras')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }),
+      );
     }
   });
   f.addEventListener('click', e => {
