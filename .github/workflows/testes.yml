@@ -26,12 +26,18 @@ jobs:
         working-directory: testes
   telas:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        motor: [chromium, firefox, webkit] # webkit é o motor do Safari
+    env: { MOTOR: '${{ matrix.motor }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: sudo apt-get update -q && sudo apt-get install -yq faketime postgresql-16
-      - run: npm ci && npx playwright install --with-deps chromium
+      - run: npm ci && npx playwright install --with-deps ${{ matrix.motor }}
         working-directory: testes
       - run: bash testes/regras/rodar.sh
+        if: matrix.motor == 'chromium'
       - run: bash testes/telas/rodar.sh

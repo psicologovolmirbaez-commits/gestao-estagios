@@ -1,6 +1,6 @@
 // Base dos testes de tela: um banco e um servidor local para cada teste, com as telas do site e o Postgres de verdade.
 // O Postgres vem de rodar.sh, com a data parada em HOJE. Aqui, o navegador usa a mesma data.
-import { chromium, devices } from 'playwright';
+import * as playwright from 'playwright';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, mkdirSync } from 'node:fs';
 import http from 'node:http';
@@ -11,6 +11,8 @@ export const HOJE = '2026-12-28T12:00:00-03:00';
 const AQUI = import.meta.dirname,
   SITE = process.env.SITE || path.join(AQUI, '../..');
 const TIPOS = { '.js': 'text/javascript', '.html': 'text/html', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const MOTOR = process.env.MOTOR || 'chromium'; // ou "firefox", ou "webkit", o motor do Safari
+const { isMobile, ...IPHONE } = playwright.devices['iPhone 13'];
 const FOTOS = process.env.FOTOS; // pasta para guardar as imagens; sem ela, nenhuma é feita
 
 export const lit = x => (x === null || x === undefined ? 'null' : "'" + (typeof x === 'object' ? JSON.stringify(x) : String(x)).replace(/'/g, "''") + "'");
@@ -91,7 +93,7 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
   await new Promise(f => site.listen(0, '127.0.0.1', f));
   const url = `http://127.0.0.1:${site.address().port}`;
   if (comServidor) servidor = await ligaServidor(url, rpc, comServidor === true ? 'servidor' : comServidor);
-  const b = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  const b = await playwright[MOTOR].launch(MOTOR === 'chromium' ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {});
 
   let falhas = 0,
     feitas = 0;
@@ -117,7 +119,7 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
   const contexto = async (papel, { w = 1440, h = 1000, cel = false, escala = 1, trava = false } = {}) => {
     const c = await b.newContext({
       ...(cel
-        ? { ...devices['iPhone 13'], defaultBrowserType: undefined }
+        ? { ...IPHONE, defaultBrowserType: undefined, ...(MOTOR !== 'firefox' && { isMobile }) }
         : { viewport: { width: w, height: h }, deviceScaleFactor: escala, hasTouch: w < 901 }),
       locale: 'pt-BR',
       timezoneId: 'America/Sao_Paulo',

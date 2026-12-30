@@ -1,24 +1,24 @@
 // Formulário de inclusão e edição dos cadastros.
-import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=80';
-import { ligaNumero, mostraErro } from '../base/campo.js?v=80';
-import { dataBr } from '../base/datas.js?v=80';
-import { fecha } from '../base/dialogo.js?v=80';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=80';
-import { estado } from '../base/estado.js?v=80';
-import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=80';
-import { avisoReuniao, confereAgenda } from '../regras/conflito.js?v=80';
-import { avisoDepoisDoTermino, emailRepetido, mesmoEmail } from '../regras/estagio.js?v=80';
-import { limpaNumero, pontua } from '../regras/numeros.js?v=80';
-import { lePreferencia } from '../regras/preferencia.js?v=80';
-import { avisoNomeRepetido, mesmoNome } from '../regras/repetidos.js?v=80';
-import { seguintes } from '../regras/repeticao.js?v=80';
-import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=80';
-import { confereLimite } from '../regras/tempo.js?v=80';
-import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=80';
-import { contaAtendimentos, datasDoFormulario, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=80';
-import { abreSaida } from './saida.js?v=80';
-import { avisoDoTermino, respondeSup } from './supervisao.js?v=80';
-import { transfere } from './transferencia.js?v=80';
+import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=81';
+import { ligaNumero, mostraErro } from '../base/campo.js?v=81';
+import { dataBr } from '../base/datas.js?v=81';
+import { fecha } from '../base/dialogo.js?v=81';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=81';
+import { estado } from '../base/estado.js?v=81';
+import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=81';
+import { avisoReuniao, confereAgenda } from '../regras/conflito.js?v=81';
+import { avisoDepoisDoTermino, emailRepetido, mesmoEmail } from '../regras/estagio.js?v=81';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=81';
+import { lePreferencia } from '../regras/preferencia.js?v=81';
+import { avisoNomeRepetido, mesmoNome } from '../regras/repetidos.js?v=81';
+import { seguintes } from '../regras/repeticao.js?v=81';
+import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=81';
+import { confereLimite } from '../regras/tempo.js?v=81';
+import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=81';
+import { contaAtendimentos, datasDoFormulario, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=81';
+import { abreSaida } from './saida.js?v=81';
+import { avisoDoTermino, respondeSup } from './supervisao.js?v=81';
+import { transfere } from './transferencia.js?v=81';
 
 // formulário
 // "so" limita a lista a uma situação. Quem já está no registro continua aparecendo, mesmo que a situação tenha mudado.

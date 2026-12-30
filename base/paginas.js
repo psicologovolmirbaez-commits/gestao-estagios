@@ -1,5 +1,5 @@
 // Páginas das listas, iguais em todas as telas. Só contas: quem desenha a tela é quem chama.
-import { estado } from './estado.js?v=80';
+import { estado } from './estado.js?v=81';
 
 const LINHAS = matchMedia('(min-width:901px)');
 export const tamanho = () => (LINHAS.matches ? 20 : 10);

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Testes de tela: o site no Chromium, com o Postgres de verdade e dados inventados. Nada sai desta máquina.
-# Uso: testes/telas/rodar.sh [nomes...]   Sem nomes, roda todos. SITE aponta para outra pasta do site; FOTOS guarda as imagens; JUNTOS diz quantos rodam ao mesmo tempo.
+# Testes de tela: o site no navegador, com o Postgres de verdade e dados inventados. Nada sai desta máquina.
+# Uso: testes/telas/rodar.sh [nomes...]   Sem nomes, roda todos. SITE aponta para outra pasta do site; FOTOS guarda as imagens; JUNTOS diz quantos rodam ao mesmo tempo; MOTOR troca o Chromium por "firefox" ou "webkit", o motor do Safari.
 # Precisa de Postgres 16, faketime e "npm ci" na pasta testes.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
