@@ -109,6 +109,7 @@ await p.selectOption(F('supDia2'), '');
 await p.selectOption(F('supHora2'), '');
 await segue();
 ok('sem os aceites não conclui', conta('estagiarios') === n0[0] && !!(await aviso()));
+await p.focus('[data-ler=politica]'); // no Firefox, o balão do campo obrigatório cobre o botão até perder o foco
 await p.click('[data-ler=politica]');
 await esp(p, 300);
 ok('política abre', await p.locator('[data-doc=politica]').isVisible());
