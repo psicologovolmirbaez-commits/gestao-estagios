@@ -15,6 +15,7 @@ await foto(e, 'aluno');
 await e.click('#dlg .act [data-fecha]');
 ok('voltar não pede', pedidos() === '0');
 await e.click('[data-excluime=pede]');
+ok('pedir a exclusão fica em vermelho cheio', (await e.getAttribute('#ok', 'class')) === 'perigo');
 await e.click('#dlg #ok');
 await calma(e);
 ok('pedido gravado', pedidos() === '1' && /28\/12\/2026/.test(await texto(e, '#mexc')));

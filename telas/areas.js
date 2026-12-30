@@ -71,7 +71,7 @@ async function cliqueNasAreas(b) {
       );
   } else if (d.hora) formHoras(d.hora === 'novo' ? null : d.hora);
   else if (d.horaexc) {
-    if (confirma('Confirmar exclusão'))
+    if (confirma('Confirmar exclusão', true))
       tenta(
         async () => {
           await lido.sistema.horasExcluir(d.horaexc);
