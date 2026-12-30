@@ -39,11 +39,11 @@ Você pode pedir para ver, corrigir ou excluir seus dados e pode retirar seu con
 # Cuidados com a sua conta
 - Use somente a sua conta Google e não empreste o acesso.
 - Mantenha a verificação em duas etapas ligada na conta Google.
-- Clique em Sair ao usar um computador compartilhado.
+- Clique em Desconectar ao usar um computador compartilhado.
 - Avise Volmir Baez imediatamente se suspeitar de acesso indevido.
 
 # Uso dos materiais
-Os materiais são para o seu estudo durante o estágio. Não republique nem distribua sem autorização.
+Os materiais são só para o seu estudo. Não republique nem distribua sem autorização.
 
 # Descumprimento e mudanças
 O descumprimento destas regras pode levar ao bloqueio do acesso e à comunicação à faculdade. Se esta política mudar, o sistema mostrará a nova versão e pedirá um novo aceite.`;
