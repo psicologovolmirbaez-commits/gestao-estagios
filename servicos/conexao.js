@@ -1,6 +1,6 @@
 // Acesso aos dados no Supabase.
 // A chave abaixo é pública por natureza: quem protege os dados são as regras em supabase/14_permissoes.sql.
-import { criarServicos } from './gestao.js?v=77';
+import { criarServicos } from './gestao.js?v=78';
 
 if (window.top !== window.self) throw new Error('Este site não abre dentro de outra página.');
 export const URL_BD = 'https://tjcirvjfzwlqaqbmzobw.supabase.co';
@@ -175,6 +175,8 @@ const servicos = criarServicos({
 // Histórico de alterações e cópia de segurança (só o administrador passa pelas regras do banco).
 const seguranca = {
   historico: p => rpc('historico_buscar', p),
+  baixou: (p_tipo, p_linhas) => rpc('download_registrar', { p_tipo, p_linhas }),
+  ultimaCopia: () => rpc('copia_ultima', {}),
   copia: async () => {
     const todos = [];
     for (let de = 0; ; de += 1000) {

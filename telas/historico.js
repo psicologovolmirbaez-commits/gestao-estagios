@@ -1,14 +1,14 @@
 // Histórico: pesquisa e lista das alterações. Quem procura é o banco (public.historico_buscar), em todo o histórico; aqui fica só a página aberta.
-import { CADASTROS, nomeDe, valorDe } from '../base/cadastros.js?v=77';
-import { dataBr, iso } from '../base/datas.js?v=77';
-import { $, esc, toast } from '../base/dom.js?v=77';
-import { alvo, estado, noPortal } from '../base/estado.js?v=77';
-import * as paginas from '../base/paginas.js?v=77';
-import { palavras, simples, trechos } from '../regras/busca.js?v=77';
-import { CAMPOS_DA_PESSOA } from '../regras/campos.js?v=77';
-import { FALHA, servico } from '../servicos/gravar.js?v=77';
+import { CADASTROS, nomeDe, valorDe } from '../base/cadastros.js?v=78';
+import { dataBr, iso } from '../base/datas.js?v=78';
+import { $, esc, toast } from '../base/dom.js?v=78';
+import { alvo, estado, noPortal } from '../base/estado.js?v=78';
+import * as paginas from '../base/paginas.js?v=78';
+import { palavras, simples, trechos } from '../regras/busca.js?v=78';
+import { CAMPOS_DA_PESSOA } from '../regras/campos.js?v=78';
+import { FALHA, servico } from '../servicos/gravar.js?v=78';
 
-const COPIA = `<section class="copia"><div><h2>Cópia de segurança</h2><p>Contém dados pessoais: guarde em local seguro. Arquivos em PDF, Word e vídeo não entram, e a restauração traz só os cadastros.</p></div><div class="bar"><button id="copiar">Baixar cópia</button><button id="escolhe">Restaurar</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section>`;
+const COPIA = `<section class="copia"><div><h2>Cópia de segurança</h2><p><span id="ultcopia"></span>Contém dados pessoais: guarde em local seguro. Arquivos em PDF, Word e vídeo não entram, e a restauração traz só os cadastros.</p></div><div class="bar"><button id="copiar">Baixar cópia</button><button id="escolhe">Restaurar</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section>`;
 // Campos que não têm formulário.
 const EXTRA = {
   relatorios: [
@@ -29,6 +29,8 @@ const EXTRA = {
   pedidos_exclusao: [],
   acessos: [['ate', 'Acesso do aluno até']],
   entrada: [['ligada', 'Entrada ligada']],
+  copia: [],
+  planilhas: [],
 };
 const ONDE = {
   pessoas: 'Dados pessoais',
@@ -39,8 +41,10 @@ const ONDE = {
   politicas: 'Política de uso',
   entrada: 'Convites',
   config: 'Horários de supervisão',
+  copia: 'Cópia de segurança',
+  planilhas: 'Planilhas',
 };
-const ACAO = { incluiu: 'Incluiu', alterou: 'Alterou', excluiu: 'Excluiu', apagou: 'Apagou' };
+const ACAO = { incluiu: 'Incluiu', alterou: 'Alterou', excluiu: 'Excluiu', apagou: 'Apagou', baixou: 'Baixou', abriu: 'Abriu o arquivo' };
 const PERIODOS = [
   ['', 'Todas as datas'],
   ['7', 'Últimos 7 dias'],
@@ -188,6 +192,8 @@ const nome = r => {
   if (c === 'politicas') return 'Versão ' + x.versao;
   if (c === 'entrada') return 'Entrada dos estagiários ' + (x.ligada ? 'ligada' : 'desligada');
   if (c === 'config') return 'Horários de supervisão';
+  if (c === 'copia') return 'Cópia de segurança';
+  if (c === 'planilhas') return 'Planilha de ' + CADASTROS[r.registro].n;
   try {
     return CADASTROS[c].nome(x) || r.registro;
   } catch {
@@ -241,7 +247,8 @@ const linha = r => {
   const x = r.depois || r.antes || {},
     c = r.colecao,
     q = ['atendimentos', 'relatorios'].includes(c) && x.estagiario ? (c === 'relatorios' ? ', de ' : ', com ') + nomeDe('estagiarios', x.estagiario) : '';
-  const cad = CADASTROS[c]?.n || ONDE[c] || c,
+  const baixados = x.linhas === 1 ? 'Com 1 cadastro' : `Com ${(+x.linhas).toLocaleString('pt-BR')} cadastros`,
+    cad = r.acao === 'baixou' ? baixados : CADASTROS[c]?.n || ONDE[c] || c,
     ps = pals.filter(p => p.colecoes.includes(c)),
     dia = quando(r.quando);
   return `<tr><td><span class="hq">${dia}</span><small class="hj">${dia}, por ${marca(r.quem)}</small></td><td class="hq">${marca(r.quem)}</td><td><b>${marca(nome(r))}</b><br><small>${marcaNome(cad, ps)}${marca(q)}</small></td><td>${mudou(r)}${r.acao === 'excluiu' && CADASTROS[c] && !estado.dados[c].some(y => y.id === r.registro) ? `<button data-recupera="${+r.id}">Recuperar</button>${c === 'estagiarios' ? ` <button data-apagavez="${esc(r.registro)}" data-nome="${esc(nome(r))}">Apagar de vez</button>` : ''}` : ''}${encerrou(r) ? `<button data-reabre="${esc(r.registro)}">Reabrir estágio</button>` : ''}</td></tr>`;
@@ -271,6 +278,7 @@ function pinta() {
     $('v').innerHTML =
       COPIA +
       `<h2 class="halt">Alterações</h2><div class="filt hfilt"><input id="hbusca" type="search" maxlength="200" placeholder="Buscar" aria-label="Buscar no histórico" value="${esc(texto)}"><select id="hper" aria-label="Período">${PERIODOS.map(([v, t]) => `<option value="${v}" ${v === per ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div id="hlista"></div>`;
+  $('ultcopia').textContent = estado.ultimaCopia ? `Última cópia em ${dataBr(iso(new Date(estado.ultimaCopia)))}. ` : '';
   const f = document.activeElement?.dataset?.f,
     abertos = [...$('hlista').querySelectorAll('details')].map(d => d.open);
   $('hlista').innerHTML = lista();

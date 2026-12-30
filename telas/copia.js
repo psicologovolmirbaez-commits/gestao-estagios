@@ -1,11 +1,11 @@
 // Cópia de segurança: baixar e restaurar.
-import { iso } from '../base/datas.js?v=77';
-import { fecha } from '../base/dialogo.js?v=77';
-import { $, esc, toast } from '../base/dom.js?v=77';
-import { COLECOES, estado } from '../base/estado.js?v=77';
-import { compara, defeitoDaCopia, FORMATO_COPIA, VERSAO_COPIA } from '../regras/copia.js?v=77';
-import { servico } from '../servicos/gravar.js?v=77';
-import { historico } from './historico.js?v=77';
+import { iso } from '../base/datas.js?v=78';
+import { fecha } from '../base/dialogo.js?v=78';
+import { $, esc, toast } from '../base/dom.js?v=78';
+import { COLECOES, estado } from '../base/estado.js?v=78';
+import { compara, defeitoDaCopia, FORMATO_COPIA, VERSAO_COPIA } from '../regras/copia.js?v=78';
+import { servico } from '../servicos/gravar.js?v=78';
+import { historico } from './historico.js?v=78';
 
 // histórico e cópia de segurança
 let copia = null,
@@ -15,12 +15,15 @@ export async function baixaCopia(b) {
   b.disabled = true;
   try {
     const [registros, complemento] = await Promise.all([estado.seguranca.copia(), estado.seguranca.complemento()]);
+    await estado.seguranca.baixou('copia', registros.length);
     await estado.downloads.save({
       filename: 'copia-gestao-de-estagios-' + iso(new Date()) + '.json',
       tipo: 'application/json',
       data: JSON.stringify({ formato: FORMATO_COPIA, versao: VERSAO_COPIA, criada_em: new Date().toISOString(), registros, complemento }),
     });
     toast(registros.length === 1 ? 'Cópia baixada com 1 cadastro.' : `Cópia baixada com ${registros.length} cadastros.`);
+    estado.ultimaCopia = new Date().toISOString();
+    historico.le(true);
   } catch (_) {
     toast('Não foi possível gerar a cópia. Tente de novo.');
   }

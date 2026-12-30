@@ -22,3 +22,4 @@ insert into relatorios (estagiario,tipo,titulo,periodo,situacao,nota,comentario,
 ('e4','Relatório','Atendimentos de dezembro','dezembro de 2026','Enviado',null,'',now()-interval '2 days',null),
 ('e2','Relatório','Relatório do caso A. S.','dezembro de 2026','Enviado',null,'',now()-interval '3 days',null);
 insert into relatorio_versoes (relatorio,numero,nome,mime,tamanho,drive_id) select id,1,'r.pdf','application/pdf',1000,'d' from relatorios;
+insert into historico (quem,acao,colecao,registro,depois) values ('adm@x.com','baixou','copia','copia','{"linhas":10}');

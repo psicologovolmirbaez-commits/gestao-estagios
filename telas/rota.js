@@ -1,12 +1,12 @@
 // O endereço da página (depois do #) diz a tela e o dia abertos.
-import { iso, semanaDe } from '../base/datas.js?v=77';
-import { $, telaGrande } from '../base/dom.js?v=77';
-import { COLECOES, estado } from '../base/estado.js?v=77';
-import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=77';
-import { leRelatorios } from './abrir.js?v=77';
-import { areas } from './areas.js?v=77';
-import { historico } from './historico.js?v=77';
-import { pintaTudo } from './pintura.js?v=77';
+import { iso, semanaDe } from '../base/datas.js?v=78';
+import { $, telaGrande } from '../base/dom.js?v=78';
+import { COLECOES, estado } from '../base/estado.js?v=78';
+import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=78';
+import { leRelatorios } from './abrir.js?v=78';
+import { areas } from './areas.js?v=78';
+import { historico } from './historico.js?v=78';
+import { pintaTudo } from './pintura.js?v=78';
 
 // As horas são registradas pelo estagiário; o administrador confere na ficha, por isso não têm tela própria aqui.
 const TELAS = COLECOES.filter(c => c !== 'horas');

@@ -1,11 +1,11 @@
 // Tabelas dos cadastros: busca, filtro, períodos e colunas.
-import { CADASTROS, celula, daClinica, horas, nomeDe, ordem, tituloDaColuna, valorDe } from '../base/cadastros.js?v=77';
-import { iso } from '../base/datas.js?v=77';
-import { esc, tag, toast } from '../base/dom.js?v=77';
-import { estado } from '../base/estado.js?v=77';
-import { horasPorAtividade, ordemDe } from '../regras/estagio.js?v=77';
-import { planilha } from '../regras/planilha.js?v=77';
-import { fh } from '../regras/tempo.js?v=77';
+import { CADASTROS, celula, daClinica, horas, nomeDe, ordem, tituloDaColuna, valorDe } from '../base/cadastros.js?v=78';
+import { iso } from '../base/datas.js?v=78';
+import { esc, tag, toast } from '../base/dom.js?v=78';
+import { estado } from '../base/estado.js?v=78';
+import { horasPorAtividade, ordemDe } from '../regras/estagio.js?v=78';
+import { planilha } from '../regras/planilha.js?v=78';
+import { fh } from '../regras/tempo.js?v=78';
 
 // Telas com data abrem no que ainda vem pela frente, do mais próximo ao mais distante. As outras fases ficam com o mais recente no topo.
 export const DATADAS = ['atendimentos', 'supervisoes', 'reunioes'],
@@ -97,8 +97,12 @@ export async function baixaPlanilha() {
     [...fs.map(f => f.l), ...mais({}).map(h => h[0])],
     ...l.map(x => [...fs.map(f => valorDe(estado.tela, f.k, x)), ...mais(x).map(h => h[1])]),
   ]);
+  const nome = estado.tela;
   try {
-    await estado.downloads.save({ filename: estado.tela + '.csv', data: t });
+    if (!estado.demo) await estado.seguranca.baixou(nome, l.length);
+    await estado.downloads.save({ filename: nome + '.csv', data: t });
     if (DATADAS.includes(estado.tela) && estado.fase) toast(`A planilha traz só “${nomeFase(estado.fase)}”. Para baixar tudo, escolha “${nomeFase('')}”.`);
-  } catch (_) {}
+  } catch (_) {
+    toast('Não foi possível gerar a planilha. Tente de novo.');
+  }
 }

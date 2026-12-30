@@ -82,14 +82,21 @@ begin
 end $$;
 
 -- Só quem enviou e o administrador recebem 'ok'. A recusa é igual para arquivo alheio e inexistente.
+-- O administrador que abre o arquivo de um aluno fica no histórico, uma vez por dia em cada relatório.
 create or replace function public.arquivo_autorizar(p_versao uuid) returns jsonb
   language plpgsql security definer set search_path = '' as $$
+declare v public.relatorios;
 begin
   if not privado.limitar('abrir:' || coalesce(auth.uid()::text, ''), 60, 600) then return jsonb_build_object('erro', 'Muitos arquivos abertos em pouco tempo. Aguarde 10 minutos.'); end if;
-  if exists (select 1 from public.relatorio_versoes w join public.relatorios r on r.id = w.relatorio
-    where w.id = p_versao and w.drive_id is not null and (privado.eh_adm() or r.estagiario = privado.meu_estagio())) then
-    return jsonb_build_object('ok', true); end if;
-  return jsonb_build_object('erro', 'Arquivo não disponível.');
+  select r.* into v from public.relatorio_versoes w join public.relatorios r on r.id = w.relatorio
+    where w.id = p_versao and w.drive_id is not null and (privado.eh_adm() or r.estagiario = privado.meu_estagio());
+  if v.id is null then return jsonb_build_object('erro', 'Arquivo não disponível.'); end if;
+  if privado.eh_adm() and not exists (select 1 from public.historico h where h.colecao = 'relatorios' and h.registro = v.id::text and h.acao = 'abriu'
+    and h.quem = privado.quem() and h.quando >= date_trunc('day', now(), 'America/Sao_Paulo')) then
+    insert into public.historico (quem, acao, colecao, registro, depois)
+      values (privado.quem(), 'abriu', 'relatorios', v.id, jsonb_build_object('estagiario', v.estagiario, 'titulo', v.titulo));
+  end if;
+  return jsonb_build_object('ok', true);
 end $$;
 
 create or replace function public.relatorio_avaliar(p_id uuid, p_situacao text, p_nota numeric, p_comentario text) returns void

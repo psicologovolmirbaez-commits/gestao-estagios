@@ -161,3 +161,20 @@ begin
   end loop;
   return jsonb_build_object('total', v_n, 'choques', (select count(*) from public.registros where colecao || '/' || id = any (v_eventos) and privado.choque(colecao, id, dados) is not null));
 end $$;
+
+-- Quem baixou a cópia de segurança ou uma planilha. O arquivo é montado no navegador, então quem anota é o site, antes de baixar.
+create or replace function public.download_registrar(p_tipo text, p_linhas integer) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.so_adm();
+  if coalesce(p_tipo, '') <> all (array['copia','estagiarios','faculdades','pacientes','atendimentos','supervisoes','reunioes','estudos']) or p_linhas is null or p_linhas < 0 then
+    raise exception 'Download não reconhecido.'; end if;
+  insert into public.historico (quem, acao, colecao, registro, depois)
+    values (privado.quem(), 'baixou', case p_tipo when 'copia' then 'copia' else 'planilhas' end, p_tipo, jsonb_build_object('linhas', p_linhas));
+end $$;
+
+-- Quando saiu a última cópia de segurança, para o lembrete. Nulo se nunca saiu.
+create or replace function public.copia_ultima() returns timestamptz language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform privado.so_adm();
+  return (select max(quando) from public.historico where colecao = 'copia');
+end $$;

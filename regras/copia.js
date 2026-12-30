@@ -28,3 +28,13 @@ export function compara(registros, atuais) {
     tem = new Map(atuais.map(x => [chave(x), x.dados]));
   return { novos: registros.filter(x => !tem.has(chave(x))), mudados: registros.filter(x => tem.has(chave(x)) && !igual(tem.get(chave(x)), x.dados)) };
 }
+
+// A cópia principal é a do Drive. O lembrete só aparece depois de três meses sem nenhuma. "ultima" é nula quando nunca houve e indefinida enquanto não se sabe.
+const MESES_SEM_COPIA = 3;
+export function lembreteDaCopia(ultima, agora = new Date()) {
+  if (ultima === undefined) return '';
+  if (!ultima) return 'Cópia de segurança';
+  const u = new Date(ultima),
+    n = (agora.getFullYear() - u.getFullYear()) * 12 + agora.getMonth() - u.getMonth() - (agora.getDate() < u.getDate() ? 1 : 0);
+  return n < MESES_SEM_COPIA ? '' : `Cópia de segurança (há ${n} meses)`;
+}

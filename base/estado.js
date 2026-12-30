@@ -22,6 +22,7 @@ export const estado = {
   seguranca: null,
   anexos: null,
   downloads: null,
+  ultimaCopia: undefined, // quando saiu a última cópia de segurança: nulo se nunca saiu
   // Tela aberta e filtros
   tela: 'semana',
   semana: 0, // distância da semana atual

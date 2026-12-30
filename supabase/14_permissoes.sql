@@ -173,7 +173,9 @@ grant execute on function
 grant execute on function
   public.historico_buscar(jsonb, date, date, bigint, integer, integer),
   public.historico_recuperar(bigint),
-  public.copia_restaurar(jsonb, timestamptz)
+  public.copia_restaurar(jsonb, timestamptz),
+  public.download_registrar(text, integer),
+  public.copia_ultima()
   to authenticated;
 -- Só o servidor.
 grant execute on function

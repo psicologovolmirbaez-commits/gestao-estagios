@@ -48,7 +48,7 @@ create table public.historico (
   id bigint generated always as identity primary key,
   quando timestamptz not null default now(),
   quem text not null,
-  acao text not null check (acao in ('incluiu','alterou','excluiu','apagou')),
+  acao text not null check (acao in ('incluiu','alterou','excluiu','apagou','baixou','abriu')),
   colecao text not null,
   registro text not null,
   antes jsonb,

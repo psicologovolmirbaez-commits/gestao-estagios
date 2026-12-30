@@ -8,6 +8,8 @@ const ACOES = [
   [/^(alter(ou|ad|ac|ar)|mudou|mudanca)/, 'alterou'],
   [/^exclu/, 'excluiu'],
   [/^apag(ou|ad)/, 'apagou'],
+  [/^(baix(ou|ad)|download)/, 'baixou'],
+  [/^abr(iu|ir)/, 'abriu'],
 ];
 // Separa o que a pessoa digitou em palavras e diz a que cada uma pode se referir.
 // dic = { campos: [['estagiarios.telefone', 'Telefone']], colecoes: [['estagiarios', 'Estagiários estagiário']] }

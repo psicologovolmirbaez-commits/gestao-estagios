@@ -1,12 +1,12 @@
 // Transferência de um paciente entre as clínicas.
-import { marcadosFora } from '../base/cadastros.js?v=77';
-import { mostraErro } from '../base/campo.js?v=77';
-import { iso } from '../base/datas.js?v=77';
-import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=77';
-import { estado } from '../base/estado.js?v=77';
-import { CLINICAS } from '../regras/opcoes.js?v=77';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=77';
-import { abreFicha } from './ficha.js?v=77';
+import { marcadosFora } from '../base/cadastros.js?v=78';
+import { mostraErro } from '../base/campo.js?v=78';
+import { iso } from '../base/datas.js?v=78';
+import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=78';
+import { estado } from '../base/estado.js?v=78';
+import { CLINICAS } from '../regras/opcoes.js?v=78';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=78';
+import { abreFicha } from './ficha.js?v=78';
 
 export function formTransf(id) {
   const x = estado.dados.pacientes.find(p => p.id === id);

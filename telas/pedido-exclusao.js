@@ -1,10 +1,10 @@
 // O estagiário pede a exclusão do cadastro em "Meus dados". Quem encerra o estágio e apaga os dados é o administrador.
-import { dataBr, iso } from '../base/datas.js?v=77';
-import { fecha } from '../base/dialogo.js?v=77';
-import { $, esc, toast } from '../base/dom.js?v=77';
-import { estado } from '../base/estado.js?v=77';
-import { abreDialogo, aoEnviar, textoDoErro } from '../base/formulario.js?v=77';
-import { lido } from './lido.js?v=77';
+import { dataBr, iso } from '../base/datas.js?v=78';
+import { fecha } from '../base/dialogo.js?v=78';
+import { $, esc, toast } from '../base/dom.js?v=78';
+import { estado } from '../base/estado.js?v=78';
+import { abreDialogo, aoEnviar, textoDoErro } from '../base/formulario.js?v=78';
+import { lido } from './lido.js?v=78';
 
 const miolo = pediu =>
   `<h2>Exclusão do cadastro</h2>` +

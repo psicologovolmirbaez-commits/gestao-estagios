@@ -1,10 +1,11 @@
 // O que espera uma ação do administrador, em uma linha no calendário. Cada item leva à tela em que se resolve.
-import { daClinica } from '../base/cadastros.js?v=77';
-import { estado } from '../base/estado.js?v=77';
-import { fichasPorConferir, pedidosDeExclusao } from './ficha-tempo.js?v=77';
-import { lido } from './lido.js?v=77';
-import { grupo } from './pecas-relatorio.js?v=77';
-import { pedidos } from './supervisao.js?v=77';
+import { daClinica } from '../base/cadastros.js?v=78';
+import { estado } from '../base/estado.js?v=78';
+import { lembreteDaCopia } from '../regras/copia.js?v=78';
+import { fichasPorConferir, pedidosDeExclusao } from './ficha-tempo.js?v=78';
+import { lido } from './lido.js?v=78';
+import { grupo } from './pecas-relatorio.js?v=78';
+import { pedidos } from './supervisao.js?v=78';
 
 export function paraResolver() {
   const naClinica = new Set(daClinica('estagiarios').map(e => e.id)),
@@ -16,6 +17,7 @@ export function paraResolver() {
     ['estagiarios', fichasPorConferir().length, n => `Horas de ${n === 1 ? '1 estagiário' : n + ' estagiários'}`],
     ['convites', daClinica('estagiarios').filter(e => e.status === 'Aguardando autorização').length, n => (n === 1 ? '1 cadastro' : n + ' cadastros')],
     ['estagiarios', pedidosDeExclusao().length, n => (n === 1 ? '1 pedido de exclusão' : n + ' pedidos de exclusão')],
+    ['historico', estado.demo ? '' : lembreteDaCopia(estado.ultimaCopia), t => t],
   ].filter(i => i[1]);
   return itens.length
     ? `<div class="cfg pend" role="group" aria-label="Para resolver"><b>Para resolver</b>${itens.map(([tela, n, texto]) => `<button class="link" data-ir="${tela}">${texto(n)}</button>`).join('')}</div>`

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { palavras, simples, trechos } from '../../regras/busca.js';
-import { compara, defeitoDaCopia, FORMATO_COPIA, VERSAO_COPIA } from '../../regras/copia.js';
+import { compara, defeitoDaCopia, FORMATO_COPIA, lembreteDaCopia, VERSAO_COPIA } from '../../regras/copia.js';
 import { limpaNumero, pontua } from '../../regras/numeros.js';
 import { planilha } from '../../regras/planilha.js';
 
@@ -60,4 +60,12 @@ test('cópia de segurança', () => {
   assert.deepEqual(compara([r], [{ ...r, dados: { x: { b: [2], a: 1 }, nome: 'A' } }]), { novos: [], mudados: [] }, 'a ordem dos campos não importa');
   assert.equal(compara([r], []).novos.length, 1);
   assert.equal(compara([r], [{ ...r, dados: { nome: 'B' } }]).mudados.length, 1);
+});
+test('lembrete da cópia depois de três meses', () => {
+  const em = (ultima, agora) => lembreteDaCopia(ultima, new Date(agora + 'T12:00'));
+  assert.equal(em(undefined, '2026-12-29'), '', 'ainda não se sabe');
+  assert.equal(em(null, '2026-12-29'), 'Cópia de segurança');
+  assert.equal(em('2026-10-01T12:00', '2026-12-31'), '');
+  assert.equal(em('2026-10-01T12:00', '2027-01-01'), 'Cópia de segurança (há 3 meses)');
+  assert.equal(em('2026-02-10T12:00', '2027-02-09'), 'Cópia de segurança (há 11 meses)');
 });
