@@ -33,10 +33,11 @@ async function cliqueNasAreas(b) {
         toast(textoDoErro(x));
       }
     };
-  const confirma = txt => {
+  const confirma = (txt, semVolta) => {
     if (d.certeza) return true;
     d.certeza = 1;
     b.textContent = txt;
+    if (semVolta) b.classList.replace('bad', 'perigo');
     return false;
   };
   if (d.rel) formEnvio(d.rel === 'novo' ? null : d.rel);
@@ -87,7 +88,7 @@ async function cliqueNasAreas(b) {
     filtraSituacao(d.rsit);
     $('v').querySelector('.chips [aria-pressed=true]')?.focus({ preventScroll: true });
   } else if (d.relexc) {
-    if (confirma('Confirmar exclusão'))
+    if (confirma('Confirmar exclusão', true))
       tenta(
         async () => {
           const r = await lido.sistema.excluir(d.relexc);

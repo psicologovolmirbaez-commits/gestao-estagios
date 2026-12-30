@@ -115,7 +115,7 @@ function fichaGuarda(x) {
   if (x.status === 'Em tratamento') return '';
   const ate = guardaDoPaciente(estado.dados.atendimentos, x.id, x.inicio);
   if (!ate) return '';
-  return `<p class="fimd">${ate < hoje() ? `O prazo de cinco anos terminou em ${dataBr(ate)}. <button class="link" data-apagapac="${esc(x.id)}">Apagar dados</button>` : `Dados guardados até ${dataBr(ate)}, cinco anos depois do ${ate === cincoAnos(x.inicio) ? 'início do tratamento' : 'último atendimento'}.`}</p>`;
+  return `<p class="fimd">${ate < hoje() ? `O prazo de cinco anos terminou em ${dataBr(ate)}. <button class="link bad" data-apagapac="${esc(x.id)}">Apagar dados</button>` : `Dados guardados até ${dataBr(ate)}, cinco anos depois do ${ate === cincoAnos(x.inicio) ? 'início do tratamento' : 'último atendimento'}.`}</p>`;
 }
 const NA_FICHA = 5; // atendimentos de cada lado: próximos e últimos
 export function abreFicha(c, id) {
@@ -196,7 +196,7 @@ export function abreFicha(c, id) {
     daPessoa = f => est && CAMPOS_DA_PESSOA.includes(f.k),
     apaga =
       novo && CAMPOS_APAGAVEIS.some(k => x[k])
-        ? `<p class="fimd">Horas, atendimentos e relatórios continuam guardados. <button class="link" data-apagadados="${esc(id)}">Apagar dados pessoais</button></p>`
+        ? `<p class="fimd">Horas, atendimentos e relatórios continuam guardados. <button class="link bad" data-apagadados="${esc(id)}">Apagar dados pessoais</button></p>`
         : '';
   $('dlg').innerHTML =
     `<div class="ficha"><h2 id="dt">${esc(s.nome(x))}</h2>${est ? fichaSituacao(x) + fichaPedido(x) + fichaTempo(x) + fichaHoras(id, x) + '<h3>Estágio</h3>' : ''}${dl(fs.filter(f => !daPessoa(f)))}${m}${est ? `<details class="pes"><summary>Dados pessoais e contato de emergência</summary>${dl(fs.filter(daPessoa))}${apaga}</details>` : ''}<div class="act" style="margin-top:20px"><button class="r" data-fecha="1">Fechar</button>${c === 'pacientes' && x.status === 'Em tratamento' ? `<button data-transf="${esc(id)}">Transferir de clínica</button>` : ''}${novo ? `<button data-novoest="${esc(id)}">Novo estágio</button>` : ''}<button class="${m.includes('id="fresp"') ? '' : 'pri'}" data-edit="${c}" data-id="${esc(id)}">Editar</button></div>${BOTAO_FECHAR}</div>`;

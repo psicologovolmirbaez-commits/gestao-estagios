@@ -325,6 +325,7 @@ export async function excluiAberto(b) {
   if (!d.ok) {
     d.ok = 1;
     b.textContent = 'Confirmar exclusão';
+    if (!estado.demo && base.arquivo?.id) b.classList.replace('bad', 'perigo'); // o arquivo não volta
     if (toda) mostraErro($('ferro'), `Este atendimento e os seguintes serão excluídos, ${quantosDaSerie()} no total.`);
     if (n)
       mostraErro(

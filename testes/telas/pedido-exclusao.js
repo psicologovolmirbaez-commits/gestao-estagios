@@ -40,8 +40,13 @@ ok('a ficha avisa', /Pediu a exclusão do cadastro em 28\/12\/2026/.test(await t
 await a.click('#dlg [data-encerra]');
 await calma(a);
 ok('vem marcado para apagar', await a.isChecked('#dlg2 [name=apagar]'));
+const cor = () => a.getAttribute('#dlg2 .act button:last-child', 'class');
+ok('apagando junto, o botão avisa que não tem volta', (await cor()) === 'perigo');
 await foto(a, 'encerra');
-await a.click('#dlg2 .pri');
+await a.uncheck('#dlg2 [name=apagar]');
+ok('sem apagar, o botão é o comum', (await cor()) === 'pri');
+await a.check('#dlg2 [name=apagar]');
+await a.click('#dlg2 .perigo');
 await calma(a);
 const x = cadastro('estagiarios', 'e2'),
   pe = cadastro('pessoas', 'e2');

@@ -34,7 +34,7 @@ const S = id => dado('atendimentos', id),
 await t.recarrega(p);
 const t2 = () => T('#dlg2').innerText(),
   vis = x => T(x).isVisible(),
-  ex = '#dlg2 button.perigo',
+  ex = '#dlg2 .act button.bad',
   en = '#dlg2 button.pri';
 await abre2('Sai Um');
 await p.fill('#c_obs', 'rascunho');

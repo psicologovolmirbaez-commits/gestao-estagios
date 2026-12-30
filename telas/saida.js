@@ -96,12 +96,15 @@ export async function abreSaida(id, tipo, versao = estado.servicos?.versao('esta
       blocoSaida(de('reunioes', 'sai'), 'Reunião em que o nome sai', 'Reuniões em que o nome sai') +
       (enc ? `<p class="guarda" id="guarda">${avisoDaGuarda(data)}</p>` : '') +
       `<p class="err" id="ferro2" role="alert" ${erro ? '' : 'hidden'}>${esc(erro)}</p>` +
-      fim(`<button class="${enc ? 'pri' : 'perigo'}">${enc ? 'Encerrar estágio' : 'Excluir'}</button>`),
+      fim(`<button class="${!enc ? 'bad' : pediu && antes.apagar !== false ? 'perigo' : 'pri'}">${enc ? 'Encerrar estágio' : 'Excluir'}</button>`),
   );
   if (erro) mostraErro($('ferro2'), erro);
 }
 $('dlg2').addEventListener('input', e => {
-  if (e.target.name === 'apagar' && saida) $('ateq').textContent = textoAcesso(e.target.checked);
+  if (e.target.name === 'apagar' && saida) {
+    $('ateq').textContent = textoAcesso(e.target.checked);
+    $('dlg2').querySelector('.act button:last-child').className = e.target.checked ? 'perigo' : 'pri';
+  }
   if (e.target.name !== 'data' || !saida) return;
   $('guarda').textContent = avisoDaGuarda(e.target.value);
   $('depois').textContent = avisoDepoisDoTermino(estado.dados, saida.id, e.target.value);

@@ -27,6 +27,16 @@ for (const [n, h] of [
   await calma(a);
   ok('leva a ' + h, new URL(a.url()).hash === '#' + h, a.url());
 }
+// Vermelho cheio só no último clique do que não tem volta.
+await vai(a, 'relatorios');
+await a.locator('#v [data-aval]').first().click();
+await calma(a);
+const exc = a.locator('#dlg [data-relexc]');
+ok('excluir relatório começa só com o texto vermelho', (await exc.getAttribute('class')) === 'bad');
+await exc.click();
+ok('e o último clique fica em vermelho cheio', (await exc.getAttribute('class')) === 'perigo' && (await exc.innerText()) === 'Confirmar exclusão');
+await foto(a, 'relatorio-excluir');
+await a.click('#dlg [data-fecha]');
 await vai(a, 'estagiarios');
 await a.locator('#v table [data-ver=estagiarios][data-id=e1]').click();
 await calma(a);
