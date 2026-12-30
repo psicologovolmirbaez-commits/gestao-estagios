@@ -52,11 +52,15 @@ function reconhecer(b: Uint8Array, nome: string): [string, string] {
   const comeca = (...x: number[]) => x.every((v, i) => b[i] === v);
   const ext = nome.toLowerCase().split('.').pop();
   if (ext === 'pdf' && comeca(0x25, 0x50, 0x44, 0x46, 0x2d)) return ['pdf', 'application/pdf'];
-  if (ext === 'doc' && comeca(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1)) return ['doc', 'application/msword'];
-  if (ext === 'docx' && comeca(0x50, 0x4b, 0x03, 0x04) && new TextDecoder('latin1').decode(b).includes('word/document.xml')) {
-    return ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+  if (ext === 'doc') throw new Aviso('O formato .doc é antigo e não é aceito. Salve como .docx ou PDF e envie de novo.');
+  if ((ext === 'docx' || ext === 'odt') && comeca(0x50, 0x4b, 0x03, 0x04)) {
+    // Os dois são ZIP, e o nome de cada parte fica legível. O .odt começa pelo próprio tipo, sem compactar.
+    const t = new TextDecoder('latin1').decode(b), odt = 'application/vnd.oasis.opendocument.text';
+    const certo = ext === 'docx' ? t.includes('word/document.xml') : t.startsWith('mimetype' + odt, 30) && t.includes('content.xml');
+    if (certo && /vbaProject\.bin|(Basic|Scripts)\/[^/]+\/./.test(t)) throw new Aviso('O arquivo tem macros. Salve como PDF e envie de novo.');
+    if (certo) return ext === 'odt' ? ['odt', odt] : ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
   }
-  throw new Aviso('O arquivo não é um PDF ou Word válido.');
+  throw new Aviso('O arquivo não é um PDF, .docx ou .odt válido.');
 }
 
 Deno.serve(async (req) => {

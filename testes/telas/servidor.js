@@ -93,7 +93,29 @@ await e.setInputFiles('#dlg [name=arquivo]', { name: 'falso.pdf', mimeType: 'app
 await e.check('#dlg [name=sem_pacientes]');
 await e.click('#dlg #ok');
 await esp(e, 1500);
-ok('arquivo falso recusado', /não é um PDF ou Word válido/.test(await txt(e, '#dlg')), await txt(e, '#dlg'));
+ok('arquivo falso recusado', /não é um PDF, .docx ou .odt válido/.test(await txt(e, '#dlg')), await txt(e, '#dlg'));
+// Um ZIP sem compactação basta: a função confere só o começo e os nomes das partes.
+const zip = (...partes) =>
+    Buffer.concat(
+      partes.map(([nome, dados]) => {
+        const c = Buffer.alloc(30);
+        c.writeUInt32LE(0x04034b50, 0);
+        c.writeUInt16LE(nome.length, 26);
+        return Buffer.concat([c, Buffer.from(nome + dados)]);
+      }),
+    ),
+  ODT = ['mimetype', 'application/vnd.oasis.opendocument.text'],
+  tenta = async (name, buffer) => {
+    await e.setInputFiles('#dlg [name=arquivo]', { name, mimeType: '', buffer });
+    await e.click('#dlg #ok');
+    await esp(e, 700);
+    return txt(e, '#dlg');
+  };
+ok('.doc antigo recusado, com a saída', /Salve como .docx ou PDF/.test(await tenta('a.doc', Buffer.from('d0cf11e0a1b11ae1', 'hex'))));
+ok('.odt com macro recusado', /tem macros/.test(await tenta('a.odt', zip(ODT, ['content.xml', 'x'], ['Basic/Standard/Module1.xml', 'x']))));
+ok('.odt com script recusado', /tem macros/.test(await tenta('a.odt', zip(ODT, ['content.xml', 'x'], ['Scripts/python/a.py', 'x']))));
+ok('.docx com macro recusado', /tem macros/.test(await tenta('a.docx', zip(['word/document.xml', 'x'], ['word/vbaProject.bin', 'x']))));
+ok('planilha com nome de .odt recusada', /não é um PDF/.test(await tenta('a.odt', zip(['mimetype', 'application/vnd.oasis.opendocument.spreadsheet'], ['content.xml', 'x']))));
 t.servidor.fora = true;
 await e.setInputFiles('#dlg [name=arquivo]', pdf('v1'));
 await e.click('#dlg #ok');
@@ -128,7 +150,7 @@ await e
   .locator('button:visible', { hasText: /Enviar correção/ })
   .first()
   .click();
-await e.setInputFiles('#dlg [name=arquivo]', pdf('v2'));
+await e.setInputFiles('#dlg [name=arquivo]', { name: 'v2.odt', mimeType: '', buffer: zip(ODT, ['content.xml', 'v2']) });
 await e.check('#dlg [name=sem_pacientes]');
 await e.click('#dlg #ok');
 await esp(e, 1800);
@@ -152,12 +174,12 @@ const vz = sql('select id from relatorio_versoes where numero=2'),
       headers: { authorization: `Bearer a.${q}.c`, 'content-type': 'application/json' },
       body: JSON.stringify({ versao: vz }),
     }).then(async r => [r.status, await r.text()]);
-ok('dono abre o arquivo certo', (await abre('e1'))[1] === '%PDF-1.4 v2');
+ok('dono abre o arquivo certo', /opendocument\.text.*content\.xmlv2$/s.test((await abre('e1'))[1]));
 for (const q of ['e2b', 'fora']) {
   const r = await abre(q);
-  ok(`${q} não abre o arquivo do colega`, r[0] >= 400 && !r[1].includes('%PDF'), r);
+  ok(`${q} não abre o arquivo do colega`, r[0] >= 400 && !r[1].includes('content.xml'), r);
 }
-ok('Volmir abre', (await abre('adm'))[1] === '%PDF-1.4 v2');
+ok('Volmir abre', /content\.xmlv2$/.test((await abre('adm'))[1]));
 // Convite por e-mail
 await vai(a, 'convites');
 const cv = (q, c) =>

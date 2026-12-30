@@ -10,7 +10,7 @@ import { ligaServidor } from './servidor-local.js';
 export const HOJE = '2026-12-28T12:00:00-03:00';
 const AQUI = import.meta.dirname,
   SITE = process.env.SITE || path.join(AQUI, '../..');
-const TIPOS = { '.js': 'text/javascript', '.html': 'text/html', '.svg': 'image/svg+xml' };
+const TIPOS = { '.js': 'text/javascript', '.html': 'text/html', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const FOTOS = process.env.FOTOS; // pasta para guardar as imagens; sem ela, nenhuma é feita
 
 export const lit = x => (x === null || x === undefined ? 'null' : "'" + (typeof x === 'object' ? JSON.stringify(x) : String(x)).replace(/'/g, "''") + "'");

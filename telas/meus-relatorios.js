@@ -1,11 +1,11 @@
 // Relatórios do estagiário: lista, envio e correção.
-import { dataBr, iso } from '../base/datas.js?v=78';
-import { fecha } from '../base/dialogo.js?v=78';
-import { $, esc, ico, toast } from '../base/dom.js?v=78';
-import { estado } from '../base/estado.js?v=78';
-import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=78';
-import { abrir } from './abrir.js?v=78';
-import { espera, lido } from './lido.js?v=78';
+import { dataBr, iso } from '../base/datas.js?v=79';
+import { fecha } from '../base/dialogo.js?v=79';
+import { $, esc, ico, toast } from '../base/dom.js?v=79';
+import { estado } from '../base/estado.js?v=79';
+import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=79';
+import { abrir } from './abrir.js?v=79';
+import { espera, lido } from './lido.js?v=79';
 import {
   anteriores,
   arquivo,
@@ -22,13 +22,13 @@ import {
   TIPOS_ESPECIFICO,
   tituloDe,
   VAI,
-} from './pecas-relatorio.js?v=78';
+} from './pecas-relatorio.js?v=79';
 
 export function meus() {
   const p = espera(lido.relatorios);
   if (p) return p;
   if (!lido.relatorios.length)
-    return '<section class="vazio"><h2>Nenhum relatório enviado</h2><p>Envie em PDF ou Word, com até 10 MB. Depois acompanhe aqui a situação, a nota e os comentários.</p></section>';
+    return '<section class="vazio"><h2>Nenhum relatório enviado</h2><p>Envie em PDF, .docx ou .odt, com até 10 MB. Depois acompanhe aqui a situação, a nota e os comentários.</p></section>';
   const linha = r =>
     `<article class="rl"><div><button class="link" data-rver="${esc(r.id)}">${esc(tituloDe(r))}</button><p>${esc([r.periodo, r.colegas && 'em grupo com ' + r.colegas].filter(Boolean).join(', '))}</p></div><div class="dr">${r.situacao === 'Em avaliação' ? selo(r.situacao) : ''}${passou(r)}</div>${ico(VAI)}</article>`;
   return (
@@ -79,7 +79,7 @@ export function formEnvio(id) {
     basico = /básico/i.test(lido.tipo || ''),
     sems = semanas();
   abreDialogo(
-    `<form><h2 id="dt" style="margin-bottom:18px">${r ? 'Nova versão de ' + esc(r.titulo) : 'Enviar relatório'}</h2><fieldset>${r ? '' : `<label class="f">Tipo<select name="tipo" required>${basico ? opcoesHtml(TIPOS_BASICO, 'Semanal') : opcoesHtml(TIPOS_ESPECIFICO, 'Relatório')}</select></label>${basico ? `<label class="f" id="lsem">Semana observada<select name="semana">${opcoesHtml(sems)}</select></label>${campoColegas('')}` : ''}<label class="f" id="lper">${basico ? 'Data do seminário' : 'Período'}<input name="periodo" required maxlength="60" placeholder="${basico ? 'Ex.: 12/12/2026' : 'Ex.: dezembro de 2026'}"></label><label class="f w" id="ltit">Título<input name="titulo" required minlength="3" maxlength="120"><em>${SIGLAS}</em></label>`}<label class="f w">Arquivo<input name="arquivo" type="file" required accept=".pdf,.doc,.docx"><em>PDF ou Word, com até 10 MB.</em></label></fieldset><div class="ace"><label><input type="checkbox" name="sem_pacientes" value="sim" required><span>Confirmo que pacientes só são citados quando necessário e, sempre que possível, pelas siglas do nome e do último sobrenome. Ex.: Maria da Silva vira M. S.</span></label></div>${acoes('Enviar')}</form>`,
+    `<form><h2 id="dt" style="margin-bottom:18px">${r ? 'Nova versão de ' + esc(r.titulo) : 'Enviar relatório'}</h2><fieldset>${r ? '' : `<label class="f">Tipo<select name="tipo" required>${basico ? opcoesHtml(TIPOS_BASICO, 'Semanal') : opcoesHtml(TIPOS_ESPECIFICO, 'Relatório')}</select></label>${basico ? `<label class="f" id="lsem">Semana observada<select name="semana">${opcoesHtml(sems)}</select></label>${campoColegas('')}` : ''}<label class="f" id="lper">${basico ? 'Data do seminário' : 'Período'}<input name="periodo" required maxlength="60" placeholder="${basico ? 'Ex.: 12/12/2026' : 'Ex.: dezembro de 2026'}"></label><label class="f w" id="ltit">Título<input name="titulo" required minlength="3" maxlength="120"><em>${SIGLAS}</em></label>`}<label class="f w">Arquivo<input name="arquivo" type="file" required accept=".pdf,.docx,.odt"><em>PDF, .docx ou .odt, com até 10 MB.</em></label></fieldset><div class="ace"><label><input type="checkbox" name="sem_pacientes" value="sim" required><span>Confirmo que pacientes só são citados quando necessário e, sempre que possível, pelas siglas do nome e do último sobrenome. Ex.: Maria da Silva vira M. S.</span></label></div>${acoes('Enviar')}</form>`,
   );
   const fm = $('dlg').querySelector('form');
   // O semanal dispensa título e período: os dois saem da semana escolhida.
@@ -100,7 +100,8 @@ export function formEnvio(id) {
       f.set('titulo', 'Observação da semana de ' + f.get('semana'));
       f.set('periodo', sems.find(s => s[0] === f.get('semana'))[1]);
     }
-    if (!/\.(pdf|docx?)$/i.test(a.name)) throw { m: 'Envie o arquivo em PDF ou Word.' };
+    if (/\.doc$/i.test(a.name)) throw { m: 'O formato .doc é antigo e não é aceito. Salve como .docx ou PDF e envie de novo.' };
+    if (!/\.(pdf|docx|odt)$/i.test(a.name)) throw { m: 'Envie o arquivo em PDF, .docx ou .odt.' };
     if (a.size > 10485760) throw { m: 'O arquivo passa de 10 MB.' };
     if (r) f.set('relatorio', r.id);
     await lido.sistema.enviar(f);

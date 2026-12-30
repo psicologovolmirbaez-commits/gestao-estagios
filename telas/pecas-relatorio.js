@@ -1,9 +1,9 @@
 // Peças comuns às telas de relatórios do administrador e do estagiário: linhas, versões e o arquivo.
-import { $, esc, ico, toast } from '../base/dom.js?v=78';
-import { estado, pinta } from '../base/estado.js?v=78';
-import { textoDoErro } from '../base/formulario.js?v=78';
-import { fatiaDaTela } from '../base/paginas.js?v=78';
-import { lido } from './lido.js?v=78';
+import { $, esc, ico, toast } from '../base/dom.js?v=79';
+import { estado, pinta } from '../base/estado.js?v=79';
+import { textoDoErro } from '../base/formulario.js?v=79';
+import { fatiaDaTela } from '../base/paginas.js?v=79';
+import { lido } from './lido.js?v=79';
 
 // Mudou aqui, mude também public.relatorio_reservar no banco.
 export const TIPOS_BASICO = ['Semanal', 'Seminário'],
@@ -28,7 +28,7 @@ export const ehPdf = v => /\.pdf$/i.test(v.nome);
 export const abreVersao = (v, t) => `<button type="button" class="link lk" data-abre="${esc(v.id)}">${t}${ico(SETA)}</button>`;
 export const recado = (t, c) => (c ? `<div class="rec"><small>${esc(t)}</small>${esc(c)}</div>` : '');
 export const arquivo = v =>
-  `<div class="arq"><span class="mi">${ico('M6 3h9l4 4v14H6zM15 3v4h4M9 13h6M9 17h4')}</span><div><b>Versão ${+v.numero}</b><small>${esc([ehPdf(v) ? 'PDF' : 'Word', tamanhoDoArquivo(v.tamanho), 'enviada em ' + dataHora(v.criada_em)].join(', '))}</small></div>${abreVersao(v, ehPdf(v) ? 'Abrir' : 'Baixar')}</div>`;
+  `<div class="arq"><span class="mi">${ico('M6 3h9l4 4v14H6zM15 3v4h4M9 13h6M9 17h4')}</span><div><b>Versão ${+v.numero}</b><small>${esc([ehPdf(v) ? 'PDF' : /\.odt$/i.test(v.nome) ? 'ODT' : 'Word', tamanhoDoArquivo(v.tamanho), 'enviada em ' + dataHora(v.criada_em)].join(', '))}</small></div>${abreVersao(v, ehPdf(v) ? 'Abrir' : 'Baixar')}</div>`;
 export const anteriores = (r, t) => {
   const l = r.relatorio_versoes.slice(1);
   return l.length

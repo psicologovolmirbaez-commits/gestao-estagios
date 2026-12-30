@@ -20,7 +20,7 @@ begin
   if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
   if p_relatorio is null and p_tipo is null then raise exception 'Escolha o tipo do relatório.'; end if;
   if p_sem_pacientes is not true then raise exception 'Confirme a orientação sobre citar pacientes.'; end if;
-  if p_ext not in ('pdf','doc','docx') then raise exception 'Envie o arquivo em PDF ou Word.'; end if;
+  if p_ext not in ('pdf','docx','odt') then raise exception 'Envie o arquivo em PDF, .docx ou .odt.'; end if;
   if not privado.limitar('envio:' || v_est || ':' || v_hoje, 10, 86400) then
     return jsonb_build_object('erro', 'Você atingiu o limite de 10 envios por dia. Tente amanhã.'); end if;
   delete from public.relatorio_versoes w using public.relatorios r where w.relatorio = r.id and r.estagiario = v_est and w.drive_id is null and w.criada_em < now() - interval '10 minutes';

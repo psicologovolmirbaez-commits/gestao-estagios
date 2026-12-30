@@ -1,11 +1,11 @@
 // O que cada cadastro tem (campos, colunas, nomes) e as consultas sobre os dados abertos.
-import { ATIVIDADES, CAMPOS_FICHA } from '../regras/campos.js?v=78';
-import { horasDe, nomeCurto, papel } from '../regras/estagio.js?v=78';
-import { pontua } from '../regras/numeros.js?v=78';
-import { ABORDAGENS, ASSUNTOS, CLINICAS, ENCERRADOS, EXTERNA, SITUACOES, SITUACOES_SUPERVISAO, TIPOS_ESTAGIO } from '../regras/opcoes.js?v=78';
-import { fh } from '../regras/tempo.js?v=78';
-import { dataBr, iso } from './datas.js?v=78';
-import { estado } from './estado.js?v=78';
+import { ATIVIDADES, CAMPOS_FICHA } from '../regras/campos.js?v=79';
+import { horasDe, nomeCurto, papel } from '../regras/estagio.js?v=79';
+import { pontua } from '../regras/numeros.js?v=79';
+import { ABORDAGENS, ASSUNTOS, CLINICAS, ENCERRADOS, EXTERNA, SITUACOES, SITUACOES_SUPERVISAO, TIPOS_ESTAGIO } from '../regras/opcoes.js?v=79';
+import { fh } from '../regras/tempo.js?v=79';
+import { dataBr, iso } from './datas.js?v=79';
+import { estado } from './estado.js?v=79';
 
 const clinica = { k: 'clinica', l: 'Clínica', t: 'sel', o: CLINICAS, req: 1 };
 const psi = { k: 'psicologo', l: 'Psicólogo encarregado', t: 'text', req: 1, d: () => estado.responsavel, list: 1 };

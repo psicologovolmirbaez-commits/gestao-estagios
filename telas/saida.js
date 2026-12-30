@@ -1,15 +1,15 @@
 // Encerrar ou excluir um estagiário.
-import { mostraErro } from '../base/campo.js?v=78';
-import { dataBr, iso } from '../base/datas.js?v=78';
-import { fecha } from '../base/dialogo.js?v=78';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=78';
-import { estado } from '../base/estado.js?v=78';
-import { avisoDepoisDoTermino, DIAS_DE_ACESSO } from '../regras/estagio.js?v=78';
-import { porConferir } from '../regras/tempo.js?v=78';
-import { desfeita, exclui, FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=78';
-import { linhaDoEvento } from './eventos.js?v=78';
-import { historico } from './historico.js?v=78';
-import { abreReabre } from './reabrir.js?v=78';
+import { mostraErro } from '../base/campo.js?v=79';
+import { dataBr, iso } from '../base/datas.js?v=79';
+import { fecha } from '../base/dialogo.js?v=79';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=79';
+import { estado } from '../base/estado.js?v=79';
+import { avisoDepoisDoTermino, DIAS_DE_ACESSO } from '../regras/estagio.js?v=79';
+import { porConferir } from '../regras/tempo.js?v=79';
+import { desfeita, exclui, FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=79';
+import { linhaDoEvento } from './eventos.js?v=79';
+import { historico } from './historico.js?v=79';
+import { abreReabre } from './reabrir.js?v=79';
 
 // Saída do estagiário, em um modal próprio por cima do que estiver aberto. O banco diz o que muda e tem a palavra final; a tela mostra e pede a confirmação.
 export let saida = null;

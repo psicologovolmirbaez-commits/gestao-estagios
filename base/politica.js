@@ -23,7 +23,7 @@ Os dados são usados somente para gerir o estágio, avaliar relatórios, falar c
 - Seus dados podem ser informados à sua faculdade quando o estágio exigir.
 
 # Onde os dados ficam
-Os cadastros são armazenados em um banco de dados da Supabase. Os relatórios ficam no Google Drive de Volmir Baez.
+Os cadastros são armazenados em um banco de dados da Supabase. Os relatórios ficam no Google Drive de Volmir Baez. Ao preencher o endereço, só o CEP é enviado a um serviço de busca, para completar a rua e o bairro.
 
 # Por quanto tempo
 Os dados e relatórios são guardados por cinco anos depois do fim do estágio e, depois disso, excluídos. O histórico de alterações segue o mesmo prazo.
@@ -39,11 +39,11 @@ Você pode pedir para ver, corrigir ou excluir seus dados e pode retirar seu con
 # Cuidados com a sua conta
 - Use somente a sua conta Google e não empreste o acesso.
 - Mantenha a verificação em duas etapas ligada na conta Google.
-- Clique em Sair ao usar um computador compartilhado.
+- Clique em Desconectar ao usar um computador compartilhado.
 - Avise Volmir Baez imediatamente se suspeitar de acesso indevido.
 
 # Uso dos materiais
-Os materiais são para o seu estudo durante o estágio. Não republique nem distribua sem autorização.
+Os materiais são só para o seu estudo. Não republique nem distribua sem autorização.
 
 # Descumprimento e mudanças
 O descumprimento destas regras pode levar ao bloqueio do acesso e à comunicação à faculdade. Se esta política mudar, o sistema mostrará a nova versão e pedirá um novo aceite.`;
