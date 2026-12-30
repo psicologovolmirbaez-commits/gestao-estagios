@@ -1,13 +1,13 @@
 // "Meus dados", do estagiário.
-import { dataBr } from '../base/datas.js?v=76';
-import { $, esc, toast } from '../base/dom.js?v=76';
-import { estado } from '../base/estado.js?v=76';
-import { CAMPOS_DA_PESSOA, CAMPOS_FICHA } from '../regras/campos.js?v=76';
-import { pontua } from '../regras/numeros.js?v=76';
-import { fh } from '../regras/tempo.js?v=76';
-import { telasDeEntrada } from './entrada.js?v=76';
-import { espera, lido } from './lido.js?v=76';
-import { blocoExclusao } from './pedido-exclusao.js?v=76';
+import { dataBr } from '../base/datas.js?v=77';
+import { $, esc, toast } from '../base/dom.js?v=77';
+import { estado } from '../base/estado.js?v=77';
+import { CAMPOS_DA_PESSOA, CAMPOS_FICHA } from '../regras/campos.js?v=77';
+import { pontua } from '../regras/numeros.js?v=77';
+import { fh } from '../regras/tempo.js?v=77';
+import { telasDeEntrada } from './entrada.js?v=77';
+import { espera, lido } from './lido.js?v=77';
+import { blocoExclusao } from './pedido-exclusao.js?v=77';
 
 const ROTULO = Object.fromEntries(CAMPOS_FICHA.filter(f => f.k).map(f => [f.k, f]));
 // Quem já saiu só vê: o cadastro ficou como estava no encerramento.

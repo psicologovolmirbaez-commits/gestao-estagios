@@ -1,6 +1,6 @@
 // Regras do estagiário e dos estágios dele. Cada ficha é um estágio com os dados da pessoa, que pode ter mais de um.
-import { ATIVIDADES, ESTUDO } from './campos.js?v=76';
-import { ENCERRADOS } from './opcoes.js?v=76';
+import { ATIVIDADES, ESTUDO } from './campos.js?v=77';
+import { ENCERRADOS } from './opcoes.js?v=77';
 
 // No básico o estagiário acompanha o atendimento; no específico, atende.
 export const papel = e => (/básico/i.test(e?.tipo || '') ? 'acompanha' : 'atende');
@@ -38,6 +38,39 @@ export const horasPorAtividade = (dados, id) => {
 };
 // Depois do encerramento, o aluno ainda entra por três semanas. Quem grava a data é o banco (public.estagiario_encerrar).
 export const DIAS_DE_ACESSO = 21;
+// Limites da Lei 11.788, artigos 9º e 11. Só avisam: quem decide é o administrador.
+const ANOS_NO_LOCAL = 2,
+  POR_SUPERVISOR = 10;
+const umDia = 864e5,
+  utc = d => new Date(d + 'T00:00Z');
+const maisMeses = (d, n) => {
+  const x = new Date(d);
+  x.setUTCMonth(x.getUTCMonth() + n);
+  // 29 de fevereiro e dia 31 não passam para o mês seguinte.
+  if (x.getUTCDate() !== d.getUTCDate()) x.setUTCDate(0);
+  return x;
+};
+// Soma os estágios que a pessoa já encerrou com o período informado, nas duas clínicas. Terminar no mesmo dia do mês em que começou ainda são dois anos.
+export const avisoDoisAnos = (estagiarios, x, { inicio, fim }) => {
+  if (!inicio || !fim || fim < inicio) return '';
+  const antes = estagiosDe(estagiarios, x)
+      .map(e => [e.inicio, e.encerrado || e.fim, e])
+      .filter(([de, ate, e]) => e.id !== x.id && ENCERRADOS.includes(e.status) && de && ate >= de)
+      .reduce((s, [de, ate]) => s + (utc(ate) - utc(de)) / umDia + 1, 0),
+    de = new Date(utc(inicio) - antes * umDia),
+    ate = utc(fim);
+  if (ate <= maisMeses(de, ANOS_NO_LOCAL * 12)) return '';
+  let n = ANOS_NO_LOCAL * 12;
+  while (maisMeses(de, n + 1) <= ate) n++;
+  const conta = (q, um, varios) => q && `${q} ${q === 1 ? um : varios}`,
+    dias = (ate - maisMeses(de, n)) / umDia,
+    tempo = [conta(Math.floor(n / 12), 'ano', 'anos'), conta(n % 12, 'mês', 'meses') || (n % 12 === 0 && conta(dias, 'dia', 'dias'))].filter(Boolean).join(' e ');
+  return `Com este término, são ${tempo} de estágio${antes ? ', somando os anteriores' : ''}. A lei permite até ${ANOS_NO_LOCAL} anos, exceto para estagiário com deficiência.`;
+};
+export const avisoDezAtivos = estagiarios => {
+  const n = estagiarios.filter(e => e.status === 'Ativo').length;
+  return n < POR_SUPERVISOR ? '' : `Já há ${n} estagiários ativos. A lei permite até ${POR_SUPERVISOR} por supervisor.`;
+};
 // Avisa quando há horas ou atendimentos realizados depois do término real. Não impede: a data pode estar certa e o registro, errado.
 export const avisoDepoisDoTermino = (dados, id, data) => {
   if (!data) return '';

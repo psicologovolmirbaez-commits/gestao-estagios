@@ -1,9 +1,9 @@
 // No formulário de atendimento: repetir, mudar a série e os avisos de dia do estágio e de limite de horas.
-import { agenda } from '../base/cadastros.js?v=76';
-import { dataBr } from '../base/datas.js?v=76';
-import { $, esc } from '../base/dom.js?v=76';
-import { estado } from '../base/estado.js?v=76';
-import { conflito } from '../regras/conflito.js?v=76';
+import { agenda } from '../base/cadastros.js?v=77';
+import { dataBr } from '../base/datas.js?v=77';
+import { $, esc } from '../base/dom.js?v=77';
+import { estado } from '../base/estado.js?v=77';
+import { conflito } from '../regras/conflito.js?v=77';
 import {
   ateSugerido,
   avisoDeLimite,
@@ -16,8 +16,8 @@ import {
   posicaoNoMes,
   seguintes,
   temEstagioEm,
-} from '../regras/repeticao.js?v=76';
-import { avisoTermino, nomeDoDia } from '../regras/tempo.js?v=76';
+} from '../regras/repeticao.js?v=77';
+import { avisoTermino, nomeDoDia } from '../regras/tempo.js?v=77';
 
 // As escolhas da pessoa: datas que ela tirou, datas depois do término que ela quis marcar e se já mexeu no "Até".
 // Em vários dias por semana, os dias escolhidos, ou nulo enquanto valem os sugeridos.

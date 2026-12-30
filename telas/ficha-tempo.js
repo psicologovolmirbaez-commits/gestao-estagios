@@ -1,9 +1,10 @@
 // Datas e horas que esperam a conferência: o aviso na lista e o quadro na ficha.
-import { CADASTROS, daClinica, horas, ordem, valorDe } from '../base/cadastros.js?v=76';
-import { dataBr, iso } from '../base/datas.js?v=76';
-import { esc } from '../base/dom.js?v=76';
-import { estado } from '../base/estado.js?v=76';
-import { avisoTempo, informado, porConferir, TEMPO } from '../regras/tempo.js?v=76';
+import { CADASTROS, daClinica, horas, ordem, valorDe } from '../base/cadastros.js?v=77';
+import { dataBr, iso } from '../base/datas.js?v=77';
+import { esc } from '../base/dom.js?v=77';
+import { estado } from '../base/estado.js?v=77';
+import { avisoDoisAnos } from '../regras/estagio.js?v=77';
+import { avisoTempo, informado, porConferir, TEMPO } from '../regras/tempo.js?v=77';
 
 // Quem pediu a exclusão do cadastro e espera o encerramento.
 const abreEnc = x => `<button data-encerra="${esc(x.id)}">Encerrar estágio</button>`;
@@ -45,7 +46,8 @@ export function fichaTempo(x) {
     muda = !!x.novoInicio,
     v = (k, o) => esc(valorDe('estagiarios', k, o) || 'Não informado'),
     cheio = n.inicio && n.fim && n.meta && n.semanal,
-    av = avisoTempo(n, { total: horas(x.id), hoje: horas(x.id, iso(new Date())) });
+    av = avisoTempo(n, { total: horas(x.id), hoje: horas(x.id, iso(new Date())) }),
+    anos = avisoDoisAnos(estado.dados.estagiarios, x, n);
   return `<section class="cf"><h3>Datas e horas para conferir</h3><p class="none">${muda ? `O aluno mudou em ${dataBr(x.mudou)}. A última conferência foi em ${dataBr(x.conferido)}.` : x.mudou ? `O aluno informou em ${dataBr(x.mudou)}.` : 'Ainda não foram conferidas.'}</p><table class="cmp">${muda ? '<thead><tr><th></th><th>Conferido</th><th>Informado agora</th></tr></thead>' : ''}<tbody>${TEMPO.map(
     k => {
       const r = CADASTROS.estagiarios.f.find(f => f.k === k).l,
@@ -54,5 +56,5 @@ export function fichaTempo(x) {
     },
   ).join(
     '',
-  )}</tbody></table>${av ? `<p class="guarda av"><b>Confira a carga horária.</b> ${esc(av)}</p>` : ''}<p class="err" id="ftmsg" role="alert" hidden></p><div class="bar">${cheio ? `<button class="pri" data-confere="${id}">Marcar como conferido</button>` : ''}<button data-corrige="${id}">${cheio ? 'Corrigir' : 'Preencher'}</button></div></section>`;
+  )}</tbody></table>${av ? `<p class="guarda av"><b>Confira a carga horária.</b> ${esc(av)}</p>` : ''}${anos ? `<p class="guarda av"><b>Mais de dois anos.</b> ${esc(anos)}</p>` : ''}<p class="err" id="ftmsg" role="alert" hidden></p><div class="bar">${cheio ? `<button class="pri" data-confere="${id}">Marcar como conferido</button>` : ''}<button data-corrige="${id}">${cheio ? 'Corrigir' : 'Preencher'}</button></div></section>`;
 }

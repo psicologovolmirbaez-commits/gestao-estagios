@@ -1,13 +1,14 @@
 // Novo estágio da mesma pessoa.
-import { mostraErro } from '../base/campo.js?v=76';
-import { dataBr } from '../base/datas.js?v=76';
-import { fecha } from '../base/dialogo.js?v=76';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=76';
-import { estado } from '../base/estado.js?v=76';
-import { CAMPOS_FICHA } from '../regras/campos.js?v=76';
-import { CLINICAS } from '../regras/opcoes.js?v=76';
-import { conexao } from '../servicos/conexao.js?v=76';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=76';
+import { mostraErro } from '../base/campo.js?v=77';
+import { dataBr } from '../base/datas.js?v=77';
+import { fecha } from '../base/dialogo.js?v=77';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=77';
+import { estado } from '../base/estado.js?v=77';
+import { CAMPOS_FICHA } from '../regras/campos.js?v=77';
+import { avisoDezAtivos } from '../regras/estagio.js?v=77';
+import { CLINICAS } from '../regras/opcoes.js?v=77';
+import { conexao } from '../servicos/conexao.js?v=77';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=77';
 
 export function formNovoEstagio(id) {
   const x = estado.dados.estagiarios.find(e => e.id === id);
@@ -15,9 +16,10 @@ export function formNovoEstagio(id) {
   const sel = (k, l, o) =>
       `<label class="f">${l}<select name="${k}" required><option value="">Escolher</option>${o.map(v => `<option>${v}</option>`).join('')}</select></label>`,
     f = CAMPOS_FICHA.find(f => f.k === 'tipo'),
-    fim = x.encerrado;
+    fim = x.encerrado,
+    dez = avisoDezAtivos(estado.dados.estagiarios);
   $('dlg2').innerHTML =
-    `<form id="fnovo" class="saida" data-id="${esc(id)}"><h2 id="dt2">Novo estágio</h2><p><b>${esc(x.nome)}</b> recebe um convite por e-mail${x.email ? ` em <b>${esc(x.email)}</b>` : ''}. Ao entrar, confere os dados pessoais e completa o restante.</p><fieldset>${sel('tipo', 'Tipo de estágio', f.o)}${sel('clinica', 'Clínica', CLINICAS)}</fieldset><p class="guarda">Até o aluno concluir, a ficha aparece como “Aguardando o aluno”. O estágio anterior${fim ? `, encerrado em ${dataBr(fim)},` : ''} não muda.</p><p class="err" id="ferro2" role="alert" hidden></p><div class="act"><button type="button" class="r" data-volta>Voltar</button><button class="pri">Abrir estágio</button></div>${BOTAO_FECHAR.replace('data-fecha="1"', 'data-volta')}</form>`;
+    `<form id="fnovo" class="saida" data-id="${esc(id)}"><h2 id="dt2">Novo estágio</h2><p><b>${esc(x.nome)}</b> recebe um convite por e-mail${x.email ? ` em <b>${esc(x.email)}</b>` : ''}. Ao entrar, confere os dados pessoais e completa o restante.</p><fieldset>${sel('tipo', 'Tipo de estágio', f.o)}${sel('clinica', 'Clínica', CLINICAS)}</fieldset>${dez ? `<p class="guarda av">${dez}</p>` : ''}<p class="guarda">Até o aluno concluir, a ficha aparece como “Aguardando o aluno”. O estágio anterior${fim ? `, encerrado em ${dataBr(fim)},` : ''} não muda.</p><p class="err" id="ferro2" role="alert" hidden></p><div class="act"><button type="button" class="r" data-volta>Voltar</button><button class="pri">Abrir estágio</button></div>${BOTAO_FECHAR.replace('data-fecha="1"', 'data-volta')}</form>`;
   if (!$('dlg2').open) $('dlg2').showModal();
   $('dlg2').scrollTop = 0;
 }

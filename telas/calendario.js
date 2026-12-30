@@ -1,14 +1,14 @@
 // Calendário do administrador: a semana, o dia e os estagiários previstos.
-import { daClinica, nomeComPapel, nomeCurtoDe, nomeDe } from '../base/cadastros.js?v=76';
-import { dataBr, diasDe, iso, minutos, porHora, relogio, segunda } from '../base/datas.js?v=76';
-import { esc, seta, SETA_ANTES, SETA_DEPOIS, tag, telaGrande } from '../base/dom.js?v=76';
-import { COLECOES, estado } from '../base/estado.js?v=76';
-import { supervisaoVale } from '../regras/atendimento.js?v=76';
-import { nomeCurto } from '../regras/estagio.js?v=76';
-import { temEstagioEm } from '../regras/repeticao.js?v=76';
-import { CLINICAS } from '../regras/opcoes.js?v=76';
-import { cartao, contaEventos, evento, fora } from './eventos.js?v=76';
-import { paraResolver } from './pendencias.js?v=76';
+import { daClinica, nomeComPapel, nomeCurtoDe, nomeDe } from '../base/cadastros.js?v=77';
+import { dataBr, diasDe, iso, minutos, porHora, relogio, segunda } from '../base/datas.js?v=77';
+import { esc, seta, SETA_ANTES, SETA_DEPOIS, tag, telaGrande } from '../base/dom.js?v=77';
+import { COLECOES, estado } from '../base/estado.js?v=77';
+import { supervisaoVale } from '../regras/atendimento.js?v=77';
+import { nomeCurto } from '../regras/estagio.js?v=77';
+import { temEstagioEm } from '../regras/repeticao.js?v=77';
+import { CLINICAS } from '../regras/opcoes.js?v=77';
+import { cartao, contaEventos, evento, fora } from './eventos.js?v=77';
+import { paraResolver } from './pendencias.js?v=77';
 
 export const botaoConvidar = () => (estado.demo ? '' : '<button class="pri" data-ir="convites">Convidar estagiário</button>');
 function inicio() {

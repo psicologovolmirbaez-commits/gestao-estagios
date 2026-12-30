@@ -1,10 +1,10 @@
 // Dados inventados, para conhecer o sistema sem gravar nada.
-import { branco } from '../base/cadastros.js?v=76';
-import { iso, segunda } from '../base/datas.js?v=76';
-import { COLECOES, estado, vazio } from '../base/estado.js?v=76';
-import { ESTUDO } from '../regras/campos.js?v=76';
-import { SITUACOES, TIPOS_ESTAGIO } from '../regras/opcoes.js?v=76';
-import { assuntoDaSugestao, SUGESTOES } from './estudos.js?v=76';
+import { branco } from '../base/cadastros.js?v=77';
+import { iso, segunda } from '../base/datas.js?v=77';
+import { COLECOES, estado, vazio } from '../base/estado.js?v=77';
+import { ESTUDO } from '../regras/campos.js?v=77';
+import { SITUACOES, TIPOS_ESTAGIO } from '../regras/opcoes.js?v=77';
+import { assuntoDaSugestao, SUGESTOES } from './estudos.js?v=77';
 
 export function exemplo() {
   const s0 = segunda(0),

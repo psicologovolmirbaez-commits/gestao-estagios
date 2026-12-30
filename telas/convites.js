@@ -1,12 +1,13 @@
 // Convites, autorização de cadastros e entrada dos estagiários.
-import { $, esc, tag } from '../base/dom.js?v=76';
-import { estado } from '../base/estado.js?v=76';
-import { abreDialogo, acoes, aoEnviar } from '../base/formulario.js?v=76';
-import { fatiaDaTela } from '../base/paginas.js?v=76';
-import { gravaNoExemplo, servico } from '../servicos/gravar.js?v=76';
-import { abrir } from './abrir.js?v=76';
-import { espera, lido } from './lido.js?v=76';
-import { dataHora } from './pecas-relatorio.js?v=76';
+import { $, esc, tag } from '../base/dom.js?v=77';
+import { estado } from '../base/estado.js?v=77';
+import { abreDialogo, acoes, aoEnviar } from '../base/formulario.js?v=77';
+import { fatiaDaTela } from '../base/paginas.js?v=77';
+import { avisoDezAtivos } from '../regras/estagio.js?v=77';
+import { gravaNoExemplo, servico } from '../servicos/gravar.js?v=77';
+import { abrir } from './abrir.js?v=77';
+import { espera, lido } from './lido.js?v=77';
+import { dataHora } from './pecas-relatorio.js?v=77';
 
 const situacaoDoConvite = c => (c.concluido_em ? 'Concluído' : c.cancelado_em ? 'Cancelado' : new Date(c.expira_em) < new Date() ? 'Vencido' : 'Pendente');
 export function convites() {
@@ -41,8 +42,9 @@ export function convites() {
     }`;
 }
 export function formConvite() {
+  const dez = avisoDezAtivos(estado.dados.estagiarios);
   abreDialogo(
-    `<form><h2 id="dt" style="margin-bottom:18px">Convidar estagiário</h2><fieldset><legend>Como enviar</legend><div class="ace w"><label><input type="radio" name="forma" value="email" checked><span><b>Enviar por e-mail</b><br>Só esta conta Google conclui o cadastro, com acesso imediato.</span></label><label><input type="radio" name="forma" value="link"><span><b>Copiar um link</b><br>Você envia por WhatsApp ou outro meio. O acesso espera sua autorização.</span></label></div><label class="f w" id="cemail">E-mail Google do estagiário<input name="email" type="email" required maxlength="200"></label></fieldset>${lido.ligada ? '' : '<p><b>A entrada está desligada.</b> O link só vai funcionar depois que você ligar.</p>'}${acoes('Criar convite')}</form>`,
+    `<form><h2 id="dt" style="margin-bottom:18px">Convidar estagiário</h2><fieldset><legend>Como enviar</legend><div class="ace w"><label><input type="radio" name="forma" value="email" checked><span><b>Enviar por e-mail</b><br>Só esta conta Google conclui o cadastro, com acesso imediato.</span></label><label><input type="radio" name="forma" value="link"><span><b>Copiar um link</b><br>Você envia por WhatsApp ou outro meio. O acesso espera sua autorização.</span></label></div><label class="f w" id="cemail">E-mail Google do estagiário<input name="email" type="email" required maxlength="200"></label></fieldset>${dez ? `<p class="guarda av">${dez}</p>` : ''}${lido.ligada ? '' : '<p><b>A entrada está desligada.</b> O link só vai funcionar depois que você ligar.</p>'}${acoes('Criar convite')}</form>`,
   );
   const f = $('dlg').querySelector('form');
   f.addEventListener('change', e => {

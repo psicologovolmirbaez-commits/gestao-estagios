@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   avisoDepoisDoTermino,
+  avisoDezAtivos,
+  avisoDoisAnos,
   contaEstudo,
   emailRepetido,
   estagiosDe,
@@ -109,4 +111,27 @@ test('horas por atividade somam o total', () => {
       horasDe(dados(estudo), 'a'),
     );
   }
+});
+test('mais de dois anos de estágio', () => {
+  const x = e('a', { pessoa: 'p' }),
+    aviso = (inicio, fim, outros = []) => avisoDoisAnos([x, ...outros], x, { inicio, fim }),
+    antes = (o = {}) => e('b', { pessoa: 'p', status: 'Concluído', inicio: '2024-01-01', fim: '2024-12-31', encerrado: '2024-12-31', ...o });
+  assert.equal(aviso('2026-03-02', '2028-03-01'), '');
+  assert.equal(aviso('2026-03-02', '2028-03-02'), '', 'mesmo dia ainda vale');
+  assert.match(aviso('2026-03-02', '2028-03-03'), /^Com este término, são 2 anos e 1 dia de estágio\. /);
+  assert.match(aviso('2026-03-02', '2028-06-10'), /são 2 anos e 3 meses de estágio\. A lei permite até 2 anos, exceto/);
+  assert.match(aviso('2026-03-02', '2029-03-02'), /são 3 anos de estágio/);
+  assert.equal(aviso('2024-02-29', '2026-02-28'), '', 'ano bissexto');
+  assert.equal(aviso('', '2028-03-03'), '');
+  assert.equal(aviso('2026-03-02', ''), '');
+  assert.equal(aviso('2026-03-02', '2027-03-01', [antes()]), '', 'um ano e um ano');
+  assert.match(aviso('2026-03-02', '2027-06-10', [antes()]), /são 2 anos e 3 meses de estágio, somando os anteriores/);
+  assert.equal(aviso('2026-03-02', '2027-06-10', [antes({ encerrado: '2024-03-31' })]), '', 'vale o término real');
+  assert.equal(aviso('2026-03-02', '2027-06-10', [antes({ pessoa: 'outra' })]), '', 'só da mesma pessoa');
+  assert.equal(aviso('2026-03-02', '2027-06-10', [antes({ inicio: '' })]), '');
+});
+test('dez estagiários ativos', () => {
+  const l = n => Array.from({ length: n }, (_, i) => e('x' + i));
+  assert.equal(avisoDezAtivos([...l(9), e('s', { status: 'Concluído' }), e('g', { status: 'Aguardando autorização' })]), '');
+  assert.equal(avisoDezAtivos(l(10)), 'Já há 10 estagiários ativos. A lei permite até 10 por supervisor.');
 });
