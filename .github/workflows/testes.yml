@@ -1,8 +1,13 @@
-# Avisa quando uma mudança quebra as regras, o banco ou as telas. Usa um Postgres temporário e dados inventados; não acessa o sistema no ar.
+# Testa as regras, o banco e as telas a cada envio e, no ramo main, publica o site só se tudo passar.
+# Os testes usam um Postgres temporário e dados inventados; não acessam o sistema no ar.
 name: Testes
 on: [push, pull_request]
 permissions:
   contents: read
+# Um envio novo ao mesmo ramo cancela o anterior: uma versão mais antiga nunca é publicada por cima.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   banco:
     runs-on: ubuntu-latest
@@ -16,6 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash testes/banco/rodar.sh
+      # A consulta que compara o banco no ar com o repositório fica pronta para copiar no resumo da execução.
+      - run: bash testes/banco/comparar.sh > comparar.sql && { echo 'Para conferir o banco no ar, cole no editor SQL do Supabase. Só lê, não muda nada.'; echo; echo '```sql'; cat comparar.sql; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
   unitarios:
     runs-on: ubuntu-latest
     steps:
@@ -41,3 +48,22 @@ jobs:
       - run: bash testes/regras/rodar.sh
         if: matrix.motor == 'chromium'
       - run: bash testes/telas/rodar.sh
+  publicar:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [banco, unitarios, telas]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      # Só o que o navegador usa. Testes, código do banco e do servidor ficam no repositório.
+      - run: mkdir site && cp -r index.html app.js base fontes marca regras servicos telas vendor site/
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+      - id: site
+        uses: actions/deploy-pages@v5

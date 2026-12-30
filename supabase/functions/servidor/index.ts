@@ -25,12 +25,18 @@ const url = Deno.env.get('SUPABASE_URL')!;
 const semSessao = { auth: { persistSession: false, autoRefreshToken: false } };
 const servico = createClient(url, chaveDe('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'), semSessao);
 
+// Falha que ninguém resolve na tela: fica no Histórico e vira e-mail, só com o tipo e a hora. Se nem isso der, resta o registro do Supabase.
+const falhou = async (tipo: 'drive' | 'email' | 'servidor') => {
+  const { error } = await servico.rpc('falha_registrar', { p_tipo: tipo });
+  if (error) console.error('falha_registrar', error.message);
+};
+
 async function script(pedido: Record<string, unknown>) {
   const endereco = Deno.env.get('SCRIPT_URL'), chave = Deno.env.get('SCRIPT_CHAVE');
   if (!endereco || !chave) throw new Aviso('O Google Drive ainda não foi ligado ao sistema.', 503);
-  const r = await fetch(endereco, { method: 'POST', body: JSON.stringify({ ...pedido, chave }), signal: AbortSignal.timeout(100_000) });
-  const d = await r.json().catch(() => null);
-  if (!d?.ok) { console.error('script', pedido.acao, r.status, d?.erro); throw new Aviso('O Google Drive não respondeu. Tente de novo em alguns minutos.', 502); }
+  const r = await fetch(endereco, { method: 'POST', body: JSON.stringify({ ...pedido, chave }), signal: AbortSignal.timeout(100_000) }).catch((e) => { console.error(e); return null; });
+  const d = await r?.json().catch(() => null);
+  if (!d?.ok) { console.error('script', pedido.acao, r?.status, d?.erro); await falhou(pedido.acao === 'email' ? 'email' : 'drive'); throw new Aviso('O Google Drive não respondeu. Tente de novo em alguns minutos.', 502); }
   return d;
 }
 
@@ -38,11 +44,13 @@ async function script(pedido: Record<string, unknown>) {
 async function formulario(req: Request) {
   const partes: Uint8Array<ArrayBuffer>[] = [];
   let total = 0;
-  for await (const p of req.body ?? []) {
-    total += p.length;
-    if (total > LIMITE + 100_000) throw new Aviso('O arquivo passa de 10 MB.', 413);
-    partes.push(p);
-  }
+  try {
+    for await (const p of req.body ?? []) {
+      total += p.length;
+      if (total > LIMITE + 100_000) throw new Aviso('O arquivo passa de 10 MB.', 413);
+      partes.push(p);
+    }
+  } catch (e) { throw e instanceof Aviso ? e : new Aviso('O envio foi interrompido. Tente de novo.'); }
   return await new Response(new Blob(partes), { headers: { 'Content-Type': req.headers.get('Content-Type') ?? '' } }).formData()
     .catch(() => { throw new Aviso('Pedido inválido.'); });
 }
@@ -79,6 +87,8 @@ Deno.serve(async (req) => {
         if (status === 429) throw new Aviso('Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.', 429);
         if (status === 401) throw new Aviso('Entre de novo no sistema.', 401);
         console.error(funcao, error.code, error.message);
+        // Dado fora do formato e falta de permissão são recusas, não falhas.
+        if (status !== 403 && !/^(22|23)/.test(error.code ?? '')) await falhou('servidor');
         throw new Aviso('Não foi possível concluir. Confira os dados e tente de novo.', status === 403 ? 403 : 400);
       }
       if (data?.erro) throw new Aviso(data.erro, 429);
@@ -118,7 +128,7 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
-    const corpo = await req.json().catch(() => ({}));
+    const corpo = await req.json().catch(() => null) ?? {};
     if (acao === 'abrir') {
       if (!/^[0-9a-f-]{36}$/.test(corpo.versao ?? '')) throw new Aviso('Arquivo não disponível.', 404);
       await chamar('arquivo_autorizar', { p_versao: corpo.versao });
@@ -150,6 +160,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     if (e instanceof Aviso) return json({ erro: e.message }, e.status);
     console.error(e);
+    await falhou('servidor');
     return json({ erro: 'Não foi possível concluir. Tente de novo em alguns minutos.' }, 500);
   }
 });

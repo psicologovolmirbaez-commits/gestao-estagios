@@ -28,7 +28,7 @@ async function banco(funcao: string, dados: Record<string, unknown>) {
 Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return json({ erro: 'Pedido inválido.' }, 405);
   if (!await confere(req.headers.get('X-Script-Chave') ?? '')) return json({ erro: 'Pedido recusado.' }, 403);
-  const { enviados } = await req.json().catch(() => ({}));
+  const { enviados } = await req.json().catch(() => null) ?? {};
   try {
     // Com "enviados", tira esses avisos da fila. Sem, entrega os que estão esperando.
     if (enviados === undefined) return json(await (await banco('avisos_pegar', {})).json());
@@ -37,6 +37,7 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true });
   } catch (e) {
     console.error(e);
+    await banco('falha_registrar', { p_tipo: 'email' }).catch(console.error); // fica no Histórico
     return json({ erro: 'Não foi possível ler os avisos.' }, 502);
   }
 });

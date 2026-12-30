@@ -111,7 +111,32 @@ select t.igual('sem confirmação, volta uma vez só, com o horário atual', t.s
 select t.ok('confirmado, sai da fila', t.linhas() = 0);
 select supervisao_salvar('s7', t.dado('supervisoes','s7') || '{"hora":"16:00"}', t.versao('supervisoes','s7')) \g /dev/null
 select t.fora($$update privado.avisos set criado_em = now() - interval '25 hours'$$) \g /dev/null
-select t.ok('depois de 24 horas, desiste', t.fila() = '' and t.linhas() = 0);
+select t.igual('depois de 24 horas, desiste e avisa da falha', t.sai(), 'falha>adm');
+select t.ok('e nada fica na fila', t.linhas() = 0);
+
+\echo --- Falhas do sistema
+reset role;
+create function t.falhas() returns text language sql security definer as $$ select coalesce(string_agg(quem || ' ' || acao || ' ' || registro || ' ' || (depois->>'nome'), ', ' order by id), '') from public.historico where colecao = 'falhas' $$;
+create function t.atrasa(horas integer) returns void language sql security definer as $$ update public.historico set quando = quando - horas * interval '1 hour' where colecao = 'falhas' $$;
+grant execute on function t.falhas(), t.atrasa(integer) to authenticated;
+set role authenticated;
+select t.igual('a falha fica no histórico', t.falhas(), 'Sistema falhou email E-mail');
+select t.fora($$select public.falha_registrar('drive'), public.falha_registrar('drive')$$) \g /dev/null
+select t.igual('na mesma hora, uma vez só', t.falhas(), 'Sistema falhou email E-mail, Sistema falhou drive Google Drive');
+select t.igual('e um e-mail', t.sai(), 'falha>adm');
+select t.atrasa(2) \g /dev/null
+select t.fora($$select public.falha_registrar('drive')$$) \g /dev/null
+select t.ok('mais tarde, outra linha, sem outro e-mail', t.falhas() like '%drive%drive%' and t.sai() = '');
+select t.atrasa(30) \g /dev/null
+select t.fora($$select public.falha_registrar('drive'), public.falha_registrar('servidor')$$) \g /dev/null
+select t.igual('depois de um dia sem falha, avisa de novo, e duas juntas são um e-mail', t.sai(), 'falha>adm');
+select t.atrasa(30) \g /dev/null
+select t.fora($$select public.falha_registrar('drive'); update privado.avisos set criado_em = now() - interval '25 hours'$$) \g /dev/null
+select t.ok('o aviso de falha que não sai não gera outro', t.sai() = '' and t.linhas() = 0);
+select t.atrasa(30) \g /dev/null
+select t.fora($$update privado.ajustes set ligado = false where chave = 'avisos_email'; select public.falha_registrar('drive'); update privado.ajustes set ligado = true where chave = 'avisos_email'$$) \g /dev/null
+select t.ok('com os e-mails desligados, só o histórico', t.linhas() = 0 and t.falhas() like '%drive Google Drive');
+select t.recusa('o site não registra falha', $$select falha_registrar('drive')$$, 'permission denied');
 
 \echo --- Falha e permissão
 select t.fora($$alter table privado.avisos add constraint quebra check (false) not valid$$) \g /dev/null

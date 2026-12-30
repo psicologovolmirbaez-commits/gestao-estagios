@@ -115,7 +115,10 @@ ok('.doc antigo recusado, com a saída', /Salve como .docx ou PDF/.test(await te
 ok('.odt com macro recusado', /tem macros/.test(await tenta('a.odt', zip(ODT, ['content.xml', 'x'], ['Basic/Standard/Module1.xml', 'x']))));
 ok('.odt com script recusado', /tem macros/.test(await tenta('a.odt', zip(ODT, ['content.xml', 'x'], ['Scripts/python/a.py', 'x']))));
 ok('.docx com macro recusado', /tem macros/.test(await tenta('a.docx', zip(['word/document.xml', 'x'], ['word/vbaProject.bin', 'x']))));
-ok('planilha com nome de .odt recusada', /não é um PDF/.test(await tenta('a.odt', zip(['mimetype', 'application/vnd.oasis.opendocument.spreadsheet'], ['content.xml', 'x']))));
+ok(
+  'planilha com nome de .odt recusada',
+  /não é um PDF/.test(await tenta('a.odt', zip(['mimetype', 'application/vnd.oasis.opendocument.spreadsheet'], ['content.xml', 'x']))),
+);
 t.servidor.fora = true;
 await e.setInputFiles('#dlg [name=arquivo]', pdf('v1'));
 await e.click('#dlg #ok');
@@ -196,6 +199,20 @@ t.servidor.fora = true;
 const c3 = await cv('adm', { email: 'novo2@x.com' });
 ok('e-mail fora do ar: devolve o link para copiar', c3[1].enviado === false && !!c3[1].link, c3);
 t.servidor.fora = false;
+const falhas = () => sql("select string_agg(registro, ' ' order by id) from historico where acao = 'falhou'");
+ok('as duas falhas ficam no Histórico', falhas() === 'drive email', falhas());
+const c4 = await fetch(t.servidor.url + '/servidor/abrir', { method: 'POST', headers: { authorization: 'Bearer a.e1.c' }, body: 'null' });
+ok('pedido malfeito é recusa, não falha', c4.status === 404 && falhas() === 'drive email', [c4.status, falhas()]);
+await a.reload();
+await vai(a, 'historico');
+await a.fill('#hbusca', 'falhou');
+await a.waitForFunction(() => /2 alterações encontradas/.test(document.querySelector('#hlista').innerText));
+ok(
+  'com o que falhou, sem dizer quem usava',
+  /E-mail\s+Falha do sistema\s+Falhou: um e-mail não foi enviado/.test(await txt(a, '#hlista')) && !/@/.test(await txt(a, '#hlista')),
+  await txt(a, '#hlista'),
+);
+await foto(a, 'falhas');
 for (const t of ['agenda', 'meus', 'horas', 'estudos', 'dados', 'manual']) {
   await vai(e, t);
   ok('sem rolagem lateral: ' + t, (await larga(e)) <= 0, await larga(e));

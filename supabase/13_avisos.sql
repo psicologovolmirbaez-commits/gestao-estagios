@@ -70,10 +70,25 @@ exception when others then
   return null;
 end $$;
 
+-- Falha que ninguém resolve na tela: anota no histórico, uma vez por hora para cada tipo, e avisa o responsável por e-mail.
+-- O e-mail só se repete depois de um dia inteiro sem aquela falha. Guarda só o tipo e a hora, nada de quem usava ou do que fazia.
+create or replace function public.falha_registrar(p_tipo text) returns void language plpgsql volatile security definer set search_path = '' as $$
+declare v_nome text := case p_tipo when 'drive' then 'Google Drive' when 'email' then 'E-mail' when 'servidor' then 'Servidor' end; v_ultima timestamptz;
+begin
+  if v_nome is null then raise exception 'Tipo de falha desconhecido.'; end if;
+  perform pg_advisory_xact_lock(hashtext('falha ' || p_tipo));
+  select max(quando) into v_ultima from public.historico where colecao = 'falhas' and registro = p_tipo;
+  if v_ultima > now() - interval '1 hour' then return; end if;
+  insert into public.historico (quem, acao, colecao, registro, depois) values ('Sistema', 'falhou', 'falhas', p_tipo, jsonb_build_object('nome', v_nome));
+  if v_ultima > now() - interval '24 hours' or not exists (select 1 from privado.ajustes where chave = 'avisos_email' and ligado) then return; end if;
+  perform privado.aviso_anotar('falha', p_tipo, 'responsavel', null);
+end $$;
+
 -- O e-mail que um aviso da fila gera agora: qual texto e, na supervisão, a data e a hora. Nulo quando não há mais o que avisar.
 create or replace function privado.aviso_atual(a privado.avisos) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare v jsonb; b jsonb := a.antes; v_texto text;
 begin
+  if a.tipo = 'falha' then return '{"texto":"falha"}'; end if;
   if a.tipo = 'saida' then return (select '{"texto":"saida"}'::jsonb from public.pedidos_exclusao where estagiario = a.registro); end if;
   if a.tipo = 'relatorio' then return (select '{"texto":"relatorio"}'::jsonb from public.relatorios where id::text = a.registro and situacao = 'Devolvido'); end if;
   if a.tipo in ('acesso', 'acesso_fim') then
@@ -109,9 +124,12 @@ $$;
 
 -- Entrega os e-mails a enviar. Avisos iguais para a mesma pessoa vêm juntos. O que não for confirmado volta em 10 min, 40 min, 1 h 30, e assim por diante, até completar 24 horas.
 create or replace function public.avisos_pegar() returns jsonb language plpgsql volatile security definer set search_path = '' as $$
-declare a privado.avisos; v_ids bigint[]; v jsonb; v_lista jsonb := '[]';
+declare a privado.avisos; v_ids bigint[]; v jsonb; v_lista jsonb := '[]'; v_perdeu boolean;
 begin
-  delete from privado.avisos where criado_em < now() - interval '24 hours';
+  -- O que não saiu em 24 horas é descartado e conta como falha, menos o próprio aviso de falha.
+  with velhos as (delete from privado.avisos where criado_em < now() - interval '24 hours' returning tipo)
+    select bool_or(tipo <> 'falha') into v_perdeu from velhos;
+  if v_perdeu then perform public.falha_registrar('email'); end if;
   -- Na última semana de acesso, um lembrete para cada data. Quem reabriu ou começou outro estágio não recebe: aviso_email confere.
   if exists (select 1 from privado.ajustes where chave = 'avisos_email' and ligado) then
     with vence as (update public.acessos set lembrado = ate where ate between privado.hoje()::date and privado.hoje()::date + 7 and lembrado is distinct from ate returning estagiario)

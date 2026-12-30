@@ -48,7 +48,7 @@ create table public.historico (
   id bigint generated always as identity primary key,
   quando timestamptz not null default now(),
   quem text not null,
-  acao text not null check (acao in ('incluiu','alterou','excluiu','apagou','baixou','abriu')),
+  acao text not null check (acao in ('incluiu','alterou','excluiu','apagou','baixou','abriu','falhou')),
   colecao text not null,
   registro text not null,
   antes jsonb,
@@ -140,7 +140,7 @@ create table public.relatorio_versoes (
 -- Avisos por e-mail esperando o envio. "para" é o código do estágio ou 'responsavel'. Não guarda e-mail nem dado de paciente.
 create table privado.avisos (
   id bigint generated always as identity primary key,
-  tipo text not null check (tipo in ('saida','supervisao_cancelada','cadastro','supervisao','atendimento','relatorio','acesso','acesso_fim')),
+  tipo text not null check (tipo in ('saida','supervisao_cancelada','cadastro','supervisao','atendimento','relatorio','acesso','acesso_fim','falha')),
   registro text not null,
   para text not null,
   antes jsonb, -- como a pessoa conhecia o cadastro antes da mudança

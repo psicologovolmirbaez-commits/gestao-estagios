@@ -185,7 +185,8 @@ grant execute on function
   public.arquivo_local(uuid),
   public.relatorio_apagar(uuid, text),
   public.avisos_pegar(),
-  public.avisos_enviados(bigint[])
+  public.avisos_enviados(bigint[]),
+  public.falha_registrar(text)
   to service_role;
 
 -- A API confere o limite de uso antes de cada chamada.

@@ -15,6 +15,8 @@ const TEXTOS = {
     texto: q => 'A supervisão de ' + q + ', foi cancelada pelo estagiário. O horário ficou livre na sua agenda.' },
   cadastro: { assunto: 'Cadastro esperando autorização', tela: '#estagiarios',
     texto: () => 'Um estagiário concluiu o cadastro e só terá acesso ao sistema depois da sua autorização.' },
+  falha: { assunto: 'O sistema teve uma falha', tela: '#historico',
+    texto: () => 'Uma ação do sistema não foi concluída por uma falha, e não por engano de quem usava. Abra o Histórico para ver o que falhou e quando.' },
   // Para o estagiário
   supervisao_confirmada_aluno: { assunto: 'Supervisão confirmada', tela: '#agenda',
     texto: q => 'Sua supervisão está confirmada para ' + q + '.' },

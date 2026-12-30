@@ -97,6 +97,10 @@ agora();
 r = await script({});
 ok('na próxima vez, envia', r.emails.length === 1 && /às 15h30\./.test(r.emails[0].body) && fila() === 0, r);
 
+rpc(null, 'falha_registrar', { p_tipo: 'drive' });
+r = await script({});
+ok('falha do sistema avisa o psicólogo', r.emails.length === 1 && r.emails[0].to === 'adm@x.com' && /#historico/.test(r.emails[0].body), r);
+
 marca('s4', { data: '2027-01-08' });
 r = await script({ falhaBaixa: true });
 ok('enviou, mas a baixa falhou', r.emails.length === 1 && !!r.erro && fila() === 1, r);

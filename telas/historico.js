@@ -32,6 +32,7 @@ const EXTRA = {
   entrada: [['ligada', 'Entrada ligada']],
   copia: [],
   planilhas: [],
+  falhas: [],
 };
 const ONDE = {
   pessoas: 'Dados pessoais',
@@ -44,8 +45,14 @@ const ONDE = {
   config: 'Horários de supervisão',
   copia: 'Cópia de segurança',
   planilhas: 'Planilhas',
+  falhas: 'Falha do sistema',
 };
-const ACAO = { incluiu: 'Incluiu', alterou: 'Alterou', excluiu: 'Excluiu', apagou: 'Apagou', baixou: 'Baixou', abriu: 'Abriu o arquivo' };
+const ACAO = { incluiu: 'Incluiu', alterou: 'Alterou', excluiu: 'Excluiu', apagou: 'Apagou', baixou: 'Baixou', abriu: 'Abriu o arquivo', falhou: 'Falhou' };
+const FALHOU = {
+  drive: 'um arquivo não foi enviado, aberto ou excluído',
+  email: 'um e-mail não foi enviado',
+  servidor: 'uma ação não foi concluída por um erro inesperado',
+};
 const PERIODOS = [
   ['', 'Todas as datas'],
   ['7', 'Últimos 7 dias'],
@@ -221,6 +228,7 @@ function mudou(r) {
   const acao = pals.some(p => p.acoes.includes(r.acao)) ? `<mark>${ACAO[r.acao]}</mark>` : ACAO[r.acao];
   if (r.acao === 'apagou')
     return `<p>${acao} ${{ pessoas: 'os dados pessoais', pacientes: 'os dados, depois do prazo de cinco anos' }[c] || 'de vez, a pedido da pessoa'}</p>`;
+  if (r.acao === 'falhou') return `<p>${acao}: ${FALHOU[r.registro]}</p>`;
   // Na inclusão e na exclusão, só aparece o campo que explica por que a linha foi encontrada.
   if (r.acao !== 'alterou') {
     const n = nome(r),
