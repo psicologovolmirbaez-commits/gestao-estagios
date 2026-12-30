@@ -93,6 +93,7 @@ grant execute on function
 grant execute on function
   public.faculdade_salvar(text, jsonb, timestamptz),
   public.paciente_salvar(text, jsonb, timestamptz, integer),
+  public.paciente_apagar(text, timestamptz),
   public.paciente_transferir(text, text, date),
   public.reuniao_salvar(text, jsonb, timestamptz),
   public.estudo_salvar(text, jsonb, timestamptz),

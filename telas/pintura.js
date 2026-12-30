@@ -1,20 +1,20 @@
 // Desenha a tela aberta.
-import { CADASTROS } from '../base/cadastros.js?v=79';
-import { $, esc, telaGrande } from '../base/dom.js?v=79';
-import { alvo, aoPintar, estado, noPortal, pinta } from '../base/estado.js?v=79';
-import { MANUAL } from '../base/manual.js?v=79';
-import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=79';
-import { fatia } from '../base/paginas.js?v=79';
-import { situacao } from '../regras/atendimento.js?v=79';
-import { areas } from './areas.js?v=79';
-import { semana } from './calendario.js?v=79';
-import { telasDeEntrada } from './entrada.js?v=79';
-import { portal, SUGESTOES } from './estudos.js?v=79';
-import { avisoPedidos, avisoTempos } from './ficha-tempo.js?v=79';
-import { historico } from './historico.js?v=79';
-import { chipsFase, daFase, daTela, DATADAS, faixaDaFicha, linhas, tabela } from './lista.js?v=79';
-import { listaPedidos } from './supervisao.js?v=79';
-import { pintaAcao, pintaFiltros, pintaResumo, pintaTopo } from './topo.js?v=79';
+import { CADASTROS } from '../base/cadastros.js?v=80';
+import { $, esc, telaGrande } from '../base/dom.js?v=80';
+import { alvo, aoPintar, estado, noPortal, pinta } from '../base/estado.js?v=80';
+import { MANUAL } from '../base/manual.js?v=80';
+import { menuCel, TELAS_PROPRIAS } from '../base/menu.js?v=80';
+import { fatia } from '../base/paginas.js?v=80';
+import { situacao } from '../regras/atendimento.js?v=80';
+import { areas } from './areas.js?v=80';
+import { semana } from './calendario.js?v=80';
+import { telasDeEntrada } from './entrada.js?v=80';
+import { portal, SUGESTOES } from './estudos.js?v=80';
+import { avisoPedidos, avisoTempos } from './ficha-tempo.js?v=80';
+import { historico } from './historico.js?v=80';
+import { chipsFase, daFase, daTela, DATADAS, faixaDaFicha, linhas, tabela } from './lista.js?v=80';
+import { listaPedidos } from './supervisao.js?v=80';
+import { pintaAcao, pintaFiltros, pintaResumo, pintaTopo } from './topo.js?v=80';
 
 telaGrande.addEventListener('change', () => {
   menuCel(false);

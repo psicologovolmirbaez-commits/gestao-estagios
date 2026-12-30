@@ -70,6 +70,12 @@ export const criarServicos = ({ rpc, dados }) => {
       await rpc('estagiario_apagar_de_vez', { p_id });
       await dados.recarregar(['supervisoes']).catch(() => {});
     },
+    // Saem também as observações dos atendimentos, por isso a lista é buscada de novo.
+    apagarPaciente: async (p_id, p_versao) => {
+      await chama('pacientes', 'paciente_apagar', { p_id, p_versao });
+      dados.tirar('pacientes', p_id);
+      await dados.recarregar(['atendimentos']).catch(() => {});
+    },
     // Atendimentos que se repetem: devolvem quantos foram gravados ou excluídos. Os outros da série só chegam lendo a lista de novo.
     repetir: async (p_dados, p_datas) => {
       const n = await chama('atendimentos', 'atendimento_repetir', { p_dados, p_datas });

@@ -1,13 +1,16 @@
 // Apagar os dados pessoais de quem saiu, a pedido da pessoa. Não tem volta: por isso, a tela mostra antes o que sai e o que fica.
-import { mostraErro } from '../base/campo.js?v=79';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=79';
-import { estado } from '../base/estado.js?v=79';
-import { CAMPOS_APAGAVEIS } from '../regras/campos.js?v=79';
-import { estagiosDe } from '../regras/estagio.js?v=79';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=79';
-import { abreFicha } from './ficha.js?v=79';
-import { historico } from './historico.js?v=79';
-import { fimDaGuarda } from './saida.js?v=79';
+import { mostraErro } from '../base/campo.js?v=80';
+import { dataBr } from '../base/datas.js?v=80';
+import { fecha } from '../base/dialogo.js?v=80';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=80';
+import { estado } from '../base/estado.js?v=80';
+import { CAMPOS_APAGAVEIS } from '../regras/campos.js?v=80';
+import { estagiosDe } from '../regras/estagio.js?v=80';
+import { guardaDoPaciente } from '../regras/guarda.js?v=80';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=80';
+import { abreFicha } from './ficha.js?v=80';
+import { historico } from './historico.js?v=80';
+import { fimDaGuarda } from './saida.js?v=80';
 
 let pedido = null; // o que o botão vermelho faz
 const AVISO = 'Os dados saem também do histórico de alterações e não podem ser recuperados. As cópias de segurança já baixadas continuam com eles.';
@@ -41,6 +44,27 @@ export function abreApagaDados(id) {
       $('dlg2').close();
       abreFicha('estagiarios', id);
       toast('Dados pessoais apagados.');
+    },
+  );
+}
+// "de" traz o nome e o início de um paciente já excluído, que só existe no histórico.
+export function abreApagaPaciente(id, de) {
+  const x = de || estado.dados.pacientes.find(p => p.id === id);
+  if (!x) return;
+  const versao = de ? null : estado.servicos?.versao('pacientes', id);
+  mostra(
+    'Apagar dados do paciente',
+    `<p>O prazo de cinco anos de <b>${esc(x.nome)}</b> terminou em ${dataBr(guardaDoPaciente(estado.dados.atendimentos, id, x.inicio))}.</p><div class="dois">${lista('Será apagado', ['Cadastro do paciente, com nome e observações', 'Transferências', 'Observações dos atendimentos'])}${lista('Continua, sem identificar', ['Data, hora e duração dos atendimentos', 'Horas que contam para os estagiários'])}</div><p class="guarda av">${AVISO}</p>`,
+    'Apagar dados',
+    async () => {
+      if (estado.demo) {
+        estado.dados.atendimentos.filter(a => a.paciente === id).forEach(a => gravaNoExemplo('atendimentos', a.id, { ...a, obs: '' }));
+        gravaNoExemplo('pacientes', id);
+      } else await servico().apagarPaciente(id, versao);
+      $('dlg2').close();
+      if (de) historico.le(true);
+      else fecha();
+      toast('Dados do paciente apagados.');
     },
   );
 }

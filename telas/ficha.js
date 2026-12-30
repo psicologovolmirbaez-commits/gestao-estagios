@@ -1,20 +1,21 @@
 // Ficha de um cadastro, só para ver, com as ações dela.
-import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=79';
-import { mostraErro } from '../base/campo.js?v=79';
-import { dataBr, hoje, iso } from '../base/datas.js?v=79';
-import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=79';
-import { estado } from '../base/estado.js?v=79';
-import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=79';
-import { CAMPOS_APAGAVEIS, CAMPOS_DA_PESSOA } from '../regras/campos.js?v=79';
-import { conflito } from '../regras/conflito.js?v=79';
-import { estagiosDe, horasPorAtividade, podeNovo } from '../regras/estagio.js?v=79';
-import { ENCERRADOS } from '../regras/opcoes.js?v=79';
-import { excessos, fh, textoExcessos } from '../regras/tempo.js?v=79';
-import { seguintes } from '../regras/repeticao.js?v=79';
-import { FALHA, gravaNoExemplo, salvaSerie, servico } from '../servicos/gravar.js?v=79';
-import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=79';
-import { contaAtendimentos, esteEos } from './repeticao.js?v=79';
-import { avisoDaReuniao, avisoDoTermino, avisoVencido } from './supervisao.js?v=79';
+import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=80';
+import { mostraErro } from '../base/campo.js?v=80';
+import { dataBr, hoje, iso } from '../base/datas.js?v=80';
+import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=80';
+import { estado } from '../base/estado.js?v=80';
+import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=80';
+import { CAMPOS_APAGAVEIS, CAMPOS_DA_PESSOA } from '../regras/campos.js?v=80';
+import { conflito } from '../regras/conflito.js?v=80';
+import { estagiosDe, horasPorAtividade, podeNovo } from '../regras/estagio.js?v=80';
+import { ENCERRADOS } from '../regras/opcoes.js?v=80';
+import { cincoAnos, guardaDoPaciente } from '../regras/guarda.js?v=80';
+import { excessos, fh, textoExcessos } from '../regras/tempo.js?v=80';
+import { seguintes } from '../regras/repeticao.js?v=80';
+import { FALHA, gravaNoExemplo, salvaSerie, servico } from '../servicos/gravar.js?v=80';
+import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=80';
+import { contaAtendimentos, esteEos } from './repeticao.js?v=80';
+import { avisoDaReuniao, avisoDoTermino, avisoVencido } from './supervisao.js?v=80';
 
 // Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
 const versoesDe = l => Object.fromEntries(l.map(h => [h.id, estado.servicos?.versao('horas', h.id)]));
@@ -109,6 +110,13 @@ function fichaSituacao(x) {
         : '',
   )}${x.acesso && podeNovo(estado.dados.estagiarios, x) ? acesso() : ''}</section>`;
 }
+// Depois que o paciente sai: até quando os dados ficam e, passado o prazo, como apagar.
+function fichaGuarda(x) {
+  if (x.status === 'Em tratamento') return '';
+  const ate = guardaDoPaciente(estado.dados.atendimentos, x.id, x.inicio);
+  if (!ate) return '';
+  return `<p class="fimd">${ate < hoje() ? `O prazo de cinco anos terminou em ${dataBr(ate)}. <button class="link" data-apagapac="${esc(x.id)}">Apagar dados</button>` : `Dados guardados até ${dataBr(ate)}, cinco anos depois do ${ate === cincoAnos(x.inicio) ? 'início do tratamento' : 'último atendimento'}.`}</p>`;
+}
 const NA_FICHA = 5; // atendimentos de cada lado: próximos e últimos
 export function abreFicha(c, id) {
   const x = estado.dados[c].find(y => y.id === id);
@@ -169,7 +177,8 @@ export function abreFicha(c, id) {
         ? `<h3>Transferências entre as clínicas</h3><ul class="ver">${x.transferencias.map(t => `<li>${dataBr(t.data)}, de ${esc(t.de)} para ${esc(t.para)}</li>`).join('')}</ul>`
         : '') +
       (marcadosFora(x).length ? lst('Ainda marcados na outra clínica', 'atendimentos', marcadosFora(x)) : '') +
-      atendimentos('paciente');
+      atendimentos('paciente') +
+      fichaGuarda(x);
   const est = c === 'estagiarios',
     novo = est && podeNovo(estado.dados.estagiarios, x),
     // Na ficha do estagiário, a situação e o término já estão no alto.

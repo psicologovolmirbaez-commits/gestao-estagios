@@ -1,12 +1,13 @@
 // Histórico: pesquisa e lista das alterações. Quem procura é o banco (public.historico_buscar), em todo o histórico; aqui fica só a página aberta.
-import { CADASTROS, nomeDe, valorDe } from '../base/cadastros.js?v=79';
-import { dataBr, iso } from '../base/datas.js?v=79';
-import { $, esc, toast } from '../base/dom.js?v=79';
-import { alvo, estado, noPortal } from '../base/estado.js?v=79';
-import * as paginas from '../base/paginas.js?v=79';
-import { palavras, simples, trechos } from '../regras/busca.js?v=79';
-import { CAMPOS_DA_PESSOA } from '../regras/campos.js?v=79';
-import { FALHA, servico } from '../servicos/gravar.js?v=79';
+import { CADASTROS, nomeDe, valorDe } from '../base/cadastros.js?v=80';
+import { dataBr, hoje, iso } from '../base/datas.js?v=80';
+import { $, esc, toast } from '../base/dom.js?v=80';
+import { alvo, estado, noPortal } from '../base/estado.js?v=80';
+import * as paginas from '../base/paginas.js?v=80';
+import { palavras, simples, trechos } from '../regras/busca.js?v=80';
+import { CAMPOS_DA_PESSOA } from '../regras/campos.js?v=80';
+import { guardaDoPaciente } from '../regras/guarda.js?v=80';
+import { FALHA, servico } from '../servicos/gravar.js?v=80';
 
 const COPIA = `<section class="copia"><div><h2>Cópia de segurança</h2><p><span id="ultcopia"></span>Contém dados pessoais: guarde em local seguro. Relatórios, materiais e vídeos não entram, e a restauração traz só os cadastros.</p></div><div class="bar"><button id="copiar">Baixar cópia</button><button id="escolhe">Restaurar</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section>`;
 // Campos que não têm formulário.
@@ -218,7 +219,8 @@ function mudou(r) {
       })
       .join('')}</dl>`;
   const acao = pals.some(p => p.acoes.includes(r.acao)) ? `<mark>${ACAO[r.acao]}</mark>` : ACAO[r.acao];
-  if (r.acao === 'apagou') return `<p>${acao} ${c === 'pessoas' ? 'os dados pessoais' : 'de vez, a pedido da pessoa'}</p>`;
+  if (r.acao === 'apagou')
+    return `<p>${acao} ${{ pessoas: 'os dados pessoais', pacientes: 'os dados, depois do prazo de cinco anos' }[c] || 'de vez, a pedido da pessoa'}</p>`;
   // Na inclusão e na exclusão, só aparece o campo que explica por que a linha foi encontrada.
   if (r.acao !== 'alterou') {
     const n = nome(r),
@@ -251,7 +253,7 @@ const linha = r => {
     cad = r.acao === 'baixou' ? baixados : CADASTROS[c]?.n || ONDE[c] || c,
     ps = pals.filter(p => p.colecoes.includes(c)),
     dia = quando(r.quando);
-  return `<tr><td><span class="hq">${dia}</span><small class="hj">${dia}, por ${marca(r.quem)}</small></td><td class="hq">${marca(r.quem)}</td><td><b>${marca(nome(r))}</b><br><small>${marcaNome(cad, ps)}${marca(q)}</small></td><td>${mudou(r)}${r.acao === 'excluiu' && CADASTROS[c] && !estado.dados[c].some(y => y.id === r.registro) ? `<button data-recupera="${+r.id}">Recuperar</button>${c === 'estagiarios' ? ` <button data-apagavez="${esc(r.registro)}" data-nome="${esc(nome(r))}">Apagar de vez</button>` : ''}` : ''}${encerrou(r) ? `<button data-reabre="${esc(r.registro)}">Reabrir estágio</button>` : ''}</td></tr>`;
+  return `<tr><td><span class="hq">${dia}</span><small class="hj">${dia}, por ${marca(r.quem)}</small></td><td class="hq">${marca(r.quem)}</td><td><b>${marca(nome(r))}</b><br><small>${marcaNome(cad, ps)}${marca(q)}</small></td><td>${mudou(r)}${r.acao === 'excluiu' && CADASTROS[c] && !estado.dados[c].some(y => y.id === r.registro) ? `<button data-recupera="${+r.id}">Recuperar</button>${c === 'estagiarios' ? ` <button data-apagavez="${esc(r.registro)}" data-nome="${esc(nome(r))}">Apagar de vez</button>` : ''}${c === 'pacientes' && guardaDoPaciente(estado.dados.atendimentos, r.registro, x.inicio) < hoje() ? ` <button data-apagapac="${esc(r.registro)}" data-nome="${esc(x.nome)}" data-inicio="${esc(x.inicio)}">Apagar dados</button>` : ''}` : ''}${encerrou(r) ? `<button data-reabre="${esc(r.registro)}">Reabrir estágio</button>` : ''}</td></tr>`;
 };
 const lista = () => {
   if (erro) return `<p class="err" role="alert">${esc(erro)}</p><p><button data-hist="de-novo">Tentar de novo</button></p>`;

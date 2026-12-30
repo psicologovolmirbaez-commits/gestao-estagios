@@ -1,6 +1,6 @@
 // Cadastros que parecem repetidos. Só avisa: nomes iguais existem, e quem conhece as pessoas decide.
-import { simples } from './busca.js?v=79';
-import { fh } from './tempo.js?v=79';
+import { simples } from './busca.js?v=80';
+import { fh } from './tempo.js?v=80';
 
 // Sem acentos, maiúsculas, pontos nem espaços a mais: "M.S." e "m. s." são o mesmo nome.
 export const mesmoNome = t =>

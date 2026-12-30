@@ -1,9 +1,9 @@
 // Peças comuns às telas de relatórios do administrador e do estagiário: linhas, versões e o arquivo.
-import { $, esc, ico, toast } from '../base/dom.js?v=79';
-import { estado, pinta } from '../base/estado.js?v=79';
-import { textoDoErro } from '../base/formulario.js?v=79';
-import { fatiaDaTela } from '../base/paginas.js?v=79';
-import { lido } from './lido.js?v=79';
+import { $, esc, ico, toast } from '../base/dom.js?v=80';
+import { estado, pinta } from '../base/estado.js?v=80';
+import { textoDoErro } from '../base/formulario.js?v=80';
+import { fatiaDaTela } from '../base/paginas.js?v=80';
+import { lido } from './lido.js?v=80';
 
 // Mudou aqui, mude também public.relatorio_reservar no banco.
 export const TIPOS_BASICO = ['Semanal', 'Seminário'],

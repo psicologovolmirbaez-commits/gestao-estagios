@@ -85,3 +85,36 @@ select meus_dados_salvar(meus_dados() || '{"telefone":"51988887777","cidade":"Ca
 select t.como('adm@x.com') \g /dev/null
 select t.ok('sem marcar, encerra e mantém os dados', estagiario_encerrar('e1', t.versao('estagiarios','e1'), 'Afastado', '2026-12-01', estagiario_saida('e1')->>'marca')->'dados' @> '{"status":"Afastado","cidade":"Canoas"}');
 select t.ok('e o pedido sai', not exists (select 1 from pedidos_exclusao));
+
+\echo --- Dados do paciente, depois de cinco anos
+select t.fora($f$insert into t.cadastro values
+  ('pacientes','v1','{"nome":"VELHO","clinica":"Canoas","status":"Alta","inicio":"2020-01-06","psicologo":"Volmir Baez","obs":"VELHO"}'),
+  ('pacientes','v2','{"nome":"VELHO2","clinica":"Canoas","status":"Em tratamento","inicio":"2020-01-06","psicologo":"Volmir Baez"}'),
+  ('pacientes','v3','{"nome":"Recente","clinica":"Canoas","status":"Alta","inicio":"2020-01-06","psicologo":"Volmir Baez"}'),
+  ('atendimentos','va','{"clinica":"Canoas","paciente":"v1","estagiario":"e3","data":"2021-06-01","hora":"10:00","duracao":50,"psicologo":"Volmir Baez","participa":true,"situacao":"Realizado","obs":"VELHO","serie":""}'),
+  ('atendimentos','vx','{"clinica":"Canoas","paciente":"v1","estagiario":"e3","data":"2021-06-08","hora":"10:00","duracao":50,"psicologo":"Volmir Baez","participa":true,"situacao":"Cancelado","obs":"VELHO","serie":""}'),
+  ('atendimentos','vb','{"clinica":"Canoas","paciente":"v3","estagiario":"e3","data":"2022-01-03","hora":"10:00","duracao":50,"psicologo":"Volmir Baez","participa":true,"situacao":"Faltou","obs":"FICA","serie":""}')$f$) \g /dev/null
+select t.fora($f$update registros set dados = dados || '{"obs":"VELHO mudou"}' where id in ('v1','va')$f$) \g /dev/null
+select cadastro_excluir('atendimentos', 'vx', t.versao('atendimentos','vx')) \g /dev/null
+select t.como('e4@x.com') \g /dev/null
+select t.recusa('estagiário não apaga paciente', $$select paciente_apagar('v1', now())$$, 'administrador');
+select t.como('adm@x.com') \g /dev/null
+select t.recusa('em tratamento', $$select paciente_apagar('v2', t.versao('pacientes','v2'))$$, 'em tratamento');
+select t.recusa('antes do prazo, contado da última falta', $$select paciente_apagar('v3', t.versao('pacientes','v3'))$$, 'guardados até 03/01/2027');
+select t.recusa('tela desatualizada', $$select paciente_apagar('v1', '2020-01-01')$$, 'mudou depois');
+select t.recusa('quem nunca existiu', $$select paciente_apagar('nada', null)$$, 'não está mais no sistema');
+select t.bruto('pacientes','v1') as pac, t.bruto('atendimentos','va') as ate, clock_timestamp() as antes \gset
+select paciente_apagar('v1', t.versao('pacientes','v1')) \g /dev/null
+select t.ok('não resta nome nem observação', t.resto('VELHO( |")') = 0 and t.bruto('pacientes','v1') is null);
+select t.ok('o atendimento continua contando', t.bruto('atendimentos','va') @> '{"obs":"","data":"2021-06-01","duracao":50,"estagiario":"e3","situacao":"Realizado"}');
+select t.ok('os outros pacientes ficam', t.bruto('pacientes','v2')->>'nome' = 'VELHO2' and t.bruto('atendimentos','vb')->>'obs' = 'FICA');
+select t.ok('fica só a anotação de quem apagou', (select count(*) = 1 and min(acao) = 'apagou' and min(quem) = 'adm@x.com' and min(depois::text) = '{}' from historico where registro = 'v1'));
+select t.recusa('não se desfaz', $$select exclusao_desfazer('pacientes','v1')$$, 'Não há exclusão');
+select t.recusa('nem se apaga duas vezes', $$select paciente_apagar('v1', null)$$, 'não está mais no sistema');
+select t.ok('a cópia antiga não o traz de volta', copia_restaurar(jsonb_build_array(t.cp('pacientes','v1',:'pac'), t.cp('atendimentos','va',:'ate')), :'antes')->>'total' = '1' and t.resto('VELHO( |")') = 0);
+select t.fora($f$update registros set dados = dados || '{"status":"Alta"}' where id = 'v2'$f$) \g /dev/null
+select cadastro_excluir('pacientes', 'v2', t.versao('pacientes','v2')) \g /dev/null
+select cadastro_excluir('pacientes', 'v3', t.versao('pacientes','v3')) \g /dev/null
+select t.recusa('o prazo vale também para o excluído', $$select paciente_apagar('v3', null)$$, 'guardados até');
+select paciente_apagar('v2', null) \g /dev/null
+select t.ok('sem atendimento, conta do início; o já excluído sai do histórico', t.resto('VELHO2') = 0);

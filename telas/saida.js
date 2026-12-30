@@ -1,15 +1,16 @@
 // Encerrar ou excluir um estagiário.
-import { mostraErro } from '../base/campo.js?v=79';
-import { dataBr, iso } from '../base/datas.js?v=79';
-import { fecha } from '../base/dialogo.js?v=79';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=79';
-import { estado } from '../base/estado.js?v=79';
-import { avisoDepoisDoTermino, DIAS_DE_ACESSO } from '../regras/estagio.js?v=79';
-import { porConferir } from '../regras/tempo.js?v=79';
-import { desfeita, exclui, FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=79';
-import { linhaDoEvento } from './eventos.js?v=79';
-import { historico } from './historico.js?v=79';
-import { abreReabre } from './reabrir.js?v=79';
+import { mostraErro } from '../base/campo.js?v=80';
+import { dataBr, iso } from '../base/datas.js?v=80';
+import { fecha } from '../base/dialogo.js?v=80';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=80';
+import { estado } from '../base/estado.js?v=80';
+import { cincoAnos } from '../regras/guarda.js?v=80';
+import { avisoDepoisDoTermino, DIAS_DE_ACESSO } from '../regras/estagio.js?v=80';
+import { porConferir } from '../regras/tempo.js?v=80';
+import { desfeita, exclui, FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=80';
+import { linhaDoEvento } from './eventos.js?v=80';
+import { historico } from './historico.js?v=80';
+import { abreReabre } from './reabrir.js?v=80';
 
 // Saída do estagiário, em um modal próprio por cima do que estiver aberto. O banco diz o que muda e tem a palavra final; a tela mostra e pede a confirmação.
 export let saida = null;
@@ -18,12 +19,7 @@ const blocoSaida = (l, um, varios, sub, opcao) =>
     ? `<section><h3>${l.length === 1 ? um : varios} (${l.length})</h3>${sub ? `<p>${sub}</p>` : ''}<ul>${l.map(i => `<li><span>${linhaDoEvento(i)}</span>${opcao ? `<label><input type="checkbox" name="cancelar" value="${esc(i.id)}">Cancelar este</label>` : ''}</li>`).join('')}</ul></section>`
     : '';
 // O fim da guarda: cinco anos depois do término, como diz a política de uso.
-export const fimDaGuarda = d => {
-  if (!/^20\d\d-\d\d-\d\d$/.test(d)) return '';
-  const x = new Date(d + 'T00:00');
-  x.setFullYear(x.getFullYear() + 5);
-  return dataBr(iso(x));
-};
+export const fimDaGuarda = d => dataBr(cincoAnos(d));
 const avisoDaGuarda = d => fimDaGuarda(d) && `Pela política de uso, os dados ficam guardados por cinco anos, até ${fimDaGuarda(d)}.`;
 // Até quando o aluno ainda entra. Quem tem os dados apagados não entra mais.
 const fimDoAcesso = () => {

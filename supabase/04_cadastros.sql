@@ -111,6 +111,40 @@ begin
   return v;
 end $$;
 
+-- Até quando os dados do paciente ficam guardados: cinco anos depois do último atendimento realizado ou com falta, ou do início do tratamento, se não houve nenhum. A tela repete em guardaDoPaciente(), de regras/guarda.js.
+create or replace function privado.guarda_do_paciente(p_id text, p jsonb) returns date language sql stable security definer set search_path = '' as $$
+  select (greatest(p->>'inicio', max(dados->>'data'))::date + interval '5 years')::date from public.registros
+  where colecao = 'atendimentos' and dados->>'paciente' = p_id and privado.situacao_atendimento(dados) in ('Realizado', 'Faltou')
+$$;
+
+-- Apaga o paciente depois do prazo, também do histórico, com as observações dos atendimentos dele. Vale também para o cadastro já excluído. Não tem volta.
+-- Os atendimentos ficam só com o código, porque contam nas horas dos estagiários.
+create or replace function public.paciente_apagar(p_id text, p_versao timestamptz) returns void language plpgsql security definer set search_path = '' as $$
+declare v jsonb; v_fim date;
+begin
+  perform privado.so_adm();
+  perform privado.travar_agenda();
+  perform privado.conferir_versao('pacientes', p_id, p_versao);
+  v := privado.dados_de('pacientes', p_id);
+  if v->>'status' = 'Em tratamento' then raise exception 'Este paciente está em tratamento.'; end if;
+  if v is null then select antes into v from public.historico where colecao = 'pacientes' and registro = p_id and acao = 'excluiu' order by id desc limit 1; end if;
+  if v is null then raise exception 'Este paciente não está mais no sistema.'; end if;
+  v_fim := privado.guarda_do_paciente(p_id, v);
+  if (now() at time zone 'America/Sao_Paulo')::date <= v_fim then raise exception 'Os dados deste paciente ficam guardados até %.', to_char(v_fim, 'DD/MM/YYYY'); end if;
+  insert into privado.apagados (colecao, id, campos)
+    select 'atendimentos', id, array['obs'] from public.registros where colecao = 'atendimentos' and dados->>'paciente' = p_id
+    union select 'atendimentos', registro, array['obs'] from public.historico where colecao = 'atendimentos' and acao = 'excluiu' and antes->>'paciente' = p_id
+    union all select 'pacientes', p_id, null
+    on conflict (colecao, id) do update set campos = excluded.campos, quando = excluded.quando;
+  update public.registros set dados = dados || '{"obs":""}', atualizado_em = clock_timestamp() where colecao = 'atendimentos' and dados->>'paciente' = p_id and dados->>'obs' <> '';
+  delete from public.registros where colecao = 'pacientes' and id = p_id;
+  update public.historico set antes = case when antes->>'paciente' = p_id then antes || '{"obs":""}' else antes end, depois = case when depois->>'paciente' = p_id then depois || '{"obs":""}' else depois end
+    where colecao = 'atendimentos' and (antes->>'paciente' = p_id or depois->>'paciente' = p_id);
+  -- A mudança que era só nas observações ficou sem nada a mostrar.
+  delete from public.historico where (colecao = 'pacientes' and registro = p_id) or (colecao = 'atendimentos' and depois->>'paciente' = p_id and acao = 'alterou' and antes = depois);
+  insert into public.historico (quem, acao, colecao, registro, depois) values (privado.quem(), 'apagou', 'pacientes', p_id, '{}');
+end $$;
+
 -- Muda a clínica do paciente e anota a transferência. Os atendimentos já registrados ficam como estão.
 create or replace function public.paciente_transferir(p_id text, p_clinica text, p_data date) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v public.registros;
