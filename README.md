@@ -30,16 +30,18 @@ Usam só dados inventados e um banco temporário, e rodam sozinhos no GitHub a c
 1. `cd testes && npm ci && npx playwright install chromium`, só na primeira vez.
 2. `npm run unitarios` testa as regras e a organização dos arquivos.
 3. `npm run regras` sorteia casos e compara as regras da tela com as do banco.
-4. `npm run telas` abre o site e usa as telas de verdade.
+4. `npm run telas` abre o site e usa as telas de verdade, no Chromium. No GitHub, elas rodam também no Firefox e no WebKit, o motor do Safari.
 5. `banco/rodar.sh` testa o banco.
 
 ## Como publicar uma mudança
 
 1. Edite e teste no seu computador, com dados inventados.
 2. Se mudou algum arquivo `.js`, aumente a versão: `node testes/versao.mjs 65` troca o número em todos os arquivos. Use o mesmo comando ao criar ou apagar um arquivo.
-3. Envie para `main`. O site é atualizado em 1 a 2 minutos.
+3. Envie para `main`. O site só é atualizado depois que todos os testes passam; se algum falhar, continua no ar a versão anterior.
 
 Mudanças em `supabase/` e `google-script/` não entram em uso só com o envio ao GitHub. Quem administra essas contas precisa aplicá-las. Os arquivos de `supabase/` têm sempre a versão atual do banco: para mudar uma função, edite-a no arquivo do assunto e aplique a mesma definição; para mudar uma tabela, edite `01_tabelas.sql` e aplique o `alter table` equivalente.
+
+Para conferir se o banco no ar está igual ao repositório, abra em Actions > Testes o envio mais recente ao `main`, copie a consulta do resumo e execute no editor SQL do Supabase. Ela só lê: responde "Tudo igual" ou lista o que difere.
 
 ## Cuidados
 
