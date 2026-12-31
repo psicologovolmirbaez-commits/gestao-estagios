@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Consultar o banco
         run: |
           url=$(grep -oE 'https://[a-z0-9]+\.supabase\.co' servicos/conexao.js | head -1)

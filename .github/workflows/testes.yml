@@ -19,15 +19,15 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     env: { PGHOST: localhost, PGUSER: postgres, PGPASSWORD: teste }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash testes/banco/rodar.sh
       # A consulta que compara o banco no ar com o repositório fica pronta para copiar no resumo da execução.
       - run: bash testes/banco/comparar.sh > comparar.sql && { echo 'Para conferir o banco no ar, cole no editor SQL do Supabase. Só lê, não muda nada.'; echo; echo '```sql'; cat comparar.sql; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
   unitarios:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: npm run unitarios
         working-directory: testes
@@ -39,8 +39,8 @@ jobs:
         motor: [chromium, firefox, webkit] # webkit é o motor do Safari
     env: { MOTOR: '${{ matrix.motor }}' }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: sudo apt-get update -q && sudo apt-get install -yq faketime postgresql-16
       - run: npm ci && npx playwright install --with-deps ${{ matrix.motor }}
@@ -60,7 +60,7 @@ jobs:
       name: github-pages
       url: ${{ steps.site.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Só o que o navegador usa. Testes, código do banco e do servidor ficam no repositório.
       - run: mkdir site && cp -r index.html app.js base fontes marca regras servicos telas vendor site/
       - uses: actions/upload-pages-artifact@v5
