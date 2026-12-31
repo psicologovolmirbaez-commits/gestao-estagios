@@ -13,7 +13,6 @@ insert into t.cadastro values
   ('supervisoes','i5',t.su('{"situacao":"Recusada","estagiario":"e3","hora":"18:00"}')),
   ('atendimentos','b1',t.at('{"situacao":"Agendado","data":"2026-02-11"}')),
   ('atendimentos','b2',t.at('{"situacao":"Realizado","data":"2026-02-12","estagiario":"e3","paciente":"p3"}')),
-  ('atendimentos','b3',t.at('{"situacao":"Realizado","data":"2026-02-13","estagiario":"e3"}')),
   ('atendimentos','c1',t.at('{"data":"2040-06-10","paciente":"p2"}')),
   ('atendimentos','c2',t.at('{"data":"2040-06-11","paciente":"p2","estagiario":"e2"}')),
   ('atendimentos','c3',t.at('{"data":"2026-02-14","paciente":"p2"}')),
@@ -45,9 +44,7 @@ select t.ok('de quem saiu, cancela', atendimento_situacao('b2', 'Cancelado')->'d
 select t.ok('marca falta', atendimento_situacao('b2', 'Faltou')->'dados'->>'situacao' = 'Faltou');
 select t.ok('volta a realizado', atendimento_situacao('b2', 'Realizado')->'dados'->>'situacao' = 'Realizado');
 select t.ok('corrige a data para outro dia que já passou', t.muda('atendimentos', 'b2', '{"data":"2026-02-20","hora":"09:00","obs":"x"}')->>'data' = '2026-02-20');
-select t.recusa('só não vai para a frente com paciente de alta', $$select t.muda('atendimentos', 'b2', '{"data":"2040-05-11"}')$$, 'não está mais em tratamento');
-select t.recusa('nem com estagiário encerrado', $$select t.muda('atendimentos', 'b3', '{"data":"2040-05-11"}')$$, 'não está mais ativo');
-select t.ok('com outro estagiário, remarca', t.muda('atendimentos', 'b3', '{"data":"2040-05-11","estagiario":"e1"}')->>'situacao' = 'Agendado');
+select t.ok('ou para uma data que ainda vem', t.muda('atendimentos', 'b2', '{"data":"2040-05-11"}')->>'situacao' = 'Agendado');
 
 \echo --- Excluído que volta pelo Histórico
 select cadastro_excluir('atendimentos', i, t.versao('atendimentos', i)) from unnest(array['c1','c2','c3','c4']) i \g /dev/null

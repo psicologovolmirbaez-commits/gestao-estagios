@@ -141,10 +141,8 @@ test('cancelado só volta com paciente em tratamento e estagiário ativo', () =>
   assert.match(c('supervisoes', 's1', s('s1', { estagiario: 'e1' })), /Esta supervisão não pode voltar/);
   assert.equal(c('supervisoes', 's1', s('s1')), '');
   assert.match(c('supervisoes', 's2', s('s2', { estagiario: 'e1' })), /Esta supervisão não pode voltar/);
-  // "Realizado" só porque ninguém mudou a tempo: corrige-se livremente, e só não vai para a frente com quem já saiu.
-  assert.match(c('atendimentos', 'a2', a('a2')), /não está mais em tratamento/);
-  assert.match(c('atendimentos', 'a2', a('a2', { paciente: 'p2' })), /não está mais ativo/);
-  assert.equal(c('atendimentos', 'a2', a('a2', { paciente: 'p2', estagiario: 'e2' })), '');
+  // "Realizado" só porque ninguém mudou a tempo: corrige-se livremente, também para outra data.
+  assert.equal(c('atendimentos', 'a2', a('a2')), '');
   for (const x of [{ situacao: 'Cancelado' }, { situacao: 'Faltou' }, { data: '2026-12-22' }])
     assert.equal(c('atendimentos', 'a2', a('a2', { data: '2026-12-18', ...x })), '');
 });
