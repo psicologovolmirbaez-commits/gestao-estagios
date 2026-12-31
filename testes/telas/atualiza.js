@@ -59,7 +59,7 @@ await t.vai(a, 'pacientes');
 sql(`insert into registros(colecao,id,dados) values ('pacientes','novo','{"nome":"Zeca Novo","clinica":"Canoas","status":"Em tratamento","inicio":"2026-08-10"}')`);
 await a.mouse.move(200, 200);
 await passa(a, 10.3 * MIN);
-ok('cadastros também chegam', /Zeca Novo/.test(await a.evaluate(() => import('/base/estado.js?v=82').then(m => m.estado.dados.pacientes.map(p => p.nome).join()))));
+ok('cadastros também chegam', /Zeca Novo/.test(await a.evaluate(() => import(document.querySelector('[href^="base/estado.js"]').href).then(m => m.estado.dados.pacientes.map(p => p.nome).join()))));
 
 // Só os dados mudam: a busca, o cursor, a semana aberta e a rolagem ficam.
 const foco = () => a.evaluate(() => [document.activeElement.id, document.activeElement.value, document.activeElement.selectionStart].join());

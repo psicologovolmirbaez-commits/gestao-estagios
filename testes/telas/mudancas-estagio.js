@@ -9,7 +9,7 @@ sql(`update registros set dados=dados||'{"data":"2027-01-07"}' where id='s1'`);
 const a = await t.abre('adm', 'estagiarios', { cel: celular }),
   aviso = async (q, janela = '#dlg') => ((await a.locator(`${janela} .f:has(${q}) > .avd`).count()) ? a.innerText(`${janela} .f:has(${q}) > .avd`) : '');
 const ficha = async () => {
-  await a.evaluate(async () => (await import('/telas/ficha.js?v=82')).abreFicha('estagiarios', 'e1'));
+  await a.evaluate(async () => (await import(document.querySelector('[href^="telas/ficha.js"]').href)).abreFicha('estagiarios', 'e1'));
   await calma(a);
 };
 await ficha();
