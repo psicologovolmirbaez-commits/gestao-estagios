@@ -167,7 +167,7 @@ grant execute on function
 grant execute on function
   public.relatorio_reservar(uuid, text, text, text, boolean, text, text, integer),
   public.arquivo_autorizar(uuid),
-  public.relatorio_avaliar(uuid, text, numeric, text),
+  public.relatorio_avaliar(uuid, uuid, text, numeric, text),
   public.relatorio_colegas(uuid, text)
   to authenticated;
 -- 12_historico

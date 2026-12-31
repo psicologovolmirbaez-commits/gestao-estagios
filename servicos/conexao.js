@@ -52,7 +52,7 @@ const sistema = {
     ),
   enviar: f => servidor('enviar', f),
   abrir: versao => servidor('abrir', { versao }),
-  avaliar: (p_id, p_situacao, p_nota, p_comentario) => rpc('relatorio_avaliar', { p_id, p_situacao, p_nota, p_comentario }),
+  avaliar: (p_id, p_versao, p_situacao, p_nota, p_comentario) => rpc('relatorio_avaliar', { p_id, p_versao, p_situacao, p_nota, p_comentario }),
   excluir: id => servidor('excluir', { id }),
   convites: () => ler(sb.from('convites').select('id,email,criado_em,expira_em,concluido_em,cancelado_em').order('criado_em', { ascending: false }).limit(200)),
   convite: async () => linkDe(await rpc('convite_criar', { p_email: null })),

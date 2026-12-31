@@ -64,7 +64,7 @@ export const baixa = async v => {
 // Ver o arquivo muda "Enviado" para "Em avaliação". Quem aprova ou devolve espera esta gravação terminar.
 export const marcaVisto = r => {
   if (estado.adm && r.situacao === 'Enviado')
-    marca = lido.sistema.avaliar(r.id, 'Em avaliação', null, null).then(() => {
+    marca = lido.sistema.avaliar(r.id, r.relatorio_versoes[0]?.id, 'Em avaliação', null, null).then(() => {
       if (r.situacao !== 'Enviado') return;
       r.situacao = 'Em avaliação';
       pinta();
@@ -73,7 +73,8 @@ export const marcaVisto = r => {
     });
   return marca;
 };
-export async function abreArquivo(b) {
+// "trocou" é de quem avalia: se a recusa foi porque o aluno enviou outra versão, reabre com ela.
+export async function abreArquivo(b, trocou) {
   const v = b.dataset.abre,
     r = lido.relatorios.find(x => x.relatorio_versoes.some(y => y.id === v)),
     ver = r.relatorio_versoes.find(y => y.id === v),
@@ -96,7 +97,7 @@ export async function abreArquivo(b) {
     await marcaVisto(r);
   } catch (x) {
     aba?.close();
-    toast(textoDoErro(x));
+    if (!(await trocou?.(r))) toast(textoDoErro(x));
   }
   b.disabled = false;
   b.innerHTML = t;

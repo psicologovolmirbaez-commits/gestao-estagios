@@ -65,7 +65,7 @@ select t.igual('oito dias antes, ainda não', t.sai(), '');
 select t.dorme('e1', 7) \g /dev/null
 select t.igual('sete dias antes, o lembrete', t.sai(), 'acesso_fim>e1 +7');
 select t.igual('uma vez só', t.sai(), '');
-select relatorio_avaliar('00000000-0000-0000-0000-000000000001', 'Devolvido', null, 'corrija') \g /dev/null
+select relatorio_avaliar('00000000-0000-0000-0000-000000000001', null, 'Devolvido', null, 'corrija') \g /dev/null
 select t.igual('relatório devolvido ainda avisa', t.sai(), 'relatorio>e1');
 select t.dorme('e1', 0) \g /dev/null
 select t.como('e1@x.com') \g /dev/null

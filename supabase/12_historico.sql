@@ -36,7 +36,7 @@ begin
 end $$;
 
 create or replace function privado.sem_acento(p text) returns text language sql immutable set search_path = '' as $$
-  select translate(lower(p), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc')
+  select translate(lower(p), 'áàâãäéèêëíìîïóòôõöúùûüçñý', 'aaaaaeeeeiiiiooooouuuucny')
 $$;
 
 -- Pesquisa e paginação do histórico. Só lê, só para o administrador, e sempre em todo o histórico, não só na página aberta.

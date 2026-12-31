@@ -71,9 +71,9 @@ select t.igual('recusada avisa; confirmada que o próprio estagiário já cancel
 \echo --- Relatório, cadastro e saída
 select t.fora($$insert into relatorios (id, estagiario, tipo, titulo, periodo, situacao) values ('00000000-0000-0000-0000-000000000001','e1','Relatório','Teste','x','Enviado')$$) \g /dev/null
 select t.como('adm@x.com') \g /dev/null
-select relatorio_avaliar('00000000-0000-0000-0000-000000000001', 'Devolvido', null, 'corrija') \g /dev/null
+select relatorio_avaliar('00000000-0000-0000-0000-000000000001', null, 'Devolvido', null, 'corrija') \g /dev/null
 select t.igual('relatório devolvido', t.sai(), 'relatorio>e1');
-select relatorio_avaliar('00000000-0000-0000-0000-000000000001', 'Aprovado', 9, '') \g /dev/null
+select relatorio_avaliar('00000000-0000-0000-0000-000000000001', null, 'Aprovado', 9, '') \g /dev/null
 select t.igual('aprovado não avisa', t.sai(), '');
 select t.como('e2@x.com') \g /dev/null
 select exclusao_pedir() \g /dev/null

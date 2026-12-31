@@ -17,6 +17,7 @@ import { confereLimite } from '../regras/tempo.js?v=82';
 import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=82';
 import { contaAtendimentos, datasDoFormulario, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=82';
 import { abreSaida } from './saida.js?v=82';
+import { semVolta } from './sem-volta.js?v=82';
 import { avisoDoTermino, respondeSup } from './supervisao.js?v=82';
 import { transfere } from './transferencia.js?v=82';
 
@@ -322,10 +323,22 @@ export async function excluiAberto(b) {
     n = c === 'pacientes' ? aDesmarcar(id).length : 0,
     toda = c === 'atendimentos' && mudaToda();
   if (c === 'estagiarios') return abreSaida(id, 'excluir', versao);
+  const arquivo = !estado.demo && base.arquivo;
+  if (arquivo?.id)
+    return semVolta(
+      'Excluir material',
+      `<p><b>${esc(base.titulo)}</b></p><p class="guarda av">O arquivo ${esc(arquivo.nome)} não pode ser recuperado.</p>`,
+      'Excluir material',
+      async () => {
+        await exclui(c, id, base, versao);
+        fecha();
+        estado.anexos?.delete(arquivo.id).catch(() => {});
+        toast('Excluído.');
+      },
+    );
   if (!d.ok) {
     d.ok = 1;
     pedeOutroClique(b, 'Confirmar exclusão');
-    if (!estado.demo && base.arquivo?.id) b.classList.replace('bad', 'perigo'); // o arquivo não volta
     if (toda) mostraErro($('ferro'), `Este atendimento e os seguintes serão excluídos, ${quantosDaSerie()} no total.`);
     if (n)
       mostraErro(
@@ -343,9 +356,7 @@ export async function excluiAberto(b) {
     }
     const [canc, desfaz] = await exclui(c, id, base, versao);
     fecha();
-    const q = !estado.demo && base.arquivo?.id;
-    if (q) estado.anexos?.delete(q).catch(() => {});
-    toast(canc ? `Excluído. ${canc === 1 ? '1 atendimento cancelado' : canc + ' atendimentos cancelados'}.` : 'Excluído.', q ? null : () => desfeita(desfaz));
+    toast(canc ? `Excluído. ${canc === 1 ? '1 atendimento cancelado' : canc + ' atendimentos cancelados'}.` : 'Excluído.', () => desfeita(desfaz));
   } catch (e) {
     b.disabled = false;
     toast(e?.m || FALHA);

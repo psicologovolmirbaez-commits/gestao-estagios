@@ -79,8 +79,7 @@ ok('horas editadas', sql("select dados->>'horas' from registros where colecao='h
 await e.click('#v [data-hora]:not([data-hora=novo])');
 await e.click('[data-horaexc]');
 await esp(e, 400);
-if (await e.locator('#dlg2[open] .bad, #dlg2[open] .pri').count()) await e.locator('#dlg2[open] .bad, #dlg2[open] .pri').first().click();
-else if (await e.locator('[data-horaexc]').count()) await e.click('[data-horaexc]');
+await e.click('#dlg2 .perigo');
 await esp(e);
 ok('horas excluídas', sql("select count(*) from registros where colecao='horas' and dados->>'estagiario'='e1'") === '0', await txt(e, 'dialog[open]'));
 // Relatório: envio, devolução, nova versão, aprovação
@@ -136,7 +135,8 @@ await e.click('#dlg #ok');
 await esp(e, 1800);
 ok('relatório enviado', /Relatório enviado/.test(await txt(e, '#toast')) && Object.keys(drive).length === 1, [await txt(e, '#dlg'), Object.keys(drive)]);
 const id = sql('select id from relatorios');
-const av = (sit, nota, com) => rpc('adm@x.com', 'relatorio_avaliar', { p_id: id, p_situacao: sit, p_nota: nota, p_comentario: com });
+const ultima = () => sql('select id from relatorio_versoes order by numero desc limit 1');
+const av = (sit, nota, com) => rpc('adm@x.com', 'relatorio_avaliar', { p_id: id, p_versao: ultima(), p_situacao: sit, p_nota: nota, p_comentario: com });
 await a.reload();
 await esp(a, 1500);
 await vai(a, 'relatorios');

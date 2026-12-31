@@ -27,7 +27,7 @@ const naFrente = p =>
     return !o.hidden && o.matches(':popover-open') && o.checkVisibility();
   });
 
-// Relatório: não tem volta.
+// Relatório: não tem volta, e a confirmação vem em outra janela.
 let pedidos = 0;
 a.on('request', r => {
   if (r.url().includes('/servidor/excluir')) pedidos++;
@@ -35,10 +35,15 @@ a.on('request', r => {
 await a.locator('#v [data-aval]').first().click();
 await calma(a);
 await duplo(a, '#dlg [data-relexc]');
-ok('relatório: o clique duplo só pede a confirmação', !pedidos && /Confirmar exclusão/.test(await texto(a, '#dlg [data-relexc]')));
-await a.click('#dlg [data-relexc]');
+ok('relatório: o clique duplo só abre a confirmação', !pedidos && /Excluir relatório/.test(await texto(a, '#dlg2')));
+await a.click('#dlg2 .perigo');
 await calma(a);
-ok('relatório: o clique seguinte exclui', pedidos === 1, pedidos);
+ok('relatório: a confirmação exclui, e o erro fica à vista', pedidos === 1 && /Não foi possível/.test(await texto(a, '#dlg2 #ferro2')), pedidos);
+await a.click('#dlg2 .act [data-volta]');
+
+// Aviso de erro por cima da janela aberta: o arquivo não abre, porque aqui não há servidor.
+await a.locator('#dlg [data-abre]').first().click();
+await calma(a);
 ok('o erro aparece por cima da janela', (await a.isVisible('#dlg')) && /Não foi possível/.test(await texto(a, '#toast')) && (await naFrente(a)));
 await foto(a, 'erro');
 await a.click('#dlg [data-fecha]');
@@ -103,10 +108,11 @@ const e = await t.abre('e2', 'horas', tela),
 await e.locator('#v [data-hora]:not([data-hora=novo])').first().click();
 await calma(e);
 await duplo(e, '#dlg [data-horaexc]');
-ok('horas: o clique duplo não exclui', horas() === havia);
-await e.click('#dlg [data-horaexc]');
+ok('horas: o clique duplo só abre a confirmação', horas() === havia && /Observação da rotina/.test(await texto(e, '#dlg2')));
+await foto(e, 'horas');
+await e.click('#dlg2 .perigo');
 await calma(e);
-ok('horas: o clique seguinte exclui', horas() === havia - 1);
+ok('horas: a confirmação exclui', horas() === havia - 1);
 await vai(e, 'estudos');
 if (!(await e.isVisible('#busca'))) await e.click('#filtra');
 await e.fill('#busca', 'prevencao');

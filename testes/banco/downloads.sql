@@ -40,3 +40,15 @@ select t.como('e4@x.com') \g /dev/null
 select t.ok('colega continua sem abrir', arquivo_autorizar('00000000-0000-0000-0000-00000000000a') ? 'erro');
 reset role;
 select t.ok('sem login, nada', not has_function_privilege('anon', 'copia_ultima()', 'execute') and not has_function_privilege('anon', 'download_registrar(text,integer)', 'execute'));
+
+\echo --- Avaliação só da versão aberta
+select t.como('adm@x.com') \g /dev/null
+select t.fora($$insert into relatorios (id, estagiario, tipo, titulo, periodo, situacao) values ('00000000-0000-0000-0000-0000000000a1','e1','Relatório','Versões','x','Enviado')$$) \g /dev/null
+select t.fora($$insert into relatorio_versoes (id, relatorio, numero, nome, mime, tamanho, drive_id) values ('00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000a1',1,'a','application/pdf',1,'d1'),('00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000a1',2,'b','application/pdf',1,'d2'),('00000000-0000-0000-0000-0000000000b3','00000000-0000-0000-0000-0000000000a1',3,'c','application/pdf',1,null)$$) \g /dev/null
+select t.recusa('versão antiga não é aprovada', $$select relatorio_avaliar('00000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000b1','Aprovado',9,'x')$$, 'nova versão');
+select t.recusa('nem fica em avaliação', $$select relatorio_avaliar('00000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000b1','Em avaliação',null,null)$$, 'nova versão');
+select t.recusa('nem sem dizer a versão', $$select relatorio_avaliar('00000000-0000-0000-0000-0000000000a1',null,'Aprovado',9,'x')$$, 'nova versão');
+select relatorio_avaliar('00000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000b2','Aprovado',9,'Bom') \g /dev/null
+select t.ok('a última pronta é avaliada, e o comentário fica nela', situacao = 'Aprovado' and nota = 9 and (select string_agg(numero || coalesce(comentario, ''), ',' order by numero) from relatorio_versoes v where v.relatorio = r.id and numero < 3) = '1,2Bom') from relatorios r where id = '00000000-0000-0000-0000-0000000000a1';
+\echo --- Letras com acento
+select t.fora($$do $x$ begin if privado.sem_acento('Muñoz Conceição Günther') <> 'munoz conceicao gunther' then raise exception 'acento'; end if; end $x$ $$) \g /dev/null

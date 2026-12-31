@@ -27,15 +27,15 @@ for (const [n, h] of [
   await calma(a);
   ok('leva a ' + h, new URL(a.url()).hash === '#' + h, a.url());
 }
-// Vermelho cheio só no último clique do que não tem volta.
+// O que não tem volta se confirma em outra janela, com o vermelho cheio só nela.
 await vai(a, 'relatorios');
 await a.locator('#v [data-aval]').first().click();
 await calma(a);
-const exc = a.locator('#dlg [data-relexc]');
-ok('excluir relatório começa só com o texto vermelho', (await exc.getAttribute('class')) === 'bad');
-await exc.click();
-ok('e o último clique fica em vermelho cheio', (await exc.getAttribute('class')) === 'perigo' && (await exc.innerText()) === 'Confirmar exclusão');
+ok('excluir relatório começa só com o texto vermelho', (await a.getAttribute('#dlg [data-relexc]', 'class')) === 'bad');
+await a.click('#dlg [data-relexc]');
+ok('e a outra janela confirma', /não pode ser recuperado/.test(await texto(a, '#dlg2')) && (await a.innerText('#dlg2 .perigo')) === 'Excluir relatório');
 await foto(a, 'relatorio-excluir');
+await a.click('#dlg2 [data-volta]');
 await a.click('#dlg [data-fecha]');
 await vai(a, 'estagiarios');
 await a.locator('#v table [data-ver=estagiarios][data-id=e1]').click();

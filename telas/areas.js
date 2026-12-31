@@ -1,8 +1,10 @@
 // Junta as telas que falam com o servidor: como abrir, pintar e tratar o clique de cada uma.
+import { dataBr } from '../base/datas.js?v=82';
 import { fecha } from '../base/dialogo.js?v=82';
-import { $, pedeOutroClique, toast } from '../base/dom.js?v=82';
+import { $, esc, pedeOutroClique, toast } from '../base/dom.js?v=82';
 import { estado } from '../base/estado.js?v=82';
 import { textoDoErro } from '../base/formulario.js?v=82';
+import { fh } from '../regras/tempo.js?v=82';
 import { conexao } from '../servicos/conexao.js?v=82';
 import { abrir } from './abrir.js?v=82';
 import { cliqueNaAgenda, rotaDaAgenda, venceAgenda } from './agenda.js?v=82';
@@ -14,11 +16,12 @@ import { lido } from './lido.js?v=82';
 import { telaDados } from './meus-dados.js?v=82';
 import { formColegas, formEnvio, meus, verMeu } from './meus-relatorios.js?v=82';
 import { acaoAgenda, agenda } from './minha-agenda.js?v=82';
-import { abreArquivo } from './pecas-relatorio.js?v=82';
+import { abreArquivo, tituloDe } from './pecas-relatorio.js?v=82';
 import { cliqueNaExclusao } from './pedido-exclusao.js?v=82';
 import { formSup } from './pedido-supervisao.js?v=82';
 import { formPolitica } from './politica.js?v=82';
-import { ferrRecebidos, filtraSituacao, formAvalia, recebidos } from './relatorios.js?v=82';
+import { ferrRecebidos, filtraSituacao, formAvalia, recebidos, trocaVersao } from './relatorios.js?v=82';
+import { semVolta } from './sem-volta.js?v=82';
 
 async function cliqueNasAreas(b) {
   const d = b.dataset,
@@ -33,11 +36,10 @@ async function cliqueNasAreas(b) {
         toast(textoDoErro(x));
       }
     };
-  const confirma = (txt, semVolta) => {
+  const confirma = txt => {
     if (d.certeza) return true;
     d.certeza = 1;
     pedeOutroClique(b, txt);
-    if (semVolta) b.classList.replace('bad', 'perigo');
     return false;
   };
   if (d.rel) formEnvio(d.rel === 'novo' ? null : d.rel);
@@ -71,33 +73,40 @@ async function cliqueNasAreas(b) {
       );
   } else if (d.hora) formHoras(d.hora === 'novo' ? null : d.hora);
   else if (d.horaexc) {
-    if (confirma('Confirmar exclusão', true))
-      tenta(
-        async () => {
-          await lido.sistema.horasExcluir(d.horaexc);
-          fecha();
-        },
-        'Registro excluído.',
-        'horas',
-      );
+    const h = lido.horas.registros.find(x => x.id === d.horaexc);
+    semVolta(
+      'Excluir registro de horas',
+      `<p><b>${fh(h.horas)}</b> de ${esc(h.atividade)}, em ${dataBr(h.data)}.</p><p class="guarda av">O registro sai das suas horas e não pode ser recuperado.</p>`,
+      'Excluir registro',
+      async () => {
+        await lido.sistema.horasExcluir(h.id);
+        fecha();
+        toast('Registro excluído.');
+        abrir('horas');
+      },
+    );
   } else if (d.excluime) cliqueNaExclusao(b);
-  else if (d.abre) abreArquivo(b);
+  else if (d.abre) abreArquivo(b, estado.adm ? trocaVersao : null);
   else if (d.aval) formAvalia(d.aval);
   else if (d.rver) verMeu(d.rver);
   else if ('rsit' in d) {
     filtraSituacao(d.rsit);
     $('v').querySelector('.chips [aria-pressed=true]')?.focus({ preventScroll: true });
   } else if (d.relexc) {
-    if (confirma('Confirmar exclusão', true))
-      tenta(
-        async () => {
-          const r = await lido.sistema.excluir(d.relexc);
-          fecha();
-          toast(r.arquivos ? 'Relatório excluído. Os arquivos foram para a lixeira do Drive.' : 'Relatório excluído, mas os arquivos continuam no Drive.');
-        },
-        '',
-        'relatorios',
-      );
+    const x = lido.relatorios.find(y => y.id === d.relexc),
+      n = x.relatorio_versoes.length,
+      dono = estado.dados.estagiarios.find(y => y.id === x.estagiario)?.nome;
+    semVolta(
+      'Excluir relatório',
+      `<p><b>${esc(tituloDe(x))}</b>${dono ? `, de ${esc(dono)}` : ''}.</p><p class="guarda av">O relatório sai do sistema com ${n > 1 ? `as ${n} versões` : 'o arquivo'}, os comentários e a nota, e não pode ser recuperado por aqui.</p>`,
+      'Excluir relatório',
+      async () => {
+        const r = await lido.sistema.excluir(x.id);
+        fecha();
+        toast(r.arquivos ? 'Relatório excluído. Os arquivos foram para a lixeira do Drive.' : 'Relatório excluído, mas os arquivos continuam no Drive.');
+        abrir('relatorios');
+      },
+    );
   } else if (d.convite) formConvite();
   else if (d.politica) formPolitica();
   else if ('entrada' in d) {

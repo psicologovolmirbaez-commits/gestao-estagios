@@ -99,13 +99,16 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
-create or replace function public.relatorio_avaliar(p_id uuid, p_situacao text, p_nota numeric, p_comentario text) returns void
+-- p_versao é a versão que o psicólogo tinha aberta. Se o aluno enviou outra depois, nada é gravado.
+create or replace function public.relatorio_avaliar(p_id uuid, p_versao uuid, p_situacao text, p_nota numeric, p_comentario text) returns void
   language plpgsql security definer set search_path = '' as $$
-declare v public.relatorios; v_c text := nullif(trim(p_comentario), '');
+declare v public.relatorios; v_c text := nullif(trim(p_comentario), ''); v_ultima uuid;
 begin
   perform privado.so_adm();
   select * into v from public.relatorios where id = p_id and situacao <> 'Enviando' for update;
   if v.id is null then raise exception 'Relatório não encontrado.'; end if;
+  select id into v_ultima from public.relatorio_versoes where relatorio = p_id and drive_id is not null order by numero desc limit 1;
+  if v_ultima is distinct from p_versao then raise exception 'O aluno enviou uma nova versão deste relatório. Abra de novo para avaliar.'; end if;
   if p_situacao not in ('Em avaliação','Devolvido','Aprovado') then raise exception 'Situação inválida.'; end if;
   if p_situacao = 'Em avaliação' then
     update public.relatorios set situacao = p_situacao where id = p_id;
@@ -113,8 +116,7 @@ begin
   end if;
   if p_situacao = 'Devolvido' and v_c is null then raise exception 'Escreva o que precisa ser corrigido.'; end if;
   update public.relatorios set situacao = p_situacao, nota = p_nota, comentario = v_c, avaliado_em = now() where id = p_id;
-  update public.relatorio_versoes set comentario = v_c where relatorio = p_id and drive_id is not null
-    and numero = (select max(numero) from public.relatorio_versoes where relatorio = p_id and drive_id is not null);
+  update public.relatorio_versoes set comentario = v_c where id = v_ultima;
 end $$;
 
 -- Nomes de quem fez o relatório semanal junto. É só uma informação para o psicólogo: os colegas não ganham acesso ao relatório.
