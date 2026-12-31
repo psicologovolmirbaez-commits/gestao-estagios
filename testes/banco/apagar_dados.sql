@@ -87,20 +87,22 @@ select t.ok('sem marcar, encerra e mantém os dados', estagiario_encerrar('e1', 
 select t.ok('e o pedido sai', not exists (select 1 from pedidos_exclusao));
 
 \echo --- Dados do paciente, depois de cinco anos
-select t.fora($f$insert into t.cadastro values
+-- Este teste roda com a data de verdade: a última falta do paciente v3 fica sempre a um mês de completar os cinco anos.
+select to_char(d, 'YYYY-MM-DD') as falta, to_char(d + interval '5 years', 'DD/MM/YYYY') as guarda from (select (now() at time zone 'America/Sao_Paulo')::date - interval '59 months' as d) x \gset
+select t.fora(replace($f$insert into t.cadastro values
   ('pacientes','v1','{"nome":"VELHO","clinica":"Canoas","status":"Alta","inicio":"2020-01-06","psicologo":"Volmir Baez","obs":"VELHO"}'),
   ('pacientes','v2','{"nome":"VELHO2","clinica":"Canoas","status":"Em tratamento","inicio":"2020-01-06","psicologo":"Volmir Baez"}'),
   ('pacientes','v3','{"nome":"Recente","clinica":"Canoas","status":"Alta","inicio":"2020-01-06","psicologo":"Volmir Baez"}'),
   ('atendimentos','va','{"clinica":"Canoas","paciente":"v1","estagiario":"e3","data":"2021-06-01","hora":"10:00","duracao":50,"psicologo":"Volmir Baez","participa":true,"situacao":"Realizado","obs":"VELHO","serie":""}'),
   ('atendimentos','vx','{"clinica":"Canoas","paciente":"v1","estagiario":"e3","data":"2021-06-08","hora":"10:00","duracao":50,"psicologo":"Volmir Baez","participa":true,"situacao":"Cancelado","obs":"VELHO","serie":""}'),
-  ('atendimentos','vb','{"clinica":"Canoas","paciente":"v3","estagiario":"e3","data":"2022-01-03","hora":"10:00","duracao":50,"psicologo":"Volmir Baez","participa":true,"situacao":"Faltou","obs":"FICA","serie":""}')$f$) \g /dev/null
+  ('atendimentos','vb','{"clinica":"Canoas","paciente":"v3","estagiario":"e3","data":"FALTA","hora":"10:00","duracao":50,"psicologo":"Volmir Baez","participa":true,"situacao":"Faltou","obs":"FICA","serie":""}')$f$, 'FALTA', :'falta')) \g /dev/null
 select t.fora($f$update registros set dados = dados || '{"obs":"VELHO mudou"}' where id in ('v1','va')$f$) \g /dev/null
 select cadastro_excluir('atendimentos', 'vx', t.versao('atendimentos','vx')) \g /dev/null
 select t.como('e4@x.com') \g /dev/null
 select t.recusa('estagiário não apaga paciente', $$select paciente_apagar('v1', now())$$, 'administrador');
 select t.como('adm@x.com') \g /dev/null
 select t.recusa('em tratamento', $$select paciente_apagar('v2', t.versao('pacientes','v2'))$$, 'em tratamento');
-select t.recusa('antes do prazo, contado da última falta', $$select paciente_apagar('v3', t.versao('pacientes','v3'))$$, 'guardados até 03/01/2027');
+select t.recusa('antes do prazo, contado da última falta', $$select paciente_apagar('v3', t.versao('pacientes','v3'))$$, 'guardados até ' || :'guarda');
 select t.recusa('tela desatualizada', $$select paciente_apagar('v1', '2020-01-01')$$, 'mudou depois');
 select t.recusa('quem nunca existiu', $$select paciente_apagar('nada', null)$$, 'não está mais no sistema');
 select t.bruto('pacientes','v1') as pac, t.bruto('atendimentos','va') as ate, clock_timestamp() as antes \gset

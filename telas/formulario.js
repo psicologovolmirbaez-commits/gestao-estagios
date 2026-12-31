@@ -217,7 +217,9 @@ $('dlg').addEventListener('submit', async e => {
   if (!estado.edicao) return;
   const b = $('ok'),
     { c, id, base, versao } = estado.edicao,
-    rotulo = c === 'atendimentos' ? b.textContent : 'Salvar';
+    rotulo = c === 'atendimentos' ? b.textContent : 'Salvar',
+    confirmado = b.dataset.semArquivo; // a perda do arquivo antigo, na segunda janela
+  delete b.dataset.semArquivo;
   b.disabled = true;
   b.textContent = 'Salvando…';
   let sobe = null;
@@ -268,6 +270,24 @@ $('dlg').addEventListener('submit', async e => {
     if (a) {
       if (!/^(application\/pdf|video\/(mp4|webm))$/.test(a.type)) throw { m: 'Escolha um arquivo em PDF, MP4 ou WebM.' };
       if (a.size > 32 * 1048576) throw { m: 'O arquivo passa de 32 MB. Use um link para ele.' };
+    }
+    // O arquivo que sai do material é apagado de vez.
+    if (velho && !estado.demo && (a || $('c_tira')?.checked) && !confirmado) {
+      b.disabled = false;
+      b.textContent = rotulo;
+      const acao = a ? 'Trocar arquivo' : 'Remover arquivo';
+      return semVolta(
+        acao,
+        `<p><b>${esc(base.titulo)}</b></p><p class="guarda av">O arquivo ${esc(base.arquivo.nome)} não pode ser recuperado.</p>`,
+        `${acao} e salvar`,
+        () => {
+          $('dlg2').close();
+          b.dataset.semArquivo = 1;
+          e.target.requestSubmit(b);
+        },
+      );
+    }
+    if (a) {
       b.textContent = 'Enviando arquivo…';
       try {
         sobe = await estado.anexos.upload(a);

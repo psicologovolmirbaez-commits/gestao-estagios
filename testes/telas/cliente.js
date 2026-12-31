@@ -41,7 +41,17 @@
       },
       rpc: (n, a) => ir({ rpc: n, a: a || {} }),
       from: consulta,
-      storage: { from: () => ({}) },
+      // Os arquivos dos materiais: só anota o que foi enviado e apagado.
+      storage: {
+        from: () => ({
+          upload: async id => {
+            await window.__chegou?.(id); // o banco confere se o arquivo chegou: o teste registra lá
+            (window.__enviados ??= []).push(id);
+            return { data: {}, error: null };
+          },
+          remove: async ids => ((window.__apagados ??= []).push(...ids), { data: [], error: null }),
+        }),
+      },
     }),
   };
 })();

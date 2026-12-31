@@ -81,6 +81,48 @@ await p.fill('#c_titulo', 'Meu');
 await p.click('#ok');
 await esp();
 ok('inclui material', sql("select count(*) from registros where colecao='estudos'") === '6');
+// O arquivo que sai do material é apagado de vez: pede a segunda janela.
+{
+  const mid = sql("select id from registros where colecao='estudos' and dados->>'titulo'='Meu'"),
+    arquivo = () => dado('estudos', mid).arquivo?.id,
+    apagados = () => p.evaluate(() => window.__apagados || []),
+    enviados = () => p.evaluate(() => window.__enviados || []),
+    edita = async () => {
+      await p.click(`[data-id="${mid}"]`);
+      await esp();
+      if (!(await T('#ok').count())) await p.click('[data-edit]');
+    };
+  sql(`update registros set dados=dados||'{"arquivo":{"id":"velho","nome":"apostila.pdf","tipo":"application/pdf"}}' where id='${mid}'`);
+  await p.exposeFunction('__chegou', id => sql(`insert into storage.objects(bucket_id,name) values ('materiais','${id}')`));
+  await recarrega(p);
+  await edita();
+  await p.fill('#c_titulo', 'Meu 2');
+  await p.setInputFiles('#c_arquivo', { name: 'nova.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+  await p.click('#ok');
+  ok('trocar o arquivo pede a segunda janela', /apostila\.pdf não pode ser recuperado/.test(await T('#dlg2').innerText()));
+  await foto(p, 'troca-arquivo');
+  await p.click('#dlg2 [data-volta].r');
+  await esp();
+  ok('voltar não envia, não grava e não apaga', arquivo() === 'velho' && !(await enviados()).length && !(await apagados()).length);
+  ok('e o formulário continua preenchido', (await T('#c_titulo').inputValue()) === 'Meu 2');
+  await p.click('#ok');
+  await p.click('#dlg2 .perigo');
+  await esp();
+  const novo = (await enviados())[0];
+  ok('confirmar troca o arquivo e apaga o antigo', !!novo && arquivo() === novo && (await apagados()).join() === 'velho' && dado('estudos', mid).titulo === 'Meu 2');
+  await edita();
+  await p.fill('#c_titulo', 'Meu 3');
+  await p.click('#ok');
+  await esp();
+  ok('sem mexer no arquivo, salva direto', dado('estudos', mid).titulo === 'Meu 3' && arquivo() === novo);
+  await edita();
+  await p.check('#c_tira');
+  await p.click('#ok');
+  ok('remover também pede', /Remover arquivo/.test(await T('#dlg2').innerText()) && arquivo() === novo);
+  await p.click('#dlg2 .perigo');
+  await esp();
+  ok('confirmar remove e apaga', !arquivo() && (await apagados()).join() === `velho,${novo}`);
+}
 // estagiário: ficha, autorização e recusa
 await vai('estagiarios');
 await p.click('tbody tr:has-text("Dois")');
