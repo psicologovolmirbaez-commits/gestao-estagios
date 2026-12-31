@@ -1,11 +1,11 @@
 // Mantém a tela aberta em dia com o que mudou em outro aparelho: ao voltar para a aba e a cada 10 minutos, só com a aba à vista e sem janela aberta.
 // Não conta como uso: quem não mexe no sistema continua saindo com 1 hora.
-import { alvo, estado } from '../base/estado.js?v=82';
-import { TELAS_PROPRIAS } from '../base/menu.js?v=82';
-import { conexao } from '../servicos/conexao.js?v=82';
-import { abrir, leRelatorios } from './abrir.js?v=82';
-import { historico } from './historico.js?v=82';
-import { lido } from './lido.js?v=82';
+import { alvo, estado } from '../base/estado.js?v=83';
+import { TELAS_PROPRIAS } from '../base/menu.js?v=83';
+import { conexao } from '../servicos/conexao.js?v=83';
+import { abrir, leRelatorios } from './abrir.js?v=83';
+import { historico } from './historico.js?v=83';
+import { lido } from './lido.js?v=83';
 
 const SEMPRE = 10 * 6e4,
   AO_VOLTAR = 3e4,

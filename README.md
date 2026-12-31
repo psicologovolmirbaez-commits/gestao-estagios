@@ -25,7 +25,7 @@ Os arquivos são módulos do navegador: cada um diz, no começo, o que usa dos o
 
 ## Testes
 
-Usam só dados inventados e um banco temporário, e rodam sozinhos no GitHub a cada envio. No computador, precisam de Node 22, Postgres 16 e faketime:
+Usam só dados inventados e um banco temporário, e rodam sozinhos no GitHub a cada envio. No computador, precisam de Node 24, Postgres 16 e faketime:
 
 1. `cd testes && npm ci && npx playwright install chromium`, só na primeira vez.
 2. `npm run unitarios` testa as regras e a organização dos arquivos.
@@ -42,6 +42,14 @@ Usam só dados inventados e um banco temporário, e rodam sozinhos no GitHub a c
 Mudanças em `supabase/` e `google-script/` não entram em uso só com o envio ao GitHub. Quem administra essas contas precisa aplicá-las. Os arquivos de `supabase/` têm sempre a versão atual do banco: para mudar uma função, edite-a no arquivo do assunto e aplique a mesma definição; para mudar uma tabela, edite `01_tabelas.sql` e aplique o `alter table` equivalente.
 
 Para conferir se o banco no ar está igual ao repositório, abra em Actions > Testes o envio mais recente ao `main`, copie a consulta do resumo e execute no editor SQL do Supabase. Ela só lê: responde "Tudo igual" ou lista o que difere.
+
+## Atualizar as dependências
+
+Uma vez por mês, o Dependabot do GitHub abre pull requests com as versões novas (`.github/dependabot.yml`). Nada entra sozinho.
+
+1. **Só aceite com todos os testes aprovados.** Se um falhar, corrija no ramo do próprio pull request, e não na `main`: aceitar publica o site.
+2. A biblioteca do Supabase tem cópias no site e na função do servidor, e o teste falha até elas serem trocadas. No ramo do pull request, rode `cd testes && npm ci && node biblioteca.mjs atualizar` e aumente a versão com `versao.mjs`. Os testes de tela imitam essa biblioteca: antes de aceitar, confira a entrada com uma conta Google. Depois, publique a função `servidor` no Supabase.
+3. A versão do Node e a do Postgres dos testes ficam em `.github/workflows/testes.yml` e são trocadas à mão.
 
 ## Cuidados
 

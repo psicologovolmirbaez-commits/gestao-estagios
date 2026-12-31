@@ -1,15 +1,15 @@
 // "Minhas horas", do estagiário.
-import { dataBr, hoje } from '../base/datas.js?v=82';
-import { fecha } from '../base/dialogo.js?v=82';
-import { $, esc, toast } from '../base/dom.js?v=82';
-import { estado } from '../base/estado.js?v=82';
-import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=82';
-import { fatiaDaTela } from '../base/paginas.js?v=82';
-import { ATIVIDADES, ESTUDO } from '../regras/campos.js?v=82';
-import { avisoHorasRepetidas } from '../regras/repetidos.js?v=82';
-import { antesDoInicio, avisoExcesso, avisoTermino, fh, limiteDe } from '../regras/tempo.js?v=82';
-import { abrir } from './abrir.js?v=82';
-import { espera, lido } from './lido.js?v=82';
+import { dataBr, hoje } from '../base/datas.js?v=83';
+import { fecha } from '../base/dialogo.js?v=83';
+import { $, esc, toast } from '../base/dom.js?v=83';
+import { estado } from '../base/estado.js?v=83';
+import { abreDialogo, acoes, aoEnviar, opcoesHtml, SIGLAS } from '../base/formulario.js?v=83';
+import { fatiaDaTela } from '../base/paginas.js?v=83';
+import { ATIVIDADES, ESTUDO } from '../regras/campos.js?v=83';
+import { avisoHorasRepetidas } from '../regras/repetidos.js?v=83';
+import { antesDoInicio, avisoExcesso, avisoTermino, fh, limiteDe } from '../regras/tempo.js?v=83';
+import { abrir } from './abrir.js?v=83';
+import { espera, lido } from './lido.js?v=83';
 
 export function horas() {
   const p = espera(lido.horas);

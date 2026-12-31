@@ -28,8 +28,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: { node-version: 22 }
-      - run: npm run unitarios
+        with: { node-version: 24 }
+      - run: npm ci && npm run unitarios
         working-directory: testes
   telas:
     runs-on: ubuntu-24.04
@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: { node-version: 22 }
+        with: { node-version: 24 }
       - run: sudo apt-get update -q && sudo apt-get install -yq faketime postgresql-16
       - run: npm ci && npx playwright install --with-deps ${{ matrix.motor }}
         working-directory: testes

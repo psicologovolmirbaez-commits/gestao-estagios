@@ -1,5 +1,5 @@
 // Peças de tela usadas em todo o sistema.
-import { CLINICAS } from '../regras/opcoes.js?v=82';
+import { CLINICAS } from '../regras/opcoes.js?v=83';
 
 export const $ = i => document.getElementById(i),
   esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');

@@ -1,0 +1,20 @@
+# Uma vez por mês, o GitHub procura versões novas e abre um pull request para cada grupo abaixo. Nada entra sozinho.
+# Regra: só aceitar com todos os testes aprovados no próprio pull request. Aceitar publica o site.
+# Ficam de fora, para rever à mão: a versão do Node e do Postgres em workflows/testes.yml e o código do Google.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly, time: '08:00', timezone: America/Sao_Paulo }
+    cooldown: { default-days: 7 }
+    groups:
+      acoes: { patterns: ['*'] }
+  - package-ecosystem: npm
+    directory: /testes
+    schedule: { interval: monthly, time: '08:00', timezone: America/Sao_Paulo }
+    cooldown: { default-days: 7 }
+    groups:
+      testes: { patterns: ['*'], exclude-patterns: ['@supabase/*'] }
+      # O site e a função do servidor usam cópias desta: o teste falha até rodar "node testes/biblioteca.mjs atualizar" no ramo.
+      # Antes de aceitar, entrar no site com uma conta Google; depois, publicar a função "servidor" no Supabase.
+      supabase: { patterns: ['@supabase/*'] }

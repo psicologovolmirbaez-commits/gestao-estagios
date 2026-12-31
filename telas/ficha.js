@@ -1,21 +1,21 @@
 // Ficha de um cadastro, só para ver, com as ações dela.
-import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=82';
-import { mostraErro } from '../base/campo.js?v=82';
-import { dataBr, hoje, iso } from '../base/datas.js?v=82';
-import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=82';
-import { estado } from '../base/estado.js?v=82';
-import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=82';
-import { CAMPOS_APAGAVEIS, CAMPOS_DA_PESSOA } from '../regras/campos.js?v=82';
-import { conflito } from '../regras/conflito.js?v=82';
-import { estagiosDe, horasPorAtividade, podeNovo } from '../regras/estagio.js?v=82';
-import { ENCERRADOS } from '../regras/opcoes.js?v=82';
-import { cincoAnos, guardaDoPaciente } from '../regras/guarda.js?v=82';
-import { excessos, fh, textoExcessos } from '../regras/tempo.js?v=82';
-import { seguintes } from '../regras/repeticao.js?v=82';
-import { FALHA, gravaNoExemplo, salvaSerie, servico } from '../servicos/gravar.js?v=82';
-import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=82';
-import { contaAtendimentos, esteEos } from './repeticao.js?v=82';
-import { avisoDaReuniao, avisoDoTermino, avisoVencido } from './supervisao.js?v=82';
+import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=83';
+import { mostraErro } from '../base/campo.js?v=83';
+import { dataBr, hoje, iso } from '../base/datas.js?v=83';
+import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=83';
+import { estado } from '../base/estado.js?v=83';
+import { opcoesDeSituacao, situacao } from '../regras/atendimento.js?v=83';
+import { CAMPOS_APAGAVEIS, CAMPOS_DA_PESSOA } from '../regras/campos.js?v=83';
+import { conflito } from '../regras/conflito.js?v=83';
+import { estagiosDe, horasPorAtividade, podeNovo } from '../regras/estagio.js?v=83';
+import { ENCERRADOS } from '../regras/opcoes.js?v=83';
+import { cincoAnos, guardaDoPaciente } from '../regras/guarda.js?v=83';
+import { excessos, fh, textoExcessos } from '../regras/tempo.js?v=83';
+import { seguintes } from '../regras/repeticao.js?v=83';
+import { FALHA, gravaNoExemplo, salvaSerie, servico } from '../servicos/gravar.js?v=83';
+import { fichaPedido, fichaTempo } from './ficha-tempo.js?v=83';
+import { contaAtendimentos, esteEos } from './repeticao.js?v=83';
+import { avisoDaReuniao, avisoDoTermino, avisoVencido } from './supervisao.js?v=83';
 
 // Registros de horas: os que esperam a conferência e os já conferidos, que o aluno não muda mais.
 const versoesDe = l => Object.fromEntries(l.map(h => [h.id, estado.servicos?.versao('horas', h.id)]));

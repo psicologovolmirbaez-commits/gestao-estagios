@@ -2,12 +2,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "unitarios": "node versao.mjs && node --test \"unitarios/*.test.js\"",
+    "unitarios": "node versao.mjs && node biblioteca.mjs && node --test \"unitarios/*.test.js\"",
     "regras": "bash regras/rodar.sh",
     "telas": "bash telas/rodar.sh"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "2.121.0",
     "deno": "2.9.10",
-    "playwright": "1.63.0"
+    "playwright": "1.66.1"
   }
 }

@@ -1,11 +1,11 @@
 // O que espera uma ação do administrador, em uma linha no calendário. Cada item leva à tela em que se resolve.
-import { daClinica } from '../base/cadastros.js?v=82';
-import { estado } from '../base/estado.js?v=82';
-import { lembreteDaCopia } from '../regras/copia.js?v=82';
-import { fichasPorConferir, pedidosDeExclusao } from './ficha-tempo.js?v=82';
-import { lido } from './lido.js?v=82';
-import { grupo } from './pecas-relatorio.js?v=82';
-import { pedidos } from './supervisao.js?v=82';
+import { daClinica } from '../base/cadastros.js?v=83';
+import { estado } from '../base/estado.js?v=83';
+import { lembreteDaCopia } from '../regras/copia.js?v=83';
+import { fichasPorConferir, pedidosDeExclusao } from './ficha-tempo.js?v=83';
+import { lido } from './lido.js?v=83';
+import { grupo } from './pecas-relatorio.js?v=83';
+import { pedidos } from './supervisao.js?v=83';
 
 export function paraResolver() {
   const naClinica = new Set(daClinica('estagiarios').map(e => e.id)),

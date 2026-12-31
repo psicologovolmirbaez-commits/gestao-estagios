@@ -1,7 +1,7 @@
 // Única porta entre o site e o Google Drive do Volmir.
 // Confere o login e a permissão no banco e só então fala com o script do Google.
 // Segredos (painel do Supabase > Edge Functions > Secrets): SCRIPT_URL e SCRIPT_CHAVE. Nunca neste arquivo.
-import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { decodeBase64, encodeBase64 } from 'jsr:@std/encoding@1/base64';
 
 const SITE = 'https://psicologovolmirbaez-commits.github.io';
