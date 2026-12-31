@@ -131,7 +131,7 @@ async function comecar() {
     data: { session },
   } = await sb.auth.getSession();
   if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
-  if (!session) return telaEntrar(falhou ? 'O login não foi concluído. Confira se escolheu a conta autorizada e tente de novo.' : parou());
+  if (!session) return telaEntrar(falhou ? 'O login não foi concluído. Confira se escolheu a conta autorizada. Se você recebeu um convite, ele pode ter vencido: peça um novo link.' : parou());
   sessao.vigia(session.user.id, parado => (parado ? sairParado() : location.replace(location.pathname)));
   const [{ data, error }, nomes, acesso] = await Promise.all([sb.rpc('meu_papel'), sb.rpc('nomes'), sb.rpc('meu_acesso')]);
   if (error || nomes.error || acesso.error)

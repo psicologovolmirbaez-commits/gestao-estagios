@@ -31,5 +31,8 @@ await p.goto(t.url + '/index.html#convite=' + 'a'.repeat(64));
 await p.reload();
 await t.calma(p);
 t.ok('com convite, avisa e tira o código do endereço', /Você recebeu um convite/.test(await t.texto(p, '#porta')) && !p.url().includes('convite='), p.url());
+await p.goto(t.url + '/index.html?error=server_error&error_description=x');
+await t.calma(p);
+t.ok('login recusado: diz que o convite pode ter vencido', /pode ter vencido: peça um novo link/.test(await t.texto(p, '#porta')), await t.texto(p, '#porta'));
 t.ok('nada recusado pelo navegador', !recusas.length, recusas);
 await t.termina();

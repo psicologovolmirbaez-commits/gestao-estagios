@@ -143,6 +143,7 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
         : { viewport: { width: w, height: h }, deviceScaleFactor: escala, hasTouch: w < 901 }),
       locale: 'pt-BR',
       timezoneId: 'America/Sao_Paulo',
+      reducedMotion: 'reduce', // a rolagem suave tirava o alvo do lugar no meio do clique
       bypassCSP: !trava,
     });
     await c.addInitScript(x => {

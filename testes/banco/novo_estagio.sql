@@ -6,6 +6,7 @@ create function t.fi(o jsonb default '{}') returns jsonb language sql as $$ sele
 create function t.concluir(o jsonb default '{}') returns void language sql as $$ select novo_estagio_concluir(t.fi(o), 1, true, true, '2026-12-25') $$;
 create function t.gente(e text) returns bigint language sql security definer as $$ select count(*) from public.registros where colecao = 'pessoas' and dados->>'email' = e $$;
 create function t.aceites(e text) returns text language sql security definer as $$ select string_agg(estagiario, ',' order by id) from public.aceites where email = e $$;
+create function t.entra(e text) returns boolean language sql security definer as $$ select privado.antes_de_criar_usuario(jsonb_build_object('user', jsonb_build_object('email', e, 'app_metadata', '{"provider":"google"}'::jsonb))) = '{}' $$;
 create function t.convites(e text) returns text language sql security definer as $$ select string_agg(coalesce(estagiario, 'aberto'), ',') from public.convites where email = e and cancelado_em is null $$;
 grant execute on all functions in schema t to authenticated, anon;
 insert into t.cadastro values ('faculdades','f1','{"nome":"F1"}'),
@@ -35,6 +36,8 @@ select t.recusa('convite para um administrador', $$select convite_criar(' Adm@x.
 select t.recusa('convite para quem já fez estágio', $$select convite_criar('e3@x.com')$$, 'use "Novo estágio"');
 select t.recusa('convite para quem tem estágio aberto', $$select convite_criar('e1@x.com')$$, 'Já existe uma ficha');
 select estagiario_novo_estagio('e3','e3b','Estágio específico','Cachoeirinha') \g /dev/null
+-- Sem convite pendente, a ficha à espera do aluno já basta para criar o login dele, e só o dele.
+select t.ok('novo estágio: entra pelo e-mail da ficha', t.entra('E3@x.com') and not t.entra('ninguem@x.com'));
 select t.ok('ficha nova com os dados da pessoa e sem os do estágio', t.dado('estagiarios','e3b') @> '{"nome":"Três","faculdade":"f0","semestre":"5º","tipo":"Estágio específico","clinica":"Cachoeirinha","status":"Aguardando o aluno","pessoa":"e3","obs":"","inicio":"","encerrado":""}');
 select t.ok('a anterior não muda', t.dado('estagiarios','e3') @> '{"status":"Concluído","tipo":"Estágio básico","encerrado":"2026-07-10","obs":"anotação do Volmir"}');
 select t.ok('o convite vai para o e-mail da ficha', convite_criar('e3@x.com')->>'email' = 'e3@x.com');

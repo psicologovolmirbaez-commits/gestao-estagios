@@ -99,7 +99,7 @@ begin
     exists (select 1 from privado.administradores a where a.email = v_email)
     or (privado.portal_ligado() and (
       exists (select 1 from privado.fichas r where lower(trim(r.dados->>'email')) = v_email
-        and r.dados->>'status' in ('Ativo','Aguardando autorização'))
+        and r.dados->>'status' in ('Ativo','Aguardando autorização','Aguardando o aluno'))
       or privado.encerrado_de(v_email) is not null
       -- Convite sem e-mail: a conta pode ser criada, mas não vê nada sem o token e a autorização.
       or exists (select 1 from public.convites c where (c.email is null or c.email = v_email)
