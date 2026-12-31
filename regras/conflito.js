@@ -1,7 +1,7 @@
 // Conflitos da agenda. Estas regras avisam antes de enviar. Quem decide é o banco: mudou aqui, mude também privado.choque.
 // "agenda" traz { dados, nome, responsavel }: os cadastros, a função que devolve o nome de um deles e o nome do psicólogo responsável.
 
-import { situacao } from './atendimento.js?v=84';
+import { situacao } from './atendimento.js?v=85';
 
 // Ninguém fica em dois atendimentos ao mesmo tempo, em nenhuma das clínicas. Na mesma clínica, começar no minuto em que outro termina vale.
 // Entre clínicas, precisa sobrar TROCA minutos. Cancelado não ocupa horário.

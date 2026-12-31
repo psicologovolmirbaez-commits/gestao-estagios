@@ -1,7 +1,7 @@
 // Formulários no diálogo da página: abrir, travar o botão ao enviar e mostrar o erro.
-import { mostraErro } from './campo.js?v=84';
-import { $, BOTAO_FECHAR, esc } from './dom.js?v=84';
-import { estado } from './estado.js?v=84';
+import { mostraErro } from './campo.js?v=85';
+import { $, BOTAO_FECHAR, esc } from './dom.js?v=85';
+import { estado } from './estado.js?v=85';
 
 // Orientação única para os textos em que um paciente pode ser citado.
 export const SIGLAS = 'Se citar um paciente, use só as siglas do nome e do último sobrenome. Ex.: Maria da Silva vira M. S.';

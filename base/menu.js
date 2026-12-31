@@ -1,8 +1,8 @@
 // Menu lateral, barra do celular e tema.
-import { CADASTROS } from './cadastros.js?v=84';
-import { $, ico } from './dom.js?v=84';
-import { estado } from './estado.js?v=84';
-import { MANUAL } from './manual.js?v=84';
+import { CADASTROS } from './cadastros.js?v=85';
+import { $, ico } from './dom.js?v=85';
+import { estado } from './estado.js?v=85';
+import { MANUAL } from './manual.js?v=85';
 
 export const TELAS_PROPRIAS = {
   manual: ['Manual do estagiário', MANUAL.local],

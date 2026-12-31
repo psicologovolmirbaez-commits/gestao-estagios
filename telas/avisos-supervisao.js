@@ -1,9 +1,9 @@
 // Avisos de supervisão na agenda do estagiário: cancelada, excluída, recusada e confirmada.
-import { dataBr, hoje } from '../base/datas.js?v=84';
-import { esc } from '../base/dom.js?v=84';
-import { pinta } from '../base/estado.js?v=84';
-import { abreDialogo } from '../base/formulario.js?v=84';
-import { lido } from './lido.js?v=84';
+import { dataBr, hoje } from '../base/datas.js?v=85';
+import { esc } from '../base/dom.js?v=85';
+import { pinta } from '../base/estado.js?v=85';
+import { abreDialogo } from '../base/formulario.js?v=85';
+import { lido } from './lido.js?v=85';
 
 // Avisos de supervisão, do mais ao menos importante. A cancelada só avisa quando não foi o próprio estagiário quem cancelou, e a excluída, só quando ele já a conhecia.
 const AVISOS = [

@@ -1,6 +1,6 @@
 // Ajudas para os campos dos formulários.
 
-import { limpaNumero, pontua } from '../regras/numeros.js?v=84';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=85';
 
 // Outra pessoa mexeu no que está aberto, e a janela já foi refeita com o que vale agora.
 export const MUDOU = 'Os dados mudaram depois que você abriu, e nada foi salvo. Agora aparecem atualizados.';

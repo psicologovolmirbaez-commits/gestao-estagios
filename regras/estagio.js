@@ -1,7 +1,7 @@
 // Regras do estagiário e dos estágios dele. Cada ficha é um estágio com os dados da pessoa, que pode ter mais de um.
-import { ATIVIDADES, ESTUDO } from './campos.js?v=84';
-import { situacao, supervisaoVale } from './atendimento.js?v=84';
-import { ENCERRADOS } from './opcoes.js?v=84';
+import { ATIVIDADES, ESTUDO } from './campos.js?v=85';
+import { situacao, supervisaoVale } from './atendimento.js?v=85';
+import { ENCERRADOS } from './opcoes.js?v=85';
 
 // No básico o estagiário acompanha o atendimento; no específico, atende.
 export const papel = e => (/básico/i.test(e?.tipo || '') ? 'acompanha' : 'atende');
