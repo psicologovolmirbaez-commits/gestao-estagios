@@ -28,11 +28,12 @@ export async function leRelatorios() {
 }
 // Se a pessoa já foi para outra tela, a resposta antiga é ignorada.
 let vez = 0;
-export async function abrir(view) {
+// "quieto" é a leitura que ninguém pediu: se falhar, fica o que já estava na tela.
+export async function abrir(view, quieto) {
   lido.sistema ||= await conexao.use('sistema').catch(() => null);
   if (!lido.sistema) return;
   const n = ++vez;
-  lido.erro = '';
+  if (!quieto) lido.erro = '';
   try {
     if (view === 'convites') {
       const r = await Promise.all([lido.sistema.convites(), lido.sistema.politica(), lido.sistema.entradaLigada()]);
@@ -46,6 +47,7 @@ export async function abrir(view) {
       lido.dados = null;
       const r = await Promise.all(estado.acesso ? [lido.sistema.meusDados()] : [lido.sistema.meusDados(), lido.sistema.horas(), lido.sistema.semana(hoje())]);
       if (n !== vez) return;
+      lido.erro = '';
       lido.dados = r[0];
       if (estado.acesso) return pinta();
       lido.horas = r[1];
@@ -71,8 +73,10 @@ export async function abrir(view) {
       if (n !== vez) return;
       lido.relatorios = r;
     }
+    lido.erro = '';
   } catch (x) {
     if (n !== vez) return;
+    if (quieto) return;
     lido.erro = textoDoErro(x);
   }
   pinta();

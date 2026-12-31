@@ -59,7 +59,9 @@ select t.recusa('novo com código que já existe', $$select atendimento_salvar('
 select t.recusa('tela desatualizada não sobrescreve', $$select atendimento_salvar('a1', t.at(), '2020-01-01')$$, 'mudou depois que você abriu');
 select t.ok('editar com a versão certa', atendimento_salvar('a1', t.at('{"obs":"ok"}'), t.versao('atendimentos','a1'))->'dados'->>'obs' = 'ok');
 select t.recusa('voltar de Cancelado confere o horário', $$select atendimento_situacao('a6', 'Agendado')$$, 'Conflito de horário');
-select t.ok('Faltou troca só a situação', atendimento_situacao('a1', 'Faltou')->'dados' = t.at('{"obs":"ok","situacao":"Faltou"}'));
+select t.ok('Faltou troca só a situação', atendimento_situacao('a0', 'Faltou')->'dados' = t.at('{"data":"2026-01-05","situacao":"Faltou"}'));
+select t.recusa('ninguém falta antes da hora', $$select atendimento_situacao('a1', 'Faltou')$$, 'a partir do horário');
+select t.recusa('nem pelo formulário', $$select atendimento_salvar('a1', t.at('{"situacao":"Faltou"}'), t.versao('atendimentos','a1'))$$, 'a partir do horário');
 select t.recusa('situação de atendimento inexistente', $$select atendimento_situacao('nada', 'Faltou')$$, 'não existe mais');
 select t.fora($f$update registros set dados = dados || '{"status":"Alta"}' where colecao = 'pacientes' and id = 'p1'$f$) \g /dev/null
 select t.fora($f$update registros set dados = dados || '{"status":"Concluído","encerrado":"2026-06-01"}' where colecao = 'estagiarios' and id = 'e1'$f$) \g /dev/null

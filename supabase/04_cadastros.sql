@@ -156,6 +156,7 @@ begin
   if v.dados->>'status' is distinct from 'Em tratamento' then raise exception 'Só pacientes em tratamento podem ser transferidos.'; end if;
   if coalesce(p_clinica, '') <> all (array['Cachoeirinha','Canoas']) or p_clinica = v.dados->>'clinica' then raise exception 'Escolha a nova clínica.'; end if;
   if p_data is null or p_data < date '2000-01-01' or p_data > (now() at time zone 'America/Sao_Paulo')::date then raise exception 'Confira a data. Ela não pode ser futura.'; end if;
+  if p_data::text < v.dados->>'inicio' then raise exception 'A transferência não pode ser anterior ao início do tratamento, %.', to_char((v.dados->>'inicio')::date, 'DD/MM/YYYY'); end if;
   return privado.gravar_evento('pacientes', p_id, v.dados || jsonb_build_object('clinica', p_clinica, 'transferencias',
     case when jsonb_typeof(v.dados->'transferencias') = 'array' then v.dados->'transferencias' else '[]' end || jsonb_build_object('de', v.dados->>'clinica', 'para', p_clinica, 'data', p_data::text)), v.atualizado_em);
 end $$;
@@ -201,6 +202,16 @@ begin
   return jsonb_build_object('cancelados', v_n) || v_saida;
 end $$;
 
+-- O que foi excluído só volta para a agenda junto com quem estava nele.
+create or replace function privado.conferir_volta(p_colecao text, p jsonb) returns void language plpgsql stable security definer set search_path = '' as $$
+declare v_o text := case p_colecao when 'atendimentos' then 'deste atendimento' else 'desta supervisão' end;
+begin
+  if p_colecao = 'atendimentos' and privado.dados_de('pacientes', p->>'paciente') is null then
+    raise exception 'O paciente % foi excluído. No Histórico, recupere antes o paciente.', v_o; end if;
+  if p_colecao in ('atendimentos', 'supervisoes') and p->>'estagiario' <> '' and privado.dados_de('estagiarios', p->>'estagiario') is null then
+    raise exception 'O estagiário % foi excluído. No Histórico, recupere antes o estagiário.', v_o; end if;
+end $$;
+
 -- Desfaz a última exclusão de um cadastro. Do paciente e do estagiário, voltam também os compromissos que mudaram com ela; do atendimento semanal, os excluídos junto. Fica de fora o que já não cabe na agenda.
 create or replace function public.exclusao_desfazer(p_colecao text, p_id text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare h public.historico; a record; v_volta integer := 0; v_fica integer := 0;
@@ -210,6 +221,7 @@ begin
   select * into h from public.historico where colecao = p_colecao and registro = p_id and acao = 'excluiu' order by id desc limit 1;
   if h.id is null or p_colecao not in ('estagiarios','faculdades','pacientes','atendimentos','supervisoes','reunioes','estudos') then raise exception 'Não há exclusão para desfazer.'; end if;
   if p_colecao = 'estagiarios' then perform privado.pessoa_voltar(h.antes->>'pessoa'); end if;
+  perform privado.conferir_volta(p_colecao, h.antes);
   perform privado.gravar_evento(p_colecao, p_id, privado.conferido(p_colecao, h.antes, h.antes, true), null);
   if p_colecao in ('pacientes', 'estagiarios') then
     -- As mudanças de uma mesma transação têm o mesmo "quando" no histórico.

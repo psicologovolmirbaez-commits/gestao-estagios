@@ -109,6 +109,7 @@ select atendimento_salvar('a1', t.at('{"paciente":"n1","data":"2026-01-05"}'), n
 select t.recusa('início depois de um atendimento', $$select paciente_salvar('n1', t.pa('{"inicio":"2026-02-01"}'), t.versao('pacientes','n1'))$$, 'O primeiro é de 05/01/2026');
 select t.recusa('transferir para a mesma clínica', $$select paciente_transferir('n1', 'Canoas', '2026-01-10')$$, 'nova clínica');
 select t.recusa('transferir com data futura', $$select paciente_transferir('n1', 'Cachoeirinha', '2100-01-10')$$, 'não pode ser futura');
+select t.recusa('transferir para antes do início do tratamento', $$select paciente_transferir('n1', 'Cachoeirinha', '2001-01-01')$$, 'anterior ao início do tratamento');
 select t.ok('transfere e anota', paciente_transferir('n1', 'Cachoeirinha', '2026-01-10')->'dados'->'transferencias' = '[{"de":"Canoas","para":"Cachoeirinha","data":"2026-01-10"}]');
 select t.ok('editar não apaga nem inventa transferências', paciente_salvar('n1', t.pa('{"clinica":"Cachoeirinha","transferencias":[]}'), t.versao('pacientes','n1'))->'dados'->'transferencias' = '[{"de":"Canoas","para":"Cachoeirinha","data":"2026-01-10"}]');
 select t.recusa('excluir com a tela desatualizada', $$select cadastro_excluir('pacientes', 'n1', '2020-01-01')$$, 'mudou depois');
@@ -148,6 +149,12 @@ select t.ok('recupera a versão anterior e avisa que o arquivo se foi', historic
 select cadastro_excluir('atendimentos', 'a2', t.versao('atendimentos','a2')) \g /dev/null
 select atendimento_salvar('ocupa2', t.at('{"paciente":"p2"}'), null) \g /dev/null
 select t.recusa('recuperar em horário ocupado', $$select historico_recuperar(t.hist('atendimentos','a2','excluiu'))$$, 'Conflito de horário');
+select cadastro_excluir('atendimentos', 'ocupa2', t.versao('atendimentos','ocupa2')) \g /dev/null
+select cadastro_excluir('pacientes', 'p2', t.versao('pacientes','p2')) \g /dev/null
+select t.recusa('atendimento não volta sem o paciente', $$select historico_recuperar(t.hist('atendimentos','ocupa2','excluiu'))$$, 'recupere antes o paciente');
+select t.recusa('nem por desfazer', $$select exclusao_desfazer('atendimentos','ocupa2')$$, 'recupere antes o paciente');
+select exclusao_desfazer('pacientes', 'p2') \g /dev/null
+select t.ok('com o paciente de volta, volta', historico_recuperar(t.hist('atendimentos','ocupa2','excluiu')) is not null and t.dado('atendimentos','ocupa2')->>'situacao' = 'Agendado');
 select t.recusa('histórico inexistente', $$select historico_recuperar(-1)$$, 'não pode ser recuperado');
 
 \echo --- Cópia de segurança

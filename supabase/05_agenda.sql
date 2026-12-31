@@ -12,6 +12,13 @@ create or replace function privado.situacao_atendimento(p jsonb) returns text
     else 'Agendado' end
 $$;
 
+-- Ninguém falta antes da hora marcada. A tela só oferece "Faltou" a partir dela, em opcoesDeSituacao(), de regras/atendimento.js.
+create or replace function privado.conferir_falta(p jsonb) returns void language plpgsql stable set search_path = '' as $$
+begin
+  if p->>'situacao' = 'Faltou' and ((p->>'data') || ' ' || (p->>'hora'))::timestamp > now() at time zone 'America/Sao_Paulo' then
+    raise exception '"Faltou" só pode ser marcado a partir do horário do atendimento.'; end if;
+end $$;
+
 -- Quem fica ocupado por um evento, em pares [chave, nome]. Mesma regra de regras/conflito.js.
 create or replace function privado.gente(p_colecao text, p jsonb) returns jsonb language sql stable security definer set search_path = '' as $$
   with nomes as (
@@ -72,6 +79,7 @@ begin
   select dados into v_antes from public.registros where colecao = 'atendimentos' and id = p_id for update;
   if v_antes is null then raise exception 'Este atendimento não existe mais.'; end if;
   v := v_antes || jsonb_build_object('situacao', p_situacao);
+  perform privado.conferir_falta(v);
   v := v || jsonb_build_object('situacao', privado.situacao_atendimento(v));
   -- Sair de "Cancelado" volta a ocupar o horário.
   if v_antes->>'situacao' = 'Cancelado' then

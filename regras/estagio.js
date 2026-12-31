@@ -1,5 +1,6 @@
 // Regras do estagiário e dos estágios dele. Cada ficha é um estágio com os dados da pessoa, que pode ter mais de um.
 import { ATIVIDADES, ESTUDO } from './campos.js?v=82';
+import { situacao, supervisaoVale } from './atendimento.js?v=82';
 import { ENCERRADOS } from './opcoes.js?v=82';
 
 // No básico o estagiário acompanha o atendimento; no específico, atende.
@@ -71,20 +72,33 @@ export const avisoDezAtivos = estagiarios => {
   const n = estagiarios.filter(e => e.status === 'Ativo').length;
   return n < POR_SUPERVISOR ? '' : `Já há ${n} estagiários ativos. A lei permite até ${POR_SUPERVISOR} por supervisor.`;
 };
-// Avisa quando há horas ou atendimentos realizados depois do término real. Não impede: a data pode estar certa e o registro, errado.
-export const avisoDepoisDoTermino = (dados, id, data) => {
-  if (!data) return '';
-  const depois = l => l.filter(x => x.estagiario === id && x.data > data),
-    h = depois(dados.horas),
-    a = depois(dados.atendimentos).filter(x => x.situacao === 'Realizado'),
+// [quantos, um, vários], sem os que não têm nenhum: "2 atendimentos e 1 supervisão".
+const conta = (...l) =>
+  l
+    .filter(([n]) => n)
+    .map(([n, um, varios]) => `${n} ${n === 1 ? um : varios}`)
+    .join(' e ');
+// Avisa quando há horas ou atendimentos realizados antes do início ou depois do término real. Não impede: a data pode estar certa e o registro, errado.
+const foraDoEstagio = (dados, id, fora, depois) => {
+  const l = l => l.filter(x => x.estagiario === id && fora(x.data)),
+    h = l(dados.horas),
+    a = l(dados.atendimentos).filter(x => x.situacao === 'Realizado'),
     n = h.length + a.length;
   if (!n) return '';
-  const partes = [
-      h.length && (h.length === 1 ? '1 registro de horas' : h.length + ' registros de horas'),
-      a.length && (a.length === 1 ? '1 atendimento realizado' : a.length + ' atendimentos realizados'),
-    ].filter(Boolean),
-    ultimo = [...h, ...a].reduce((m, x) => (x.data > m ? x.data : m), '');
-  return `Há ${partes.join(' e ')} depois desta data. ${n === 1 ? 'É de' : 'O último é de'} ${ultimo.split('-').reverse().join('/')}. ${n === 1 ? 'Continua' : 'Continuam'} no histórico e no total de horas.`;
+  const datas = [...h, ...a].map(x => x.data).sort(),
+    data = depois ? datas.at(-1) : datas[0];
+  return `Há ${conta([h.length, 'registro de horas', 'registros de horas'], [a.length, 'atendimento realizado', 'atendimentos realizados'])} ${depois ? 'depois' : 'antes'} desta data. ${n === 1 ? 'É de' : `O ${depois ? 'último' : 'primeiro'} é de`} ${data.split('-').reverse().join('/')}. ${n === 1 ? 'Continua' : 'Continuam'} no histórico e no total de horas.`;
+};
+export const avisoDepoisDoTermino = (dados, id, data) => (data ? foraDoEstagio(dados, id, d => d > data, true) : '');
+export const avisoAntesDoInicio = (dados, id, data) => (data ? foraDoEstagio(dados, id, d => d < data) : '');
+// Ao mudar a clínica do estagiário, o que ainda vai acontecer na antiga. Só avisa: pode ser combinado que continue lá.
+export const avisoOutraClinica = (dados, id, clinica) => {
+  const vem = l => l.filter(x => x.estagiario === id && x.clinica !== clinica && situacao({ ...x, situacao: '' }) === 'Agendado'),
+    a = vem(dados.atendimentos).filter(x => x.situacao !== 'Cancelado'),
+    s = vem(dados.supervisoes).filter(supervisaoVale),
+    l = [...a, ...s].sort((x, y) => (x.data + x.hora).localeCompare(y.data + y.hora));
+  if (!clinica || !l.length) return '';
+  return `Há ${conta([a.length, 'atendimento', 'atendimentos'], [s.length, 'supervisão', 'supervisões'])} em ${l[0].clinica} de hoje em diante. ${l.length === 1 ? 'É em' : 'O próximo é em'} ${l[0].data.split('-').reverse().join('/')}. ${l.length === 1 ? 'Continua' : 'Continuam'} lá até você remarcar ou cancelar.`;
 };
 // O mesmo, com o que o estagiário lê do banco: os registros dele e a semana, que traz os atendimentos de hoje. É para o aviso da carga horária.
 export const cumpridas = (lidas, semana, hoje) => {

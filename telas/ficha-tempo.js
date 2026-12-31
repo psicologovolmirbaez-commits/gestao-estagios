@@ -3,7 +3,7 @@ import { CADASTROS, daClinica, horas, ordem, valorDe } from '../base/cadastros.j
 import { dataBr, iso } from '../base/datas.js?v=82';
 import { esc } from '../base/dom.js?v=82';
 import { estado } from '../base/estado.js?v=82';
-import { avisoDoisAnos } from '../regras/estagio.js?v=82';
+import { avisoAntesDoInicio, avisoDoisAnos } from '../regras/estagio.js?v=82';
 import { avisoTempo, informado, porConferir, TEMPO } from '../regras/tempo.js?v=82';
 
 // Quem pediu a exclusão do cadastro e espera o encerramento.
@@ -47,6 +47,7 @@ export function fichaTempo(x) {
     v = (k, o) => esc(valorDe('estagiarios', k, o) || 'Não informado'),
     cheio = n.inicio && n.fim && n.meta && n.semanal,
     av = avisoTempo(n, { total: horas(x.id), hoje: horas(x.id, iso(new Date())) }),
+    antes = avisoAntesDoInicio(estado.dados, x.id, n.inicio),
     anos = avisoDoisAnos(estado.dados.estagiarios, x, n);
   return `<section class="cf"><h3>Datas e horas para conferir</h3><p class="none">${muda ? `O aluno mudou em ${dataBr(x.mudou)}. A última conferência foi em ${dataBr(x.conferido)}.` : x.mudou ? `O aluno informou em ${dataBr(x.mudou)}.` : 'Ainda não foram conferidas.'}</p><table class="cmp">${muda ? '<thead><tr><th></th><th>Conferido</th><th>Informado agora</th></tr></thead>' : ''}<tbody>${TEMPO.map(
     k => {
@@ -56,5 +57,5 @@ export function fichaTempo(x) {
     },
   ).join(
     '',
-  )}</tbody></table>${av ? `<p class="guarda av"><b>Confira a carga horária.</b> ${esc(av)}</p>` : ''}${anos ? `<p class="guarda av"><b>Mais de dois anos.</b> ${esc(anos)}</p>` : ''}<p class="err" id="ftmsg" role="alert" hidden></p><div class="bar">${cheio ? `<button class="pri" data-confere="${id}">Marcar como conferido</button>` : ''}<button data-corrige="${id}">${cheio ? 'Corrigir' : 'Preencher'}</button></div></section>`;
+  )}</tbody></table>${av ? `<p class="guarda av"><b>Confira a carga horária.</b> ${esc(av)}</p>` : ''}${antes ? `<p class="guarda av"><b>Registros antes do início.</b> ${esc(antes)}</p>` : ''}${anos ? `<p class="guarda av"><b>Mais de dois anos.</b> ${esc(anos)}</p>` : ''}<p class="err" id="ftmsg" role="alert" hidden></p><div class="bar">${cheio ? `<button class="pri" data-confere="${id}">Marcar como conferido</button>` : ''}<button data-corrige="${id}">${cheio ? 'Corrigir' : 'Preencher'}</button></div></section>`;
 }

@@ -5,6 +5,7 @@ import {
   antesDoInicio,
   avisoExcesso,
   avisoTempo,
+  avisoPeriodo,
   avisoTermino,
   confereLimite,
   confereTempo,
@@ -89,6 +90,11 @@ test('término previsto', () => {
   assert.equal(avisoTermino('2026-12-31', '2026-12-31'), '');
   assert.equal(avisoTermino('', '2026-12-31'), '');
   assert.match(avisoTermino('2026-12-31', '2027-01-01'), /31\/12\/2026/);
+  const e = { inicio: '2026-12-10', fim: '2026-12-31' };
+  assert.match(avisoPeriodo(e, '2026-12-09'), /anterior ao início do estágio, 10\/12\/2026/);
+  assert.equal(avisoPeriodo(e, '2026-12-10'), '');
+  assert.match(avisoPeriodo(e, '2027-01-01'), /término previsto/);
+  assert.equal(avisoPeriodo(undefined, '2027-01-01'), '');
 });
 test('horas só a partir do início', () => {
   assert.equal(antesDoInicio('2026-08-03', '2026-08-03'), '');

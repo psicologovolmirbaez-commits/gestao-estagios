@@ -31,6 +31,7 @@ select t.recusa('sem clínica', $$select estagiario_novo_estagio('e3','x','Está
 select t.recusa('segunda ficha solta com o mesmo e-mail', $$select estagiario_salvar('x', '{"nome":"X","email":" E3@x.com","status":"Ativo","clinica":"Canoas","tipo":"Estágio básico","faculdade":"f0"}', null)$$, 'e-mail');
 select t.recusa('nem encerrada, por fora', $$select t.fora('insert into t.cadastro values (''estagiarios'',''x'',''{"email":"E3@x.com","status":"Concluído"}'')')$$, 'registros_email_unico');
 select t.recusa('situação de espera só pelo serviço', $$select estagiario_salvar('e3', t.dado('estagiarios','e3') || '{"status":"Aguardando o aluno"}', t.versao('estagiarios','e3'))$$, 'use "Novo estágio"');
+select t.recusa('convite para um administrador', $$select convite_criar(' Adm@x.com ')$$, 'é de um administrador');
 select t.recusa('convite para quem já fez estágio', $$select convite_criar('e3@x.com')$$, 'use "Novo estágio"');
 select t.recusa('convite para quem tem estágio aberto', $$select convite_criar('e1@x.com')$$, 'Já existe uma ficha');
 select estagiario_novo_estagio('e3','e3b','Estágio específico','Cachoeirinha') \g /dev/null

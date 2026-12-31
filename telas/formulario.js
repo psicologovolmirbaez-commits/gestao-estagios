@@ -7,7 +7,7 @@ import { $, BOTAO_FECHAR, esc, pedeOutroClique, toast } from '../base/dom.js?v=8
 import { estado } from '../base/estado.js?v=82';
 import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=82';
 import { avisoReuniao, confereAgenda } from '../regras/conflito.js?v=82';
-import { avisoDepoisDoTermino, emailRepetido, mesmoEmail } from '../regras/estagio.js?v=82';
+import { avisoAntesDoInicio, avisoDepoisDoTermino, avisoOutraClinica, emailRepetido, mesmoEmail } from '../regras/estagio.js?v=82';
 import { limpaNumero, pontua } from '../regras/numeros.js?v=82';
 import { lePreferencia } from '../regras/preferencia.js?v=82';
 import { avisoNomeRepetido, mesmoNome } from '../regras/repetidos.js?v=82';
@@ -147,6 +147,21 @@ const veTermino = () => {
     estado.edicao.c === 'estagiarios' ? avisoDepoisDoTermino(estado.dados, estado.edicao.id, $('c_encerrado').value) : avisoDoTermino(leFormulario());
   p.hidden = !p.textContent;
 };
+// Recado curto dentro do próprio campo.
+export const avisaCampo = (e, t) => {
+  const f = e.closest('.f');
+  f.querySelector('.avd')?.remove();
+  if (t) f.insertAdjacentHTML('beforeend', `<em class="avd">${esc(t)}</em>`);
+};
+// Ao mudar a clínica ou o início do estágio, o que já está marcado ou registrado. Nunca impede de salvar.
+const veEstagio = () => {
+  const { c, id, base } = estado.edicao;
+  if (c !== 'estagiarios' || !id) return;
+  const de = $('c_inicio').value,
+    cl = $('c_clinica').value;
+  avisaCampo($('c_inicio'), de !== base.inicio ? avisoAntesDoInicio(estado.dados, id, de) : '');
+  avisaCampo($('c_clinica'), cl !== base.clinica ? avisoOutraClinica(estado.dados, id, cl) : '');
+};
 // O que o estagiário escolhido prefere, só para consulta: nada é preenchido.
 const vePreferencia = () => {
   const p = $('c_pref');
@@ -165,7 +180,7 @@ const veSituacao = () => {
   const s = $('c_situacao');
   if (!s || estado.edicao.c !== 'atendimentos') return;
   const l = opcoesDeSituacao({ data: $('c_data').value, hora: $('c_hora').value, duracao: $('c_duracao').value }),
-    v = EXCECOES.includes(s.value) ? s.value : l[0];
+    v = EXCECOES.includes(s.value) && l.includes(s.value) ? s.value : l[0];
   s.innerHTML = l.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('');
 };
 function leFormulario() {
@@ -303,6 +318,7 @@ $('dlg').addEventListener('change', e => {
   if (estado.edicao) {
     veParticipa();
     veTermino();
+    veEstagio();
     vePreferencia();
     if (e.target.id !== 'c_situacao') veSituacao();
     if (estado.edicao.c === 'atendimentos') veRepeticao(leFormulario(), e.target);

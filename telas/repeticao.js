@@ -17,7 +17,7 @@ import {
   seguintes,
   temEstagioEm,
 } from '../regras/repeticao.js?v=82';
-import { avisoTermino, nomeDoDia } from '../regras/tempo.js?v=82';
+import { avisoPeriodo, nomeDoDia } from '../regras/tempo.js?v=82';
 
 // Troca as letras, não o texto inteiro: ao clicar no botão logo depois de editar um campo, o Safari perderia o clique.
 const botaoDiz = t => {
@@ -138,7 +138,7 @@ function veEstagiario(x) {
   const e = estagiarioDe(x),
     f = s.closest('.f');
   f.querySelector('.avd')?.remove();
-  const t = e && valeData(x.data) ? [variosDias() ? '' : avisoDoDia(e, x.data), repete() ? '' : avisoTermino(e.fim, x.data)].filter(Boolean).join(' ') : '';
+  const t = e && valeData(x.data) ? [variosDias() ? '' : avisoDoDia(e, x.data), avisoPeriodo(repete() ? { inicio: e.inicio } : e, x.data)].filter(Boolean).join(' ') : '';
   if (t) f.insertAdjacentHTML('beforeend', `<em class="avd">${esc(t)}</em>`);
 }
 function veDias(x) {

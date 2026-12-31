@@ -7,14 +7,17 @@ import { $, esc, tag, toast } from '../base/dom.js?v=82';
 import { estado } from '../base/estado.js?v=82';
 import { pedidoVencido, supervisaoVale } from '../regras/atendimento.js?v=82';
 import { avisoReuniao, conflito } from '../regras/conflito.js?v=82';
-import { avisoTermino } from '../regras/tempo.js?v=82';
+import { avisoPeriodo } from '../regras/tempo.js?v=82';
 import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=82';
 
 // Pedidos de supervisão que esperam a resposta do psicólogo, também os que venceram sem ela.
 export const pedidos = () => daClinica('supervisoes').filter(s => s.situacao === 'Pedida');
 export const avisoVencido = s => (pedidoVencido(s) ? 'O horário deste pedido já passou. Confirme só se a supervisão aconteceu. Se não, recuse.' : '');
-// O pedido depois do término previsto só recebe um aviso. Recusada ou cancelada, a data já não importa.
-export const avisoDoTermino = s => (supervisaoVale(s) ? avisoTermino(estado.dados.estagiarios.find(e => e.id === s.estagiario)?.fim, s.data) : '');
+// O pedido antes do início ou depois do término previsto só recebe um aviso. Recusada ou cancelada, a data já não importa.
+export const avisoDoTermino = s => (supervisaoVale(s) ? avisoPeriodo(
+        estado.dados.estagiarios.find(e => e.id === s.estagiario),
+        s.data,
+      ) : '');
 // Reunião no horário do pedido: não impede a confirmação.
 export const avisoDaReuniao = s => {
   const t = s.situacao === 'Pedida' ? avisoReuniao(agenda(), 'supervisoes', s.id, s) : '';

@@ -199,6 +199,7 @@ begin
   if p_antigo and coalesce(p->>'serie', '') !~ '^([rd][0-9a-f-]{36})?$' then raise exception 'Confira a repetição do atendimento.'; end if;
   v := v || jsonb_build_object('paciente', p->>'paciente', 'psicologo', trim(p->>'psicologo'), 'participa', p->'participa', 'situacao', p->>'situacao',
     'serie', coalesce(case when p_antigo then p->>'serie' else p_antes->>'serie' end, ''));
+  if not p_antigo then perform privado.conferir_falta(v); end if;
   -- "Agendado" ou "Realizado" sai do horário, não do que a tela mandou.
   return v || jsonb_build_object('situacao', privado.situacao_atendimento(v));
 end $$;

@@ -122,6 +122,7 @@ begin
   if h.colecao = 'pessoas' and privado.dados_de('pessoas', h.registro) is null then raise exception 'Recupere o estágio desta pessoa. Os dados pessoais voltam junto.'; end if;
   if h.colecao = 'estagiarios' then perform privado.pessoa_voltar(h.antes->>'pessoa'); end if;
   v_atual := privado.versao_de(h.colecao, h.registro);
+  if v_atual is null then perform privado.conferir_volta(h.colecao, h.antes); end if;
   v := privado.conferido(h.colecao, h.antes, h.antes, true);
   perform privado.gravar_evento(h.colecao, h.registro, v, v_atual);
   return jsonb_build_object('sem_arquivo', h.antes->>'arquivo' is not null and v->>'arquivo' is null);

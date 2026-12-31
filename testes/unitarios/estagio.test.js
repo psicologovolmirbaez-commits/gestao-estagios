@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  avisoAntesDoInicio,
   avisoDepoisDoTermino,
   avisoDezAtivos,
   avisoDoisAnos,
+  avisoOutraClinica,
   contaEstudo,
   emailRepetido,
   estagiosDe,
@@ -49,6 +51,25 @@ test('registros depois do término real', () => {
   assert.match(
     aviso([h('2026-12-05'), h('2026-12-20')], [at('2026-12-10', 'Realizado')]),
     /^Há 2 registros de horas e 1 atendimento realizado depois desta data\. O último é de 20\/12\/2026\. Continuam /,
+  );
+});
+test('registros antes do início', () => {
+  const dados = {
+    horas: [{ estagiario: 'a', data: '2026-12-05', horas: 2 }],
+    atendimentos: [{ estagiario: 'a', data: '2026-12-03', situacao: 'Realizado' }],
+  };
+  assert.equal(avisoAntesDoInicio(dados, 'a', '2026-12-03'), '', 'no próprio dia vale');
+  assert.equal(avisoAntesDoInicio(dados, 'a', ''), '');
+  assert.match(avisoAntesDoInicio(dados, 'a', '2026-12-10'), /^Há 1 registro de horas e 1 atendimento realizado antes desta data\. O primeiro é de 03\/12\/2026\. Continuam /);
+});
+test('compromissos na clínica antiga', () => {
+  const x = (data, clinica, situacao) => ({ estagiario: 'a', data, hora: '10:00', duracao: 50, clinica, situacao }),
+    aviso = (atendimentos, supervisoes, clinica = 'Cachoeirinha') => avisoOutraClinica({ atendimentos, supervisoes }, 'a', clinica);
+  assert.equal(aviso([x('2020-01-06', 'Canoas', 'Realizado'), x('2099-01-05', 'Canoas', 'Cancelado')], [x('2099-01-05', 'Canoas', 'Recusada')]), '');
+  assert.equal(aviso([x('2099-01-05', 'Canoas', 'Agendado')], [], 'Canoas'), '', 'na mesma clínica');
+  assert.match(
+    aviso([x('2099-01-12', 'Canoas', 'Agendado'), x('2099-01-05', 'Canoas', 'Agendado')], [x('2099-01-06', 'Canoas', 'Confirmada')]),
+    /^Há 2 atendimentos e 1 supervisão em Canoas de hoje em diante\. O próximo é em 05\/01\/2099\. Continuam lá /,
   );
 });
 test('horas cumpridas', () => {

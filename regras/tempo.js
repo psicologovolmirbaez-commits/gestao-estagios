@@ -124,6 +124,9 @@ export const antesDoInicio = (inicio, data) =>
     : '';
 // Avisa quando um compromisso cai depois do término previsto. Não impede: o estágio pode ser prorrogado.
 export const avisoTermino = (fim, data) => (fim && data > fim ? `Esta data passa do término previsto do estágio, ${fim.split('-').reverse().join('/')}.` : '');
+// O mesmo para os dois lados, para quem marca atendimento ou supervisão.
+export const avisoPeriodo = (e, data) =>
+  e?.inicio && data && data < e.inicio ? `Esta data é anterior ao início do estágio, ${e.inicio.split('-').reverse().join('/')}.` : avisoTermino(e?.fim, data);
 // Datas e horas: o aluno informa e o psicólogo confere. Os campos "novo..." são a mudança que espera; até lá, vale o que já estava conferido.
 export const TEMPO = ['inicio', 'fim', 'meta', 'semanal', 'dias'];
 const novoDe = k => 'novo' + k[0].toUpperCase() + k.slice(1);

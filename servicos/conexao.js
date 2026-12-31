@@ -124,10 +124,15 @@ async function buscarFichas() {
       };
     });
 }
+const mexeu = {}; // quantas gravações desta aba cada cadastro já teve
 async function carregar(c) {
   const linhas = {},
-    vs = {};
-  for (const l of await (c === 'estagiarios' ? buscarFichas() : buscar(c))) {
+    vs = {},
+    n = mexeu[c],
+    lidas = await (c === 'estagiarios' ? buscarFichas() : buscar(c));
+  // O que esta aba gravou durante a leitura pode não estar nela.
+  if (n !== mexeu[c]) return carregar(c);
+  for (const l of lidas) {
     linhas[l.id] = l.dados;
     vs[l.id] = l.atualizado_em;
   }
@@ -153,6 +158,7 @@ const servicos = criarServicos({
   dados: {
     versao: (c, id) => versoes[c]?.[id] || null,
     guardar: (c, id, r) => {
+      mexeu[c] = (mexeu[c] || 0) + 1;
       if (cache[c]) {
         // O pedido de exclusão e o prazo de acesso não fazem parte da ficha: um vale até o estágio ser encerrado, o outro, depois.
         const { pediuExclusao, acesso } = cache[c][id] || {},
@@ -163,6 +169,7 @@ const servicos = criarServicos({
       }
     },
     tirar: (c, id) => {
+      mexeu[c] = (mexeu[c] || 0) + 1;
       if (cache[c]) {
         delete cache[c][id];
         delete versoes[c][id];
@@ -216,14 +223,6 @@ const seguranca = {
     return { relatorios, convites, aceites, politicas, historico };
   },
 };
-// Ao voltar para a aba, busca o que mudou em outro aparelho.
-let ultima = Date.now();
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !papel || Date.now() - ultima < 30000 || document.getElementById('dlg').open) return;
-  ultima = Date.now();
-  for (const c of Object.keys(ouvintes)) carregar(c).catch(() => {});
-});
-
 // Arquivos: ficam em uma área privada e abrem por endereço temporário.
 const balde = () => sb.storage.from('materiais');
 const assets = {
@@ -288,5 +287,6 @@ const use = async n =>
     seguranca: papel === 'adm' ? seguranca : null,
     servicos: papel === 'adm' ? servicos : null,
     sistema,
+    atualiza: () => Object.keys(ouvintes).forEach(c => carregar(c).catch(() => {})),
   })[n] || null;
 export const conexao = { use };

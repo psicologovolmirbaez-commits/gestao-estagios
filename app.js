@@ -12,6 +12,7 @@ import { areas } from './telas/areas.js?v=82';
 import { diasAbertos } from './telas/calendario.js?v=82';
 import { cliqueDeConferencia, formCorrige } from './telas/conferencia.js?v=82';
 import { baixaCopia, leCopia, restauraCopia } from './telas/copia.js?v=82';
+import { mantemEmDia } from './telas/atualiza.js?v=82';
 import { incluiSugestoes } from './telas/estudos.js?v=82';
 import { exemplo } from './telas/exemplo.js?v=82';
 import { abreFicha, mudaSit } from './telas/ficha.js?v=82';
@@ -202,6 +203,7 @@ function inicia() {
   ])
     .then(([x]) => {
       estado.banco = x;
+      if (x) mantemEmDia();
       if (!x) {
         clearTimeout(t);
         estado.erro = nao;
@@ -221,7 +223,7 @@ function inicia() {
           },
           () => {
             clearTimeout(t);
-            estado.erro = 'A conexão com os dados foi interrompida. Feche e abra a página de novo.';
+            estado.erro = 'Não foi possível ler os dados. Verifique a internet; a página continua tentando.';
             estado.pronto.delete(c);
             if (!estado.demo) pinta();
           },

@@ -31,8 +31,9 @@ await p.click('.x');
 ok('lista atualizada depois da recusa', (await T('tbody tr').count()) === 2);
 // edição, situação, exclusão e desfazer
 const id = sql("select id from registros where colecao='atendimentos' and id<>'fora'");
+let quando = '10/01/2040';
 const edita = async () => {
-  await p.click(`tbody tr:has-text("10/01/2040")`);
+  await p.click(`tbody tr:has-text("${quando}")`);
   await t.calma(p);
 };
 await edita();
@@ -58,6 +59,13 @@ await p.click('#ok');
 await esp();
 ok('insistir também não grava', sql(`select dados->>'obs' from registros where id='${id}'`) === 'outro');
 await p.click('.x');
+await edita();
+ok('não oferece "Faltou" antes da hora', (await T('[data-sit] option').allInnerTexts()).join() === 'Agendado,Cancelado');
+await p.click('.x');
+psql(`update registros set dados=dados||'{"data":"2026-12-21"}',atualizado_em=clock_timestamp() where id='${id}'`);
+quando = '21/12/2026';
+await recarrega(p);
+if (!(await T(`tbody tr:has-text("${quando}")`).count())) await T('.chips [data-fase]').last().click();
 await edita();
 await p.selectOption('[data-sit]', 'Faltou');
 await esp();

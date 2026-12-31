@@ -4,10 +4,11 @@ import { mostraErro } from '../base/campo.js?v=82';
 import { iso } from '../base/datas.js?v=82';
 import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=82';
 import { estado } from '../base/estado.js?v=82';
+import { avisoAntesDoInicio } from '../regras/estagio.js?v=82';
 import { confereLimite, informado, TEMPO } from '../regras/tempo.js?v=82';
 import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=82';
 import { abreFicha, confereHoras, versoesHoras } from './ficha.js?v=82';
-import { campo } from './formulario.js?v=82';
+import { avisaCampo, campo } from './formulario.js?v=82';
 
 // "Corrigir" abre só estes campos, com o que o aluno informou. Salvar já deixa conferido.
 export function formCorrige(id) {
@@ -18,6 +19,10 @@ export function formCorrige(id) {
       campo({ ...CADASTROS.estagiarios.f.find(f => f.k === k), ...(k !== 'ampliada' && { req: k !== 'dias', h: '' }) }, n[k]).replaceAll('c_' + k, 't_' + k);
   $('dlg2').innerHTML =
     `<form id="fcorrige" class="saida" data-id="${esc(id)}" data-versao="${esc(estado.ficha?.versao || '')}"><h2 id="dt2">Corrigir datas e horas</h2><p>Ao salvar, a ficha de <b>${esc(x.nome)}</b> fica conferida com estes números.</p><fieldset>${[...TEMPO, 'ampliada'].map(f).join('')}</fieldset><p class="err" id="ferro2" role="alert" hidden></p><div class="act"><button type="button" class="r" data-volta>Voltar</button><button class="pri">Salvar e conferir</button></div>${BOTAO_FECHAR.replace('data-fecha="1"', 'data-volta')}</form>`;
+  const inicio = $('t_inicio'),
+    ve = () => avisaCampo(inicio, avisoAntesDoInicio(estado.dados, id, inicio.value));
+  inicio.addEventListener('change', ve);
+  ve();
   $('dlg2').showModal();
   $('dlg2').scrollTop = 0;
 }

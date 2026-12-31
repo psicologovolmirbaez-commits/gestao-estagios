@@ -47,6 +47,7 @@ select t.ok('e nenhum mudou', (select count(*) = 0 from pg_temp.lista() where d-
 select atendimento_situacao(pg_temp.id(4), 'Cancelado') \g /dev/null
 select t.ok('cancela este e os seguintes, sem contar o já cancelado', atendimento_serie_salvar(pg_temp.id(3), t.dado('atendimentos', pg_temp.id(3)) || '{"situacao":"Cancelado"}', pg_temp.v(3)) = 2);
 select t.ok('os de antes continuam', (select string_agg(d->>'situacao', ',') = 'Agendado,Agendado,Cancelado,Cancelado,Cancelado' from pg_temp.lista()));
+select t.fora(format($f$update registros set dados = dados || '{"data":"2026-01-05"}' where id = %L$f$, pg_temp.id(1))) \g /dev/null
 select t.ok('faltou é só deste', atendimento_serie_salvar(pg_temp.id(1), t.dado('atendimentos', pg_temp.id(1)) || '{"situacao":"Faltou"}', pg_temp.v(1)) = 2 and (select string_agg(d->>'situacao', ',') = 'Faltou,Agendado,Cancelado,Cancelado,Cancelado' from pg_temp.lista()));
 select t.fora($f$delete from registros where colecao = 'atendimentos'$f$) \g /dev/null
 

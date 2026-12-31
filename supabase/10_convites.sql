@@ -50,6 +50,7 @@ begin
   if privado.politica_atual() is null then raise exception 'Publique a política de uso antes de convidar.'; end if;
   if not privado.limitar('convite:' || privado.email_google(), 30, 3600) then raise exception 'Limite de 30 convites por hora atingido. Tente mais tarde.'; end if;
   if v_email !~ '^[^\s@<>",;]+@[^\s@<>",;]+\.[a-z]{2,}$' or length(v_email) > 200 then raise exception 'Confira o e-mail do estagiário.'; end if;
+  if exists (select 1 from privado.administradores where email = v_email) then raise exception 'Este e-mail é de um administrador do sistema. Use outro e-mail do estagiário.'; end if;
   if v_email is not null then
     -- Quem tem um novo estágio aberto pode receber o convite: o link abre a tela dele, com a ficha preenchida.
     if exists (select 1 from privado.fichas where lower(trim(dados->>'email')) = v_email)

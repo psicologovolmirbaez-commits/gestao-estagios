@@ -98,8 +98,8 @@ const desde = () => {
   return iso(d);
 };
 
-// "novo" busca de novo desde o começo, com o que entrou depois.
-async function le(novo) {
+// "novo" busca de novo desde o começo, com o que entrou depois. "quieto" é a leitura que ninguém pediu: se falhar, fica a lista que já estava.
+async function le(novo, quieto) {
   if (!api) return;
   clearTimeout(espera);
   const eu = ++vez,
@@ -128,7 +128,7 @@ async function le(novo) {
     vista = texto.trim();
   } catch (x) {
     if (eu !== vez) return;
-    erro = x?.m || 'Não foi possível abrir o histórico. Verifique a internet e tente de novo.';
+    if (!quieto) erro = x?.m || 'Não foi possível abrir o histórico. Verifique a internet e tente de novo.';
   }
   lendo = false;
   pinta();
@@ -341,6 +341,10 @@ export const historico = {
   recupera,
   pinta,
   le,
+  // Não troca a lista de quem está lendo um texto aberto ou digitando a busca.
+  atualiza: () => {
+    if (!lendo && document.activeElement?.id !== 'hbusca' && !$('hlista')?.querySelector('details[open]')) le(false, true);
+  },
   lendo: () => lendo,
   liga: s => {
     api = s;

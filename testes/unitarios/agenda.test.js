@@ -48,7 +48,7 @@ test('vira Realizado quando o horário termina, em São Paulo', () => {
   assert.equal(situacao({ ...x, hora: '11:00' }), 'Realizado');
   assert.equal(situacao({ ...x, hora: '11:01' }), 'Agendado');
   assert.equal(situacao({ ...x, hora: '08:00', situacao: 'Faltou' }), 'Faltou');
-  assert.deepEqual(opcoesDeSituacao({ ...x, hora: '15:00', situacao: 'Faltou' }), ['Agendado', 'Faltou', 'Cancelado']);
+  assert.deepEqual(opcoesDeSituacao({ ...x, hora: '15:00' }), ['Agendado', 'Cancelado'], 'ninguém falta antes da hora');
 });
 test('supervisões', () => {
   assert.equal(supervisaoVale({ situacao: 'Pedida' }), true);

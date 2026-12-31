@@ -20,7 +20,7 @@ export function formTransf(id) {
       .map(c => `<option>${c}</option>`)
       .join(
         '',
-      )}</select></label><label class="f">Data da transferência<input id="t_data" type="date" required max="${iso(new Date())}" value="${iso(new Date())}"></label></fieldset>${n ? `<p><b>${n === 1 ? 'Há 1 atendimento marcado' : `Há ${n} atendimentos marcados`} de hoje em diante.</b> Depois de transferir, remarque ou cancele pela ficha do paciente.</p>` : ''}<p class="err" id="ferro" role="alert" hidden></p><div class="act"><button type="button" class="r" data-ver="pacientes" data-id="${esc(id)}">Voltar</button><button class="pri" id="ok">Transferir</button></div>${BOTAO_FECHAR}</form>`;
+      )}</select></label><label class="f">Data da transferência<input id="t_data" type="date" required min="${esc(x.inicio)}" max="${iso(new Date())}" value="${iso(new Date())}"></label></fieldset>${n ? `<p><b>${n === 1 ? 'Há 1 atendimento marcado' : `Há ${n} atendimentos marcados`} de hoje em diante.</b> Depois de transferir, remarque ou cancele pela ficha do paciente.</p>` : ''}<p class="err" id="ferro" role="alert" hidden></p><div class="act"><button type="button" class="r" data-ver="pacientes" data-id="${esc(id)}">Voltar</button><button class="pri" id="ok">Transferir</button></div>${BOTAO_FECHAR}</form>`;
   if (!$('dlg').open) $('dlg').showModal();
   $('dlg').scrollTop = 0;
 }
