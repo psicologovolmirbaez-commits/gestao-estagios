@@ -177,14 +177,17 @@ begin
   return jsonb_build_object('clinica', p->>'clinica', 'data', p->>'data', 'hora', p->>'hora', 'duracao', v_min, 'estagiario', v_id_est, 'obs', trim(coalesce(p->>'obs', '')));
 end $$;
 
--- O compromisso cancelado que ainda não passou só volta para a agenda com paciente em tratamento e estagiário ativo. O que já passou continua podendo ser corrigido.
--- Mudou aqui, mude também conferePessoas() em regras/conflito.js.
-create or replace function privado.conferir_reativacao(p_colecao text, p_antes jsonb, p jsonb) returns void
+-- Se o compromisso ocupa ou espera um horário que ainda não passou.
+create or replace function privado.na_agenda(p jsonb) returns boolean language sql stable set search_path = '' as $$
+  select p->>'situacao' not in ('Cancelado', 'Cancelada', 'Recusada') and privado.situacao_atendimento(p || '{"situacao":""}') = 'Agendado'
+$$;
+
+-- O que ainda vai acontecer precisa de paciente em tratamento e estagiário ativo. O que já passou não é conferido, para continuar podendo ser corrigido.
+create or replace function privado.conferir_ativos(p_colecao text, p jsonb) returns void
   language plpgsql stable security definer set search_path = '' as $$
 declare v_pac jsonb; v_o text := case p_colecao when 'atendimentos' then 'Este atendimento' else 'Esta supervisão' end;
 begin
-  if coalesce(p_antes->>'situacao', '') not in ('Cancelado', 'Cancelada') or p->>'situacao' in ('Cancelado', 'Cancelada', 'Recusada')
-    or privado.situacao_atendimento(p || '{"situacao":""}') = 'Realizado' then return; end if;
+  if not privado.na_agenda(p) then return; end if;
   if p_colecao = 'atendimentos' then
     v_pac := privado.dados_de('pacientes', p->>'paciente');
     if v_pac is null then raise exception 'O paciente foi excluído. % não pode voltar para a agenda.', v_o; end if;
@@ -192,6 +195,14 @@ begin
   end if;
   if p->>'estagiario' <> '' and privado.dados_de('estagiarios', p->>'estagiario')->>'status' is distinct from 'Ativo' then
     raise exception 'O estagiário não está mais ativo. % não pode voltar para a agenda com ele.', v_o; end if;
+end $$;
+
+-- Vale quando o compromisso volta para a agenda: estava cancelado ou recusado, ou já tinha passado e a data foi para a frente.
+-- Mudou aqui, mude também conferePessoas() em regras/conflito.js.
+create or replace function privado.conferir_reativacao(p_colecao text, p_antes jsonb, p jsonb) returns void
+  language plpgsql stable security definer set search_path = '' as $$
+begin
+  if p_antes <> '{}' and not privado.na_agenda(p_antes) then perform privado.conferir_ativos(p_colecao, p); end if;
 end $$;
 
 create or replace function privado.atendimento_conferido(p_antes jsonb, p jsonb, p_antigo boolean) returns jsonb

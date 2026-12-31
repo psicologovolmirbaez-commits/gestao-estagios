@@ -125,13 +125,12 @@ export function avisoReuniao(agenda, c, id, x) {
   return `Já há ${l.length === 1 ? 'um compromisso' : l.length + ' compromissos'} ${perto ? 'neste horário ou perto dele' : 'neste horário'}: ${texto.join('; ')}.${perto}`;
 }
 
-// O compromisso cancelado que ainda não passou só volta para a agenda com paciente em tratamento e estagiário ativo. O que já passou continua podendo ser corrigido.
-// Mudou aqui, mude também privado.conferir_reativacao no banco.
-const DESFEITO = ['Cancelado', 'Cancelada'];
+// O compromisso só volta para a agenda com paciente em tratamento e estagiário ativo. Vale para o cancelado, o recusado e o que já passou e teve a data mudada para a frente.
+// O que continua no passado pode ser corrigido à vontade. Mudou aqui, mude também privado.conferir_reativacao no banco.
+const naAgenda = x => !['Cancelado', 'Cancelada', 'Recusada'].includes(x.situacao) && situacao({ ...x, situacao: '' }) === 'Agendado';
 export function conferePessoas({ dados }, c, id, x) {
   const antes = id && dados[c].find(y => y.id === id);
-  if (!antes || !DESFEITO.includes(antes.situacao) || [...DESFEITO, 'Recusada'].includes(x.situacao) || situacao({ ...x, situacao: '' }) === 'Realizado')
-    return;
+  if (!antes || naAgenda(antes) || !naAgenda(x)) return;
   const o = c === 'atendimentos' ? 'Este atendimento' : 'Esta supervisão';
   if (c === 'atendimentos') {
     const p = dados.pacientes.find(p => p.id === x.paciente);

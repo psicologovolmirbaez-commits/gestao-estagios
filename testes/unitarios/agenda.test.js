@@ -129,8 +129,8 @@ test('cancelado só volta com paciente em tratamento e estagiário ativo', () =>
         { id: 'e2', status: 'Ativo' },
       ],
       reunioes: [],
-      atendimentos: ['a1', 'a2', 'a3'].map(i => a(i, { situacao: 'Cancelado' })),
-      supervisoes: [s('s1', { situacao: 'Cancelada' })],
+      atendimentos: [a('a1', { situacao: 'Cancelado' }), a('a2', { situacao: 'Realizado', data: '2026-12-18' })],
+      supervisoes: [s('s1', { situacao: 'Cancelada' }), s('s2', { situacao: 'Recusada' })],
     },
     c = (k, id, x) => confereAgenda({ dados, nome: (_, i) => i, responsavel: 'Volmir Baez' }, k, id, x)?.m || '';
   assert.match(c('atendimentos', 'a1', a('a1', { estagiario: 'e2' })), /não está mais em tratamento/);
@@ -140,4 +140,11 @@ test('cancelado só volta com paciente em tratamento e estagiário ativo', () =>
   assert.equal(c('atendimentos', 'a1', a('a1', { data: '2026-12-21' })), '', 'o que já passou pode ser corrigido');
   assert.match(c('supervisoes', 's1', s('s1', { estagiario: 'e1' })), /Esta supervisão não pode voltar/);
   assert.equal(c('supervisoes', 's1', s('s1')), '');
+  assert.match(c('supervisoes', 's2', s('s2', { estagiario: 'e1' })), /Esta supervisão não pode voltar/);
+  // "Realizado" só porque ninguém mudou a tempo: corrige-se livremente, e só não vai para a frente com quem já saiu.
+  assert.match(c('atendimentos', 'a2', a('a2')), /não está mais em tratamento/);
+  assert.match(c('atendimentos', 'a2', a('a2', { paciente: 'p2' })), /não está mais ativo/);
+  assert.equal(c('atendimentos', 'a2', a('a2', { paciente: 'p2', estagiario: 'e2' })), '');
+  for (const x of [{ situacao: 'Cancelado' }, { situacao: 'Faltou' }, { data: '2026-12-22' }])
+    assert.equal(c('atendimentos', 'a2', a('a2', { data: '2026-12-18', ...x })), '');
 });
