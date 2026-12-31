@@ -64,7 +64,8 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
       : b.sel && !b.sel.includes('(')
         ? b.sel
         : '*';
-    const ordem = b.t === 'registros' && /\bid\b/.test(b.sel) ? 'order by id' : versoes ? 'order by enviado_em desc' : '';
+    const ordem =
+      b.t === 'registros' && /\bid\b/.test(b.sel) ? 'order by id' : versoes ? 'order by enviado_em desc' : b.t === 'politicas' ? 'order by versao desc' : '';
     const r = como(b.email, `select coalesce(json_agg(x),'[]') from (select ${colunas} from ${b.t} t where ${onde} ${ordem}) x`);
     return b.um && !r.error ? { ...r, data: r.data?.[0] } : r;
   };

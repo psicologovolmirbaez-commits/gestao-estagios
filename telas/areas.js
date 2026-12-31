@@ -8,7 +8,7 @@ import { fh } from '../regras/tempo.js?v=84';
 import { conexao } from '../servicos/conexao.js?v=84';
 import { abrir } from './abrir.js?v=84';
 import { cliqueNaAgenda, rotaDaAgenda, venceAgenda } from './agenda.js?v=84';
-import { entendi, verAvisos } from './avisos-supervisao.js?v=84';
+import { entendi, supervisoes, verAvisos } from './avisos-supervisao.js?v=84';
 import { autoriza, convites, formConvite, mostraLink, recusa } from './convites.js?v=84';
 import { formRegra } from './horarios-supervisao.js?v=84';
 import { formHoras, horas } from './horas.js?v=84';
@@ -64,7 +64,15 @@ async function cliqueNasAreas(b) {
     if (confirma('Confirmar cancelamento'))
       tenta(
         async () => {
-          await lido.sistema.supCancelar(d.supcanc);
+          try {
+            await lido.sistema.supCancelar(d.supcanc, supervisoes().find(s => s.id === d.supcanc)?.versao);
+          } catch (x) {
+            // Mudou depois que a janela abriu: busca de novo e mostra como está.
+            venceAgenda();
+            await abrir('agenda', true);
+            if ($('dlg').contains(b)) formSup();
+            throw x;
+          }
           venceAgenda();
           fecha();
         },
@@ -117,7 +125,19 @@ async function cliqueNasAreas(b) {
     if (!confirma('Confirmar novo link')) toast('O link anterior e o rascunho do aluno deixam de valer.');
     else tenta(async () => mostraLink(await (c.email ? lido.sistema.convidar({ id: c.id }) : lido.sistema.refazer(c.id)), !!c.email), '', 'convites');
   } else if (d.cancela) {
-    if (confirma('Confirmar cancelamento')) tenta(() => lido.sistema.cancelar(d.cancela), 'Convite cancelado.', 'convites');
+    if (confirma('Confirmar cancelamento'))
+      tenta(
+        async () => {
+          try {
+            await lido.sistema.cancelar(d.cancela);
+          } catch (x) {
+            abrir('convites', true);
+            throw x;
+          }
+        },
+        'Convite cancelado.',
+        'convites',
+      );
   } else if (d.autoriza) {
     const e = estado.dados.estagiarios.find(x => x.id === d.autoriza);
     tenta(() => autoriza(e), 'Estagiário autorizado.');

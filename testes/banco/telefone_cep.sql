@@ -26,8 +26,8 @@ reset role; insert into aceites (email, estagiario, versao, confirmou_envio, ace
 select t.como('nova@x.com') \g /dev/null
 set role authenticated;
 create function pg_temp.fi(o jsonb) returns jsonb language sql as $$ select '{"telefone":"5134701234","cep":"","cidade":"Canoas","endereco":"Rua A","numero":"1","complemento":"Casa","bairro":"Centro","urgNome":"Mãe","urgPar":"Mãe","urgTel":"5134705678"}'::jsonb || o $$;
-select meus_dados_salvar(pg_temp.fi('{"cep":"92010000"}')) \g /dev/null
+select meus_dados_salvar(pg_temp.fi('{"cep":"92010000"}'), (meus_dados()->>'versao')::timestamptz) \g /dev/null
 select t.ok('fixo serve para o aluno e para o contato', t.dado('estagiarios','n1') @> '{"telefone":"5134701234","urgTel":"5134705678","cep":"92010000"}');
-select t.recusa('telefone sem DDD', $$select meus_dados_salvar(pg_temp.fi('{"telefone":"988880001"}'))$$, 'seu telefone');
-select t.recusa('contato sem DDD', $$select meus_dados_salvar(pg_temp.fi('{"urgTel":"34701234"}'))$$, 'telefone do contato');
-select t.recusa('CEP errado', $$select meus_dados_salvar(pg_temp.fi('{"cep":"9201"}'))$$, 'CEP');
+select t.recusa('telefone sem DDD', $$select meus_dados_salvar(pg_temp.fi('{"telefone":"988880001"}'), (meus_dados()->>'versao')::timestamptz)$$, 'seu telefone');
+select t.recusa('contato sem DDD', $$select meus_dados_salvar(pg_temp.fi('{"urgTel":"34701234"}'), (meus_dados()->>'versao')::timestamptz)$$, 'telefone do contato');
+select t.recusa('CEP errado', $$select meus_dados_salvar(pg_temp.fi('{"cep":"9201"}'), (meus_dados()->>'versao')::timestamptz)$$, 'CEP');

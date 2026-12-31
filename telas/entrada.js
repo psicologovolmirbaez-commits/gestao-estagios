@@ -608,6 +608,10 @@ export const telasDeEntrada = (() => {
           ),
         );
       } catch (y) {
+        if (y?.novos) {
+          for (const k in y.novos) form.elements[k].value = ''; // preenche() pula o que ficou vazio
+          preenche(form, y.novos);
+        }
         mostraErro(er, y?.m || 'Não foi possível salvar. Verifique a internet e tente de novo.');
       }
       ok.disabled = false;

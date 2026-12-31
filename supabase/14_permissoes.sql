@@ -103,19 +103,19 @@ grant execute on function
 -- 05_agenda
 grant execute on function
   public.atendimento_salvar(text, jsonb, timestamptz),
-  public.atendimento_situacao(text, text),
+  public.atendimento_situacao(text, text, timestamptz),
   public.atendimento_repetir(jsonb, date[]),
   public.atendimento_serie_salvar(text, jsonb, timestamptz),
   public.atendimento_serie_excluir(text, timestamptz)
   to authenticated;
 -- 06_supervisao
 grant execute on function
-  public.supervisao_regra_salvar(jsonb),
+  public.supervisao_regra_salvar(jsonb, timestamptz),
   public.supervisao_horarios(date, boolean),
   public.supervisao_pedir(date, text, boolean, text),
-  public.supervisao_cancelar(text),
+  public.supervisao_cancelar(text, timestamptz),
   public.supervisao_salvar(text, jsonb, timestamptz),
-  public.supervisao_responder(text, text, text)
+  public.supervisao_responder(text, text, text, timestamptz)
   to authenticated;
 -- 07_horas
 grant execute on function
@@ -146,7 +146,7 @@ grant execute on function
   public.meus_dados(),
   public.exclusao_pedir(),
   public.exclusao_desistir(),
-  public.meus_dados_salvar(jsonb),
+  public.meus_dados_salvar(jsonb, timestamptz),
   public.meu_tempo_salvar(jsonb),
   public.minha_preferencia_salvar(jsonb),
   public.minha_semana(date)
@@ -167,7 +167,7 @@ grant execute on function
 grant execute on function
   public.relatorio_reservar(uuid, text, text, text, boolean, text, text, integer),
   public.arquivo_autorizar(uuid),
-  public.relatorio_avaliar(uuid, uuid, text, numeric, text),
+  public.relatorio_avaliar(uuid, uuid, text, numeric, text, timestamptz),
   public.relatorio_colegas(uuid, text)
   to authenticated;
 -- 12_historico

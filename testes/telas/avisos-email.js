@@ -71,7 +71,7 @@ for (const [id, hora] of [
     },
     p_versao: null,
   });
-faz('e1@x.com', 'supervisao_cancelar', { p_id: 's1' });
+faz('e1@x.com', 'supervisao_cancelar', { p_id: 's1', p_versao: sql("select atualizado_em from registros where colecao='supervisoes' and id='s1'") });
 faz('e2b@x.com', 'exclusao_pedir', {});
 r = await script({});
 ok(

@@ -15,9 +15,9 @@ select t.fora($f$delete from registros where colecao in ('estagiarios','pessoas'
 reset role; select t.como('e1@x.com') \g /dev/null
 set role authenticated;
 select t.recusa('estagiário não grava atendimento', 'select atendimento_salvar(''a1'', t.at(), null)', 'Só o administrador');
-select t.recusa('estagiário não muda situação', 'select atendimento_situacao(''a1'', ''Faltou'')', 'Só o administrador');
+select t.recusa('estagiário não muda situação', 'select atendimento_situacao(''a1'', ''Faltou'', null)', 'Só o administrador');
 select t.recusa('estagiário não grava supervisão', 'select supervisao_salvar(''s1'', t.su(), null)', 'Só o administrador');
-select t.recusa('estagiário não confirma supervisão', 'select supervisao_responder(''s1'', ''Confirmada'', '''')', 'Só o administrador');
+select t.recusa('estagiário não confirma supervisão', 'select supervisao_responder(''s1'', ''Confirmada'', '''', null)', 'Só o administrador');
 select t.recusa('regras internas ficam fechadas', 'select privado.choque(''atendimentos'', ''a1'', t.at())', 'permission denied');
 reset role; grant usage on schema t to anon; set role anon;
 select t.recusa('sem login não grava', 'select atendimento_salvar(''a1'', t.at(), null)', 'permission denied');
@@ -58,11 +58,11 @@ select t.ok('cancelado não ocupa', atendimento_salvar('a6', t.at('{"situacao":"
 select t.recusa('novo com código que já existe', $$select atendimento_salvar('a1', t.at(), null)$$, 'mudou depois que você abriu');
 select t.recusa('tela desatualizada não sobrescreve', $$select atendimento_salvar('a1', t.at(), '2020-01-01')$$, 'mudou depois que você abriu');
 select t.ok('editar com a versão certa', atendimento_salvar('a1', t.at('{"obs":"ok"}'), t.versao('atendimentos','a1'))->'dados'->>'obs' = 'ok');
-select t.recusa('voltar de Cancelado confere o horário', $$select atendimento_situacao('a6', 'Agendado')$$, 'Conflito de horário');
-select t.ok('Faltou troca só a situação', atendimento_situacao('a0', 'Faltou')->'dados' = t.at('{"data":"2026-01-05","situacao":"Faltou"}'));
-select t.recusa('ninguém falta antes da hora', $$select atendimento_situacao('a1', 'Faltou')$$, 'a partir do horário');
+select t.recusa('voltar de Cancelado confere o horário', $$select atendimento_situacao('a6', 'Agendado', t.versao('atendimentos', 'a6'))$$, 'Conflito de horário');
+select t.ok('Faltou troca só a situação', atendimento_situacao('a0', 'Faltou', t.versao('atendimentos', 'a0'))->'dados' = t.at('{"data":"2026-01-05","situacao":"Faltou"}'));
+select t.recusa('ninguém falta antes da hora', $$select atendimento_situacao('a1', 'Faltou', t.versao('atendimentos', 'a1'))$$, 'a partir do horário');
 select t.recusa('nem pelo formulário', $$select atendimento_salvar('a1', t.at('{"situacao":"Faltou"}'), t.versao('atendimentos','a1'))$$, 'a partir do horário');
-select t.recusa('situação de atendimento inexistente', $$select atendimento_situacao('nada', 'Faltou')$$, 'não existe mais');
+select t.recusa('situação de atendimento inexistente', $$select atendimento_situacao('nada', 'Faltou', t.versao('atendimentos', 'nada'))$$, 'não existe mais');
 select t.fora($f$update registros set dados = dados || '{"status":"Alta"}' where colecao = 'pacientes' and id = 'p1'$f$) \g /dev/null
 select t.fora($f$update registros set dados = dados || '{"status":"Concluído","encerrado":"2026-06-01"}' where colecao = 'estagiarios' and id = 'e1'$f$) \g /dev/null
 select t.ok('quem já estava no atendimento continua podendo', atendimento_salvar('a1', t.at('{"obs":"depois da alta"}'), t.versao('atendimentos','a1')) is not null);
@@ -81,20 +81,20 @@ select t.ok('reunião não impede a supervisão', supervisao_salvar('sr', t.su('
 select t.ok('confirmada em horário livre', supervisao_salvar('s1', t.su(), null)->'dados' = t.su());
 select t.recusa('atendimento no horário da supervisão', $$select atendimento_salvar('a8', t.at('{"data":"2040-02-10"}'), null)$$, 'na supervisão de Um');
 select t.fora($f$insert into t.cadastro values ('supervisoes','s2', t.su('{"situacao":"Pedida","hora":"15:00"}')), ('supervisoes','s3', t.su('{"situacao":"Pedida","hora":"10:20","estagiario":"e2"}')), ('supervisoes','s4', t.su('{"situacao":"Pedida","hora":"16:00","estagiario":"e2"}'))$f$) \g /dev/null
-select t.recusa('confirmar pedido que ficou em choque', $$select supervisao_responder('s3', 'Confirmada', '')$$, 'Volmir Baez já está na supervisão de Um');
-select t.ok('recusar em choque funciona', supervisao_responder('s3', 'Recusada', ' outro dia ')->'dados'->>'resposta' = 'outro dia');
-select t.recusa('responder duas vezes', $$select supervisao_responder('s3', 'Confirmada', '')$$, 'já foi respondido');
-select t.recusa('resposta inválida', $$select supervisao_responder('s4', 'Cancelada', '')$$, 'Confirme ou recuse');
-select t.ok('confirma o pedido', supervisao_responder('s4', 'Confirmada', '')->'dados'->>'situacao' = 'Confirmada');
+select t.recusa('confirmar pedido que ficou em choque', $$select supervisao_responder('s3', 'Confirmada', '', t.versao('supervisoes', 's3'))$$, 'Volmir Baez já está na supervisão de Um');
+select t.ok('recusar em choque funciona', supervisao_responder('s3', 'Recusada', ' outro dia ', t.versao('supervisoes', 's3'))->'dados'->>'resposta' = 'outro dia');
+select t.recusa('responder duas vezes', $$select supervisao_responder('s3', 'Confirmada', '', t.versao('supervisoes', 's3'))$$, 'já foi respondido');
+select t.recusa('resposta inválida', $$select supervisao_responder('s4', 'Cancelada', '', t.versao('supervisoes', 's4'))$$, 'Confirme ou recuse');
+select t.ok('confirma o pedido', supervisao_responder('s4', 'Confirmada', '', t.versao('supervisoes', 's4'))->'dados'->>'situacao' = 'Confirmada');
 
 \echo --- Estagiário cancela enquanto a tela do psicólogo está aberta
 select t.versao('supervisoes','s2') as v \gset
 reset role; select t.como('e1@x.com') \g /dev/null
 set role authenticated;
-select supervisao_cancelar('s2') \g /dev/null
+select supervisao_cancelar('s2', t.versao('supervisoes', 's2')) \g /dev/null
 reset role; select t.como('adm@x.com') \g /dev/null
 set role authenticated;
-select t.recusa('confirmar não desfaz o cancelamento', $$select supervisao_responder('s2', 'Confirmada', '')$$, 'foi cancelado');
+select t.recusa('confirmar não desfaz o cancelamento', $$select supervisao_responder('s2', 'Confirmada', '', t.versao('supervisoes', 's2'))$$, 'foi cancelado');
 select t.recusa('nem salvar pelo formulário antigo', format($$select supervisao_salvar('s2', t.su('{"hora":"15:00"}'), %L)$$, :'v'), 'mudou depois');
 select t.ok('continua cancelada', t.dado('supervisoes','s2')->>'situacao' = 'Cancelada');
 select t.ok('o histórico registra quem gravou', (select quem from historico where colecao = 'supervisoes' and registro = 's4' order by id desc limit 1) = 'adm@x.com');

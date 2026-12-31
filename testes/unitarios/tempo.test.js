@@ -4,6 +4,7 @@ import { mock, test } from 'node:test';
 import {
   antesDoInicio,
   avisoExcesso,
+  avisoInicioDistante,
   avisoTempo,
   avisoPeriodo,
   avisoTermino,
@@ -144,3 +145,10 @@ ok(
   /^semana de 14\/12\/2026, com 32 h de 30 h; dia 17\/12\/2026, com 8 h de 6 h$/,
 );
 ok('nada acima', textoExcessos(excessos(H, ['2026-12-14'], false)), '');
+const longe = /mais de 3 meses/;
+ok('3 meses exatos não avisam', avisoInicioDistante('2027-03-28', '2026-12-28'), '');
+ok('um dia a mais avisa', avisoInicioDistante('2027-03-29', '2026-12-28'), longe);
+ok('30 de novembro vai até 2 de março', avisoInicioDistante('2027-03-02', '2026-11-30'), '');
+ok('e avisa no dia 3', avisoInicioDistante('2027-03-03', '2026-11-30'), longe);
+ok('início passado', avisoInicioDistante('2020-01-01', '2026-12-28'), '');
+ok('início vazio', avisoInicioDistante('', '2026-12-28'), '');

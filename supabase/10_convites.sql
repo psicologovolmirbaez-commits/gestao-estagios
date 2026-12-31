@@ -68,6 +68,7 @@ create or replace function public.convite_cancelar(p_id uuid) returns void
 begin
   perform privado.so_adm();
   update public.convites set cancelado_em = now() where id = p_id and concluido_em is null and cancelado_em is null;
+  if not found and exists (select 1 from public.convites where id = p_id and concluido_em is not null) then raise exception 'Este convite já foi usado e não pode mais ser cancelado.'; end if;
 end $$;
 
 -- Gera um link novo com os mesmos dados; o anterior deixa de valer.

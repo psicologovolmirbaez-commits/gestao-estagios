@@ -25,8 +25,8 @@ select atendimento_salvar('a1', t.dado('atendimentos','a1') || '{"obs":"x","dura
 select t.igual('observação e duração não avisam', t.sai(), '');
 select atendimento_salvar('a1', t.dado('atendimentos','a1') || '{"hora":"15:00"}', t.versao('atendimentos','a1')) \g /dev/null
 select t.igual('remarcado avisa', t.sai(), 'atendimento>e1');
-select atendimento_situacao('a1', 'Cancelado') \g /dev/null
-select atendimento_situacao('a1', 'Agendado') \g /dev/null
+select atendimento_situacao('a1', 'Cancelado', t.versao('atendimentos', 'a1')) \g /dev/null
+select atendimento_situacao('a1', 'Agendado', t.versao('atendimentos', 'a1')) \g /dev/null
 select t.igual('cancelado e desfeito antes do envio não avisa', t.sai(), '');
 select atendimento_salvar('a1', t.dado('atendimentos','a1') || '{"estagiario":"e2"}', t.versao('atendimentos','a1')) \g /dev/null
 select t.igual('trocar o estagiário avisa os dois', t.sai(), 'atendimento>e1, atendimento>e2');
@@ -56,24 +56,24 @@ select cadastro_excluir('supervisoes', 's2', t.versao('supervisoes','s2')) \g /d
 select exclusao_desfazer('supervisoes', 's2') \g /dev/null
 select t.igual('excluída e desfeita logo não avisa', t.sai(), '');
 select t.como('e1@x.com') \g /dev/null
-select supervisao_cancelar('s2') \g /dev/null
+select supervisao_cancelar('s2', t.versao('supervisoes', 's2')) \g /dev/null
 select t.igual('cancelada pelo estagiário avisa só o psicólogo', t.sai(), 'supervisao_cancelada>adm 2040-02-10 14:00');
 select t.fora($$insert into t.cadastro values ('supervisoes','s3', t.su('{"hora":"16:00","situacao":"Pedida"}')), ('supervisoes','s4', t.su('{"hora":"17:00","situacao":"Pedida"}')), ('supervisoes','s5', t.su('{"hora":"18:00","situacao":"Pedida"}'))$$) \g /dev/null
 select t.igual('o pedido em si não avisa', t.sai(), '');
-select supervisao_cancelar('s5') \g /dev/null
+select supervisao_cancelar('s5', t.versao('supervisoes', 's5')) \g /dev/null
 select t.igual('desistir de um pedido sem resposta não avisa', t.sai(), '');
 select t.como('adm@x.com') \g /dev/null
-select supervisao_responder('s3', 'Confirmada', ''), supervisao_responder('s4', 'Recusada', 'não posso') \g /dev/null
+select supervisao_responder('s3', 'Confirmada', '', t.versao('supervisoes', 's3')), supervisao_responder('s4', 'Recusada', 'não posso', t.versao('supervisoes', 's4')) \g /dev/null
 select t.como('e1@x.com') \g /dev/null
-select supervisao_cancelar('s3') \g /dev/null
+select supervisao_cancelar('s3', t.versao('supervisoes', 's3')) \g /dev/null
 select t.igual('recusada avisa; confirmada que o próprio estagiário já cancelou, não', t.sai(), 'supervisao_cancelada>adm 2040-02-10 16:00, supervisao_recusada_aluno>e1 2040-02-10 17:00');
 
 \echo --- Relatório, cadastro e saída
 select t.fora($$insert into relatorios (id, estagiario, tipo, titulo, periodo, situacao) values ('00000000-0000-0000-0000-000000000001','e1','Relatório','Teste','x','Enviado')$$) \g /dev/null
 select t.como('adm@x.com') \g /dev/null
-select relatorio_avaliar('00000000-0000-0000-0000-000000000001', null, 'Devolvido', null, 'corrija') \g /dev/null
+select relatorio_avaliar('00000000-0000-0000-0000-000000000001', null, 'Devolvido', null, 'corrija', t.avaliado('00000000-0000-0000-0000-000000000001')) \g /dev/null
 select t.igual('relatório devolvido', t.sai(), 'relatorio>e1');
-select relatorio_avaliar('00000000-0000-0000-0000-000000000001', null, 'Aprovado', 9, '') \g /dev/null
+select relatorio_avaliar('00000000-0000-0000-0000-000000000001', null, 'Aprovado', 9, '', t.avaliado('00000000-0000-0000-0000-000000000001')) \g /dev/null
 select t.igual('aprovado não avisa', t.sai(), '');
 select t.como('e2@x.com') \g /dev/null
 select exclusao_pedir() \g /dev/null

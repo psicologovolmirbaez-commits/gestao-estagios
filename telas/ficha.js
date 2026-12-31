@@ -117,6 +117,22 @@ function fichaGuarda(x) {
   if (!ate) return '';
   return `<p class="fimd">${ate < hoje() ? `O prazo de cinco anos terminou em ${dataBr(ate)}. <button class="link bad" data-apagapac="${esc(x.id)}">Apagar dados</button>` : `Dados guardados até ${dataBr(ate)}, cinco anos depois do ${ate === cincoAnos(x.inicio) ? 'início do tratamento' : 'último atendimento'}.`}</p>`;
 }
+// O cadastro mudou em outro aparelho com a ficha aberta: mostra como está agora, e o motivo da recusa. Devolve se era esse o caso.
+export async function refazFicha(ficha, erro) {
+  await erro?.relido;
+  if (!ficha || estado.ficha !== ficha || estado.servicos?.versao(ficha.c, ficha.id) === ficha.versao) return false;
+  if (!estado.dados[ficha.c].some(y => y.id === ficha.id)) return false;
+  abreFicha(ficha.c, ficha.id);
+  const p = $('ferro'),
+    m = 'Este cadastro mudou depois que você abriu, e nada foi salvo. Agora ele aparece como está.';
+  // Sem o campo de erro, a ficha não tem mais o que responder: o pedido foi cancelado, por exemplo.
+  if (!p) toast(m);
+  else {
+    p.className = 'err';
+    mostraErro(p, m);
+  }
+  return true;
+}
 const NA_FICHA = 5; // atendimentos de cada lado: próximos e últimos
 export function abreFicha(c, id) {
   const x = estado.dados[c].find(y => y.id === id);
@@ -232,13 +248,16 @@ export async function mudaSit(t, toda) {
     t.value = x.situacao;
     return diz(cf.m, 1);
   }
+  const ficha = estado.ficha;
   t.disabled = true;
   try {
-    if (toda) await salvaSerie(x, novo, estado.servicos?.versao('atendimentos', x.id) ?? null);
+    if (toda) await salvaSerie(x, novo, ficha?.versao ?? null);
     else if (estado.demo) gravaNoExemplo('atendimentos', x.id, novo);
-    else await servico().situacao(x.id, novo.situacao);
+    else await servico().situacao(x.id, novo.situacao, ficha?.versao ?? null);
+    if (ficha) ficha.versao = estado.servicos?.versao('atendimentos', x.id);
     diz(toda ? `${contaAtendimentos(l.length + 1)} cancelados.` : 'Situação atualizada.');
   } catch (e) {
+    if (await refazFicha(ficha, e)) return;
     t.value = x.situacao;
     diz(e?.m || FALHA, 1);
   }

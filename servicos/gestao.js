@@ -11,13 +11,12 @@ export const criarServicos = ({ rpc, dados }) => {
     estudos: 'estudo_salvar',
   };
   const AGENDA = ['atendimentos', 'supervisoes', 'reunioes'];
-  // Quando o banco recusa, a lista é buscada de novo, porque a recusa costuma ser sinal de tela desatualizada.
+  // Quando o banco recusa, a lista é buscada de novo, porque a recusa costuma ser sinal de tela desatualizada. "relido" avisa quando ela chegou.
   const chama = async (c, nome, p) => {
     try {
       return await rpc(nome, p);
     } catch (e) {
-      dados.recarregar([c]).catch(() => {});
-      throw e;
+      throw { ...e, relido: dados.recarregar([c]).catch(() => {}) };
     }
   };
   // Serviços que devolvem o cadastro como ficou gravado.
@@ -97,8 +96,8 @@ export const criarServicos = ({ rpc, dados }) => {
       await grava('pacientes', id, 'paciente_salvar', { p_dados, p_versao, p_cancelar });
       if (p_cancelar) await dados.recarregar(['atendimentos']).catch(() => {});
     },
-    situacao: (id, p_situacao) => grava('atendimentos', id, 'atendimento_situacao', { p_situacao }),
-    responder: (id, p_situacao, p_resposta) => grava('supervisoes', id, 'supervisao_responder', { p_situacao, p_resposta }),
+    situacao: (id, p_situacao, p_versao) => grava('atendimentos', id, 'atendimento_situacao', { p_situacao, p_versao }),
+    responder: (id, p_situacao, p_resposta, p_versao) => grava('supervisoes', id, 'supervisao_responder', { p_situacao, p_resposta, p_versao }),
     transferir: (id, p_clinica, p_data) => grava('pacientes', id, 'paciente_transferir', { p_clinica, p_data }),
     autorizar: id => grava('estagiarios', id, 'estagiario_autorizar', {}),
     recusar: async id => {

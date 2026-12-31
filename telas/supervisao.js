@@ -14,10 +14,13 @@ import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=84';
 export const pedidos = () => daClinica('supervisoes').filter(s => s.situacao === 'Pedida');
 export const avisoVencido = s => (pedidoVencido(s) ? 'O horário deste pedido já passou. Confirme só se a supervisão aconteceu. Se não, recuse.' : '');
 // O pedido antes do início ou depois do término previsto só recebe um aviso. Recusada ou cancelada, a data já não importa.
-export const avisoDoTermino = s => (supervisaoVale(s) ? avisoPeriodo(
+export const avisoDoTermino = s =>
+  supervisaoVale(s)
+    ? avisoPeriodo(
         estado.dados.estagiarios.find(e => e.id === s.estagiario),
         s.data,
-      ) : '');
+      )
+    : '';
 // Reunião no horário do pedido: não impede a confirmação.
 export const avisoDaReuniao = s => {
   const t = s.situacao === 'Pedida' ? avisoReuniao(agenda(), 'supervisoes', s.id, s) : '';
@@ -44,21 +47,29 @@ export function listaPedidos() {
     : '';
 }
 // Resposta ao pedido de supervisão. Confirmar confere os conflitos, porque a agenda pode ter mudado depois do pedido.
-export async function respondeSup(f, b) {
+// "refaz" é refazFicha(), de ficha.js, que já depende deste arquivo.
+export async function respondeSup(f, b, refaz) {
   const x = estado.dados.supervisoes.find(s => s.id === f.dataset.id);
   if (!x || !b) return;
   const novo = { ...x, situacao: b.value, resposta: f.resposta.value.trim() },
     cf = conflito(agenda(), x.id, novo, 'supervisoes'),
-    bs = [...f.querySelectorAll('button')];
+    bs = [...f.querySelectorAll('button')],
+    ficha = estado.ficha;
   const diz = m => mostraErro($('ferro'), m);
   if (cf) return diz(cf.m);
   bs.forEach(y => (y.disabled = true));
   try {
     if (estado.demo) gravaNoExemplo('supervisoes', x.id, novo);
-    else await servico().responder(x.id, novo.situacao, novo.resposta);
+    else await servico().responder(x.id, novo.situacao, novo.resposta, ficha?.versao ?? null);
     fecha();
     toast(b.value === 'Confirmada' ? 'Supervisão confirmada.' : 'Pedido recusado.');
   } catch (e) {
+    // A resposta escrita continua no formulário.
+    if (await refaz(ficha, e)) {
+      const r = $('fresp')?.resposta;
+      if (r) r.value = novo.resposta;
+      return;
+    }
     diz(e?.m || FALHA);
     bs.forEach(y => (y.disabled = false));
   }

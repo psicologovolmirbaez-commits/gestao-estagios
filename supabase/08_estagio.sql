@@ -60,6 +60,12 @@ begin
   perform privado.estagio_excluir(p_id);
 end $$;
 
+-- A reunião passou quando termina. Sem duração, conta 1 hora, como na agenda. Sem horário, a de hoje já conta como passada: tirar um nome a mais é mais fácil que recuperar uma presença.
+create or replace function privado.reuniao_passou(p jsonb) returns boolean language sql stable set search_path = '' as $$
+  select case when coalesce(p->>'hora', '') = '' then p->>'data' <= privado.hoje()
+    else ((p->>'data') || ' ' || (p->>'hora'))::timestamp + coalesce(nullif(p->>'duracao', '')::numeric, 60) * interval '1 minute' <= now() at time zone 'America/Sao_Paulo' end
+$$;
+
 -- O que o estagiário ainda tem pela frente e o que acontece com cada coisa quando sai. A ausência dele não mexe na agenda do psicólogo:
 -- o que é em conjunto fica só com o psicólogo, que já estava ocupado naquele horário, e o que era só do estagiário é cancelado.
 create or replace function privado.saida(p_id text) returns table (colecao text, id text, dados jsonb, atualizado_em timestamptz, efeito text)
@@ -69,7 +75,7 @@ create or replace function privado.saida(p_id text) returns table (colecao text,
   from public.registros r
   where (r.colecao = 'atendimentos' and r.dados->>'estagiario' = p_id and privado.situacao_atendimento(r.dados) = 'Agendado')
     or (r.colecao = 'supervisoes' and r.dados->>'estagiario' = p_id and r.dados->>'situacao' in ('Pedida', 'Confirmada') and privado.situacao_atendimento(r.dados - 'situacao') = 'Agendado')
-    or (r.colecao = 'reunioes' and r.dados->'presentes' ? p_id and r.dados->>'data' >= (now() at time zone 'America/Sao_Paulo')::date::text)
+    or (r.colecao = 'reunioes' and r.dados->'presentes' ? p_id and not privado.reuniao_passou(r.dados))
 $$;
 
 -- Identifica o que foi mostrado na tela. Se a agenda mudar antes da confirmação, a marca muda e é preciso conferir de novo.
@@ -82,7 +88,7 @@ create or replace function privado.saida_historico(p_id text) returns text[] lan
   with n (ordem, n, um, varios) as (
     select 1, count(*), 'atendimento', 'atendimentos' from public.registros where colecao = 'atendimentos' and dados->>'estagiario' = p_id and privado.situacao_atendimento(dados) in ('Realizado', 'Faltou')
     union all select 2, count(*), 'supervisão', 'supervisões' from public.registros where colecao = 'supervisoes' and dados->>'estagiario' = p_id and dados->>'situacao' = 'Confirmada' and privado.situacao_atendimento(dados - 'situacao') = 'Realizado'
-    union all select 3, count(*), 'reunião', 'reuniões' from public.registros where colecao = 'reunioes' and dados->'presentes' ? p_id and dados->>'data' < (now() at time zone 'America/Sao_Paulo')::date::text
+    union all select 3, count(*), 'reunião', 'reuniões' from public.registros where colecao = 'reunioes' and dados->'presentes' ? p_id and privado.reuniao_passou(dados)
     union all select 4, count(*), 'registro de horas', 'registros de horas' from public.registros where colecao = 'horas' and dados->>'estagiario' = p_id
     union all select 5, count(*), 'relatório', 'relatórios' from public.relatorios where estagiario = p_id)
   select coalesce(array_agg(n || ' ' || case n when 1 then um else varios end order by ordem), '{}') from n where n > 0
@@ -174,7 +180,7 @@ create or replace function privado.reabertura(p_id text) returns table (colecao 
     where h.acao = 'alterou' and h.colecao in ('atendimentos', 'supervisoes', 'reunioes') and (h.antes->>'estagiario' = p_id or h.antes->'presentes' ? p_id))
   select m.colecao, m.id, m.antes, m.depois, m.atualizado_em, coalesce(case
     when m.dados is null then 'Foi excluído depois do encerramento.'
-    when case when m.colecao = 'reunioes' then m.antes->>'data' < privado.hoje() else privado.situacao_atendimento(m.antes - 'situacao') <> 'Agendado' end then 'A data já passou.'
+    when case when m.colecao = 'reunioes' then privado.reuniao_passou(m.antes) else privado.situacao_atendimento(m.antes - 'situacao') <> 'Agendado' end then 'A data já passou.'
     -- Na reunião, o nome de outro estagiário ou a pauta podem ter mudado: só este nome volta.
     when case when m.colecao = 'reunioes' then m.dados->'presentes' ? p_id or m.dados - array['presentes','pauta','encaminhamentos'] <> m.depois - array['presentes','pauta','encaminhamentos'] else m.dados <> m.depois end then 'Foi alterado depois do encerramento.'
     when m.clinica <> m.antes->>'clinica' then 'O estagiário mudou de clínica.'

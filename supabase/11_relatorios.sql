@@ -99,8 +99,9 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- p_versao é a versão que o psicólogo tinha aberta. Se o aluno enviou outra depois, nada é gravado.
-create or replace function public.relatorio_avaliar(p_id uuid, p_versao uuid, p_situacao text, p_nota numeric, p_comentario text) returns void
+-- p_versao é a versão que o psicólogo tinha aberta, e p_avaliado, a data da última avaliação que ele viu. Se o aluno enviou outra ou alguém avaliou depois, nada é gravado.
+-- "Em avaliação" só marca que o arquivo foi visto, e não desfaz uma avaliação. Devolve a situação em que ficou.
+create or replace function public.relatorio_avaliar(p_id uuid, p_versao uuid, p_situacao text, p_nota numeric, p_comentario text, p_avaliado timestamptz) returns text
   language plpgsql security definer set search_path = '' as $$
 declare v public.relatorios; v_c text := nullif(trim(p_comentario), ''); v_ultima uuid;
 begin
@@ -111,12 +112,15 @@ begin
   if v_ultima is distinct from p_versao then raise exception 'O aluno enviou uma nova versão deste relatório. Abra de novo para avaliar.'; end if;
   if p_situacao not in ('Em avaliação','Devolvido','Aprovado') then raise exception 'Situação inválida.'; end if;
   if p_situacao = 'Em avaliação' then
+    if v.situacao <> 'Enviado' then return v.situacao; end if;
     update public.relatorios set situacao = p_situacao where id = p_id;
-    return;
+    return p_situacao;
   end if;
+  if v.avaliado_em is distinct from p_avaliado then raise exception 'Este relatório foi avaliado depois que você abriu. Abra de novo para ver como está.'; end if;
   if p_situacao = 'Devolvido' and v_c is null then raise exception 'Escreva o que precisa ser corrigido.'; end if;
-  update public.relatorios set situacao = p_situacao, nota = p_nota, comentario = v_c, avaliado_em = now() where id = p_id;
+  update public.relatorios set situacao = p_situacao, nota = p_nota, comentario = v_c, avaliado_em = clock_timestamp() where id = p_id;
   update public.relatorio_versoes set comentario = v_c where id = v_ultima;
+  return p_situacao;
 end $$;
 
 -- Nomes de quem fez o relatório semanal junto. É só uma informação para o psicólogo: os colegas não ganham acesso ao relatório.

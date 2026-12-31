@@ -136,7 +136,15 @@ await esp(e, 1800);
 ok('relatório enviado', /Relatório enviado/.test(await txt(e, '#toast')) && Object.keys(drive).length === 1, [await txt(e, '#dlg'), Object.keys(drive)]);
 const id = sql('select id from relatorios');
 const ultima = () => sql('select id from relatorio_versoes order by numero desc limit 1');
-const av = (sit, nota, com) => rpc('adm@x.com', 'relatorio_avaliar', { p_id: id, p_versao: ultima(), p_situacao: sit, p_nota: nota, p_comentario: com });
+const av = (sit, nota, com) =>
+  rpc('adm@x.com', 'relatorio_avaliar', {
+    p_id: id,
+    p_versao: ultima(),
+    p_situacao: sit,
+    p_nota: nota,
+    p_comentario: com,
+    p_avaliado: sql(`select avaliado_em from relatorios where id='${id}'`) || null,
+  });
 await a.reload();
 await esp(a, 1500);
 await vai(a, 'relatorios');

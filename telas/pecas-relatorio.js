@@ -64,7 +64,8 @@ export const baixa = async v => {
 // Ver o arquivo muda "Enviado" para "Em avaliação". Quem aprova ou devolve espera esta gravação terminar.
 export const marcaVisto = r => {
   if (estado.adm && r.situacao === 'Enviado')
-    marca = lido.sistema.avaliar(r.id, r.relatorio_versoes[0]?.id, 'Em avaliação', null, null).then(() => {
+    marca = lido.sistema.avaliar(r.id, r.relatorio_versoes[0]?.id, 'Em avaliação', null, null, null).then(agora => {
+      if (!['Enviado', 'Em avaliação'].includes(agora)) throw { m: 'Outra pessoa já avaliou este relatório.' };
       if (r.situacao !== 'Enviado') return;
       r.situacao = 'Em avaliação';
       pinta();
@@ -94,7 +95,10 @@ export async function abreArquivo(b, trocou) {
       a.click();
     }
     setTimeout(() => URL.revokeObjectURL(u), 60000);
-    await marcaVisto(r);
+    // O arquivo já abriu: se a lista estava antiga, só ela se atualiza.
+    await marcaVisto(r).catch(async x => {
+      if (!(await trocou?.(r))) toast(textoDoErro(x));
+    });
   } catch (x) {
     aba?.close();
     if (!(await trocou?.(r))) toast(textoDoErro(x));

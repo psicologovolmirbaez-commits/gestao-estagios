@@ -24,15 +24,15 @@ select t.como('adm@x.com') \g /dev/null
 set role authenticated;
 
 \echo --- Cancelado que ainda não passou
-select t.recusa('paciente com alta', $$select atendimento_situacao('a1', 'Agendado')$$, 'não está mais em tratamento');
+select t.recusa('paciente com alta', $$select atendimento_situacao('a1', 'Agendado', t.versao('atendimentos', 'a1'))$$, 'não está mais em tratamento');
 select t.recusa('nem pelo formulário', $$select atendimento_salvar('a1', t.dado('atendimentos','a1') || '{"situacao":"Agendado"}', t.versao('atendimentos','a1'))$$, 'não está mais em tratamento');
-select t.recusa('estagiário encerrado', $$select atendimento_situacao('a2', 'Agendado')$$, 'não está mais ativo');
+select t.recusa('estagiário encerrado', $$select atendimento_situacao('a2', 'Agendado', t.versao('atendimentos', 'a2'))$$, 'não está mais ativo');
 select t.recusa('nem pelo formulário', $$select atendimento_salvar('a2', t.dado('atendimentos','a2') || '{"situacao":"Agendado"}', t.versao('atendimentos','a2'))$$, 'não está mais ativo');
-select t.recusa('paciente excluído', $$select atendimento_situacao('a3', 'Agendado')$$, 'foi excluído');
-select t.ok('com os dois em dia, volta', atendimento_situacao('a4', 'Agendado')->'dados'->>'situacao' = 'Agendado');
+select t.recusa('paciente excluído', $$select atendimento_situacao('a3', 'Agendado', t.versao('atendimentos', 'a3'))$$, 'foi excluído');
+select t.ok('com os dois em dia, volta', atendimento_situacao('a4', 'Agendado', t.versao('atendimentos', 'a4'))->'dados'->>'situacao' = 'Agendado');
 select t.ok('anotar sem tirar de cancelado', atendimento_salvar('a1', t.dado('atendimentos','a1') || '{"obs":"x"}', t.versao('atendimentos','a1'))->'dados'->>'situacao' = 'Cancelado');
 select t.ok('só com o psicólogo, volta', atendimento_salvar('a2', t.dado('atendimentos','a2') || '{"situacao":"Agendado","estagiario":""}', t.versao('atendimentos','a2'))->'dados'->>'situacao' = 'Agendado');
-select t.ok('o que já passou pode ser corrigido', atendimento_situacao('a5', 'Realizado')->'dados'->>'situacao' = 'Realizado');
+select t.ok('o que já passou pode ser corrigido', atendimento_situacao('a5', 'Realizado', t.versao('atendimentos', 'a5'))->'dados'->>'situacao' = 'Realizado');
 select t.recusa('supervisão de estagiário encerrado', $$select supervisao_salvar('i1', t.dado('supervisoes','i1') || '{"situacao":"Confirmada"}', t.versao('supervisoes','i1'))$$, 'Esta supervisão não pode voltar');
 select t.ok('supervisão de estagiário ativo volta', supervisao_salvar('i2', t.dado('supervisoes','i2') || '{"situacao":"Confirmada"}', t.versao('supervisoes','i2'))->'dados'->>'situacao' = 'Confirmada');
 
@@ -40,9 +40,9 @@ select t.recusa('recusada de estagiário encerrado não vira confirmada', $$sele
 
 \echo --- "Realizado" só porque ninguém mudou a tempo
 select t.ok('com os dois em dia, remarca para a frente', t.muda('atendimentos', 'b1', '{"data":"2040-05-10"}')->>'situacao' = 'Agendado');
-select t.ok('de quem saiu, cancela', atendimento_situacao('b2', 'Cancelado')->'dados'->>'situacao' = 'Cancelado');
-select t.ok('marca falta', atendimento_situacao('b2', 'Faltou')->'dados'->>'situacao' = 'Faltou');
-select t.ok('volta a realizado', atendimento_situacao('b2', 'Realizado')->'dados'->>'situacao' = 'Realizado');
+select t.ok('de quem saiu, cancela', atendimento_situacao('b2', 'Cancelado', t.versao('atendimentos', 'b2'))->'dados'->>'situacao' = 'Cancelado');
+select t.ok('marca falta', atendimento_situacao('b2', 'Faltou', t.versao('atendimentos', 'b2'))->'dados'->>'situacao' = 'Faltou');
+select t.ok('volta a realizado', atendimento_situacao('b2', 'Realizado', t.versao('atendimentos', 'b2'))->'dados'->>'situacao' = 'Realizado');
 select t.ok('corrige a data para outro dia que já passou', t.muda('atendimentos', 'b2', '{"data":"2026-02-20","hora":"09:00","obs":"x"}')->>'data' = '2026-02-20');
 select t.ok('ou para uma data que ainda vem', t.muda('atendimentos', 'b2', '{"data":"2040-05-11"}')->>'situacao' = 'Agendado');
 
@@ -58,10 +58,10 @@ select t.ok('o futuro de quem está em dia volta', t.dado('atendimentos','c4')->
 \echo --- O aluno do básico cancela, mas não pede
 reset role; select t.como('e2@x.com') \g /dev/null
 set role authenticated;
-select t.recusa('a de outro aluno, não', $$select supervisao_cancelar('i4')$$, 'não pode mais ser cancelada');
-select supervisao_cancelar('i3') \g /dev/null
+select t.recusa('a de outro aluno, não', $$select supervisao_cancelar('i4', t.versao('supervisoes', 'i4'))$$, 'não pode mais ser cancelada');
+select supervisao_cancelar('i3', t.versao('supervisoes', 'i3')) \g /dev/null
 select t.ok('cancela a própria', t.dado('supervisoes','i3')->>'situacao' = 'Cancelada');
 select t.recusa('continua sem pedir', $$select supervisao_horarios(null, false)$$, 'só para o estágio específico');
 reset role; select t.como('ninguem@x.com') \g /dev/null
 set role authenticated;
-select t.recusa('conta sem acesso', $$select supervisao_cancelar('i4')$$, 'Conta sem acesso');
+select t.recusa('conta sem acesso', $$select supervisao_cancelar('i4', t.versao('supervisoes', 'i4'))$$, 'Conta sem acesso');

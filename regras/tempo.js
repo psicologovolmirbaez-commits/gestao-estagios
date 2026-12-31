@@ -117,6 +117,12 @@ export const textoExcessos = ({ dias, semanas }) => {
   ];
   return l.slice(0, 5).join('; ') + (l.length > 5 ? `; e mais ${l.length - 5}` : '');
 };
+// Início do tratamento a mais de 3 meses de hoje: costuma ser o ano digitado errado. Só avisa.
+export const avisoInicioDistante = (inicio, hoje) => {
+  const [a, m, d] = hoje.split('-').map(Number),
+    limite = new Date(Date.UTC(a, m + 2, d)).toISOString().slice(0, 10);
+  return inicio > limite ? 'O início do tratamento está a mais de 3 meses de hoje. Confira o ano. Você pode salvar assim mesmo.' : '';
+};
 // O registro de horas não pode ser de antes do estágio. Mudou aqui, mude também public.horas_salvar no banco.
 export const antesDoInicio = (inicio, data) =>
   inicio && data && data < inicio

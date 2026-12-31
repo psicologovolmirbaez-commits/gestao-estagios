@@ -106,25 +106,26 @@ async function mostraPdf(r, v) {
 }
 // O que o psicólogo escreveu e ainda não salvou, por relatório. Fica só na memória da página, porque pode citar pacientes.
 const rascunhos = new Map();
-// O aluno pode enviar outra versão com a lista ou o relatório já abertos. Se foi isso, reabre com a nova e devolve true.
+// Com a lista ou o relatório já abertos, o aluno pode enviar outra versão e outro administrador pode avaliar. Se foi isso, reabre como está agora e devolve true.
 export async function trocaVersao(r) {
   const l = await lido.sistema.relatorios().catch(() => null),
     n = l?.find(x => x.id === r.id),
     de = r.relatorio_versoes[0];
-  if (!n || n.relatorio_versoes[0]?.id === de?.id) return false;
+  const avaliou = !!n && n.avaliado_em !== r.avaliado_em && !!n.avaliado_em;
+  if (!n || (n.relatorio_versoes[0]?.id === de?.id && !avaliou)) return false;
   lido.relatorios = l;
   pinta();
-  if ($('dlg').querySelector(`[data-relexc="${CSS.escape(r.id)}"]`)) formAvalia(r.id, de?.numero);
+  if ($('dlg').querySelector(`[data-relexc="${CSS.escape(r.id)}"]`)) formAvalia(r.id, de?.numero, avaliou);
   return true;
 }
-const avisoVersao = (d, v, antiga) => {
+const avisoVersao = (d, v, antiga, avaliado) => {
   const nova = v && (antiga ?? d?.numero) !== undefined && (antiga ?? d.numero) !== v.numero,
-    titulo = nova ? `O aluno enviou a versão ${+v.numero}` : 'Avaliação não terminada';
-  if (!d && !nova) return '';
-  return `<div class="cfg avr" role="status"><div><b>${titulo}</b><p>${d ? (nova ? `Nada foi salvo ainda. Quer manter o que você escreveu sobre a versão ${+d.numero}?` : 'Quer manter o que você escreveu?') : 'Ela já está aberta aqui.'}</p></div>${d ? '<div class="bar" style="margin:0"><button type="button" data-rasc="">Apagar</button><button type="button" class="pri" data-rasc="1">Manter</button></div>' : ''}</div>`;
+    titulo = nova ? `O aluno enviou a versão ${+v.numero}` : avaliado ? `Outra pessoa já avaliou: ${esc(avaliado)}` : 'Avaliação não terminada';
+  if (!d && !nova && !avaliado) return '';
+  return `<div class="cfg avr" role="status"><div><b>${titulo}</b><p>${d ? (nova ? `Nada foi salvo ainda. Quer manter o que você escreveu sobre a versão ${+d.numero}?` : avaliado ? 'Nada seu foi salvo ainda. Quer manter o que você escreveu?' : 'Quer manter o que você escreveu?') : nova ? 'Ela já está aberta aqui.' : 'A avaliação dela aparece aqui.'}</p></div>${d ? '<div class="bar" style="margin:0"><button type="button" data-rasc="">Apagar</button><button type="button" class="pri" data-rasc="1">Manter</button></div>' : ''}</div>`;
 };
 // "antiga" é o número da versão que estava aberta quando chegou outra.
-export function formAvalia(id, antiga) {
+export function formAvalia(id, antiga, avaliou) {
   const r = lido.relatorios.find(x => x.id === id);
   if (!r) return;
   const e = dono(r),
@@ -136,7 +137,7 @@ export function formAvalia(id, antiga) {
     antes = anteriores(r, 'Seu comentário');
   const campos = `<label class="f">Comentário<textarea name="comentario" maxlength="5000">${esc(comentario)}</textarea><em>Obrigatório para devolver. O estagiário lê este texto.</em></label><label class="f nt">Nota de 0 a 10 <span class="op">(opcional)</span><input name="nota" type="number" min="0" max="10" step="0.1" value="${esc(nota)}"></label>`;
   abreDialogo(
-    `<form class="largo relat"${lado ? ' id="compdf"' : ''}><h2 id="dt">${esc(tituloDe(r))}</h2><p>${e ? `<span class="cl ${esc(e.clinica)}"><i class="pt"></i><b>${esc(e.nome)}</b></span>` : 'Ficha excluída'} <span>${esc(r.periodo)}</span> ${selo(r.situacao)}${r.colegas ? `<br>Em grupo com ${esc(r.colegas)}` : ''}</p>${avisoVersao(d, v, antiga)}<div class="av2">${lado ? `<div class="pdf"><p role="status">Abrindo o arquivo…</p></div><div><p class="vs"><span>Versão ${+v.numero}, ${esc(dataCurta(v.criada_em))}</span>${abreVersao(v, 'Abrir em outra aba')}</p>${campos}${antes}</div>` : `<div>${v ? arquivo(v) : ''}${antes}</div><div>${campos}</div>`}</div><p class="err" id="ferro" role="alert" hidden></p><div class="act"><button type="button" class="bad" data-relexc="${esc(r.id)}">Excluir</button><button class="r" value="Devolvido">Devolver</button><button class="pri" id="ok" value="Aprovado">Aprovar</button></div></form>`,
+    `<form class="largo relat"${lado ? ' id="compdf"' : ''}><h2 id="dt">${esc(tituloDe(r))}</h2><p>${e ? `<span class="cl ${esc(e.clinica)}"><i class="pt"></i><b>${esc(e.nome)}</b></span>` : 'Ficha excluída'} <span>${esc(r.periodo)}</span> ${selo(r.situacao)}${r.colegas ? `<br>Em grupo com ${esc(r.colegas)}` : ''}</p>${avisoVersao(d, v, antiga, avaliou && r.situacao)}<div class="av2">${lado ? `<div class="pdf"><p role="status">Abrindo o arquivo…</p></div><div><p class="vs"><span>Versão ${+v.numero}, ${esc(dataCurta(v.criada_em))}</span>${abreVersao(v, 'Abrir em outra aba')}</p>${campos}${antes}</div>` : `<div>${v ? arquivo(v) : ''}${antes}</div><div>${campos}</div>`}</div><p class="err" id="ferro" role="alert" hidden></p><div class="act"><button type="button" class="bad" data-relexc="${esc(r.id)}">Excluir</button><button class="r" value="Devolvido">Devolver</button><button class="pri" id="ok" value="Aprovado">Aprovar</button></div></form>`,
   );
   const f = $('dlg').querySelector('form');
   f.addEventListener('input', () => {
@@ -161,7 +162,7 @@ export function formAvalia(id, antiga) {
     if (s === 'Devolvido' && !f.get('comentario').trim()) throw { m: 'Escreva o que precisa ser corrigido.' };
     await marca.catch(() => {});
     try {
-      await lido.sistema.avaliar(r.id, v?.id, s, f.get('nota') === '' ? null : +f.get('nota'), f.get('comentario'));
+      await lido.sistema.avaliar(r.id, v?.id, s, f.get('nota') === '' ? null : +f.get('nota'), f.get('comentario'), r.avaliado_em);
     } catch (x) {
       if (await trocaVersao(r)) return;
       throw x;

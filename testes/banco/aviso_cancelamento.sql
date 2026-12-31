@@ -8,7 +8,7 @@ select supervisao_salvar(i, t.su(jsonb_build_object('hora', h, 'estagiario', e))
 select supervisao_salvar('s1', t.dado('supervisoes','s1') || '{"situacao":"Cancelada"}', t.versao('supervisoes','s1')) \g /dev/null
 select supervisao_salvar('s4', t.dado('supervisoes','s4') || '{"situacao":"Cancelada"}', t.versao('supervisoes','s4')) \g /dev/null
 select t.como('e1@x.com') \g /dev/null
-select supervisao_cancelar('s2') \g /dev/null
+select supervisao_cancelar('s2', t.versao('supervisoes', 's2')) \g /dev/null
 select t.ok('cancelada pelo psicólogo avisa', t.avisar('s1'));
 select t.ok('cancelada pelo próprio estagiário não avisa', t.avisar('s2') = false);
 select t.ok('confirmada não leva a marca', t.avisar('s3') = false);
@@ -52,7 +52,7 @@ reset role; create temp table ped as select id from public.registros where colec
 select t.ok('o pedido entrou', (select count(*) = 1 from ped));
 select t.como('adm@x.com') \g /dev/null
 select t.recusa('pedida não se exclui', $$select cadastro_excluir('supervisoes', (select id from ped), t.versao('supervisoes', (select id from ped)))$$, 'pedida pelo estagiário');
-select supervisao_responder((select id from ped), 'Confirmada', '') \g /dev/null
+select supervisao_responder((select id from ped), 'Confirmada', '', t.versao('supervisoes', (select id from ped))) \g /dev/null
 select t.recusa('nem depois de confirmada', $$select cadastro_excluir('supervisoes', (select id from ped), t.versao('supervisoes', (select id from ped)))$$, 'pedida pelo estagiário');
 select supervisao_salvar(id, t.dado('supervisoes', id) || '{"situacao":"Cancelada"}', t.versao('supervisoes', id)) from ped \g /dev/null
 select t.recusa('nem cancelada', $$select cadastro_excluir('supervisoes', (select id from ped), t.versao('supervisoes', (select id from ped)))$$, 'pedida pelo estagiário');

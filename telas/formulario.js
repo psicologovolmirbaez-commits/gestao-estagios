@@ -1,7 +1,7 @@
 // Formulário de inclusão e edição dos cadastros.
 import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=84';
 import { ligaNumero, mostraErro } from '../base/campo.js?v=84';
-import { dataBr } from '../base/datas.js?v=84';
+import { dataBr, hoje } from '../base/datas.js?v=84';
 import { fecha } from '../base/dialogo.js?v=84';
 import { $, BOTAO_FECHAR, esc, pedeOutroClique, toast } from '../base/dom.js?v=84';
 import { estado } from '../base/estado.js?v=84';
@@ -13,8 +13,9 @@ import { lePreferencia } from '../regras/preferencia.js?v=84';
 import { avisoNomeRepetido, mesmoNome } from '../regras/repetidos.js?v=84';
 import { seguintes } from '../regras/repeticao.js?v=84';
 import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=84';
-import { confereLimite } from '../regras/tempo.js?v=84';
+import { avisoInicioDistante, confereLimite } from '../regras/tempo.js?v=84';
 import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=84';
+import { refazFicha } from './ficha.js?v=84';
 import { contaAtendimentos, datasDoFormulario, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=84';
 import { abreSaida } from './saida.js?v=84';
 import { semVolta } from './sem-volta.js?v=84';
@@ -129,6 +130,7 @@ function veAviso() {
   let t = '';
   if (['pacientes', 'faculdades'].includes(c)) {
     if (!id || mesmoNome(x.nome) !== mesmoNome(base.nome)) t = avisoNomeRepetido(c, estado.dados[c], id, x.nome);
+    if (c === 'pacientes' && (!id || x.inicio !== base.inicio)) t = [t, avisoInicioDistante(x.inicio, hoje())].filter(Boolean).join(' ');
   } else {
     const l = (c === 'atendimentos' ? datasDoFormulario(x) : [x.data])
       .map(data => ({ data, m: avisoReuniao(agenda(), c, id, { ...x, data }) }))
@@ -213,7 +215,7 @@ function leFormulario() {
 $('dlg').addEventListener('submit', async e => {
   e.preventDefault();
   if (e.target.id === 'ftransf') return transfere(e.target.dataset.id);
-  if (e.target.id === 'fresp') return respondeSup(e.target, e.submitter);
+  if (e.target.id === 'fresp') return respondeSup(e.target, e.submitter, refazFicha);
   if (!estado.edicao) return;
   const b = $('ok'),
     { c, id, base, versao } = estado.edicao,

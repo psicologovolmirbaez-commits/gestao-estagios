@@ -113,7 +113,8 @@ begin
   if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
   return (select privado.so_campos(r.dados, privado.campos_da_pessoa() || array['semestre','modalidade','tipo','clinica','inicio','fim','encerrado','meta','semanal','dias','ampliada','conferido','mudou','novoInicio','novoFim','novoMeta','novoSemanal','novoDias','supDia','supHora','supDia2','supHora2','supForma'])
       || jsonb_build_object('faculdade', (select f.dados->>'nome' from public.registros f where f.colecao = 'faculdades' and f.id = r.dados->>'faculdade'),
-        'pediuExclusao', (select quando from public.pedidos_exclusao where estagiario = v_est))
+        'pediuExclusao', (select quando from public.pedidos_exclusao where estagiario = v_est),
+        'versao', privado.versao_de('pessoas', privado.dados_de('estagiarios', v_est)->>'pessoa'))
     from privado.fichas r where r.id = v_est);
 end $$;
 
@@ -134,8 +135,8 @@ begin
   delete from public.pedidos_exclusao where estagiario = v_est;
 end $$;
 
--- Só o contato. Qualquer outro campo que vier no pedido é ignorado.
-create or replace function public.meus_dados_salvar(p_dados jsonb) returns void language plpgsql security definer set search_path = '' as $$
+-- Só o contato. Qualquer outro campo que vier no pedido é ignorado. p_versao é a "versao" de meus_dados: o aluno não grava por cima do que o administrador corrigiu.
+create or replace function public.meus_dados_salvar(p_dados jsonb, p_versao timestamptz) returns timestamptz language plpgsql security definer set search_path = '' as $$
 declare v_est text := privado.meu_estagiario(); v jsonb; v_pessoa text;
 begin
   if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
@@ -143,7 +144,9 @@ begin
   v := privado.contato_conferido(p_dados);
   v_pessoa := privado.dados_de('estagiarios', v_est)->>'pessoa';
   perform 1 from public.registros where colecao = 'pessoas' and id = v_pessoa for update;
+  if privado.versao_de('pessoas', v_pessoa) is distinct from p_versao then raise exception 'Seus dados mudaram depois que você abriu a página. Confira e salve de novo.'; end if;
   perform privado.pessoa_gravar(v_pessoa, privado.dados_de('pessoas', v_pessoa) || v);
+  return privado.versao_de('pessoas', v_pessoa);
 end $$;
 
 -- Datas e horas. Antes da primeira conferência, o que o aluno informa já vale; depois, espera o psicólogo. Voltar ao conferido desfaz o pedido.
@@ -195,7 +198,7 @@ begin
       from public.registros where colecao = 'reunioes' and dados->'presentes' ? v_est and dados->>'data' between v_de and v_ate),
     -- As supervisões da semana e todas as que ainda vão acontecer, para acompanhar os pedidos.
     'supervisoes', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'data', dados->>'data', 'hora', dados->>'hora', 'duracao', dados->'duracao', 'clinica', dados->>'clinica',
-        'forma', dados->>'forma', 'situacao', dados->>'situacao', 'resposta', dados->>'resposta',
+        'forma', dados->>'forma', 'situacao', dados->>'situacao', 'resposta', dados->>'resposta', 'versao', atualizado_em,
         -- Cancelada por outra pessoa: só essa vira aviso. Quem cancelou sai do histórico.
         'avisar', dados->>'situacao' = 'Cancelada' and coalesce((select h.quem <> privado.quem() from public.historico h where h.colecao = 'supervisoes' and h.registro = s.id
           and h.acao = 'alterou' and h.depois->>'situacao' = 'Cancelada' and h.antes->>'situacao' <> 'Cancelada' order by h.id desc limit 1), false)) order by dados->>'data', dados->>'hora'), '[]')

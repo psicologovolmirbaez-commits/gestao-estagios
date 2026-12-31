@@ -69,7 +69,7 @@ $$;
 create or replace function public.atendimento_salvar(p_id text, p_dados jsonb, p_versao timestamptz) returns jsonb language sql security definer set search_path = '' as $$ select privado.salvar('atendimentos', p_id, p_dados, p_versao) $$;
 
 -- Troca só a situação. O resto do atendimento fica como está no banco, mesmo que a tela esteja desatualizada.
-create or replace function public.atendimento_situacao(p_id text, p_situacao text) returns jsonb
+create or replace function public.atendimento_situacao(p_id text, p_situacao text, p_versao timestamptz) returns jsonb
   language plpgsql security definer set search_path = '' as $$
 declare v jsonb; v_antes jsonb; v_nova timestamptz := clock_timestamp(); v_aviso text;
 begin
@@ -78,6 +78,7 @@ begin
   if coalesce(p_situacao, '') <> all (array['Agendado','Realizado','Faltou','Cancelado']) then raise exception 'Escolha a situação.'; end if;
   select dados into v_antes from public.registros where colecao = 'atendimentos' and id = p_id for update;
   if v_antes is null then raise exception 'Este atendimento não existe mais.'; end if;
+  perform privado.conferir_versao('atendimentos', p_id, p_versao);
   v := v_antes || jsonb_build_object('situacao', p_situacao);
   perform privado.conferir_falta(v);
   v := v || jsonb_build_object('situacao', privado.situacao_atendimento(v));

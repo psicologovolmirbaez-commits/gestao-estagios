@@ -26,6 +26,24 @@ const soVer = d => {
     ['Carga horária total', d.meta && fh(+d.meta)],
   ])}${bloco('Dados pessoais', campos(CAMPOS_DA_PESSOA.filter(k => !k.startsWith('urg'))))}${bloco('Contato de emergência', campos(CAMPOS_DA_PESSOA.filter(k => k.startsWith('urg'))))}</div>`;
 };
+// Se o administrador corrigiu algo com a página aberta, nada é gravado: o que o aluno não tinha mexido recebe a correção, e o que ele digitou continua.
+async function salvaContato(d, f) {
+  try {
+    d.versao = await lido.sistema.meusDadosSalvar(f, d.versao);
+  } catch (x) {
+    const n = await lido.sistema.meusDados().catch(() => null);
+    if (!n || n.versao === d.versao) throw x;
+    const mudou = Object.keys(f).filter(k => (n[k] || '') !== (d[k] || '')),
+      novos = Object.fromEntries(mudou.filter(k => f[k] === (d[k] || '')).map(k => [k, n[k]]));
+    d.versao = n.versao;
+    for (const k of mudou) d[k] = n[k];
+    if (!mudou.length) return salvaContato(d, f);
+    throw {
+      m: `${estado.responsavel} mudou ${mudou.map(k => ROTULO[k].l.toLowerCase()).join(', ')} enquanto esta página estava aberta. Nada foi salvo ainda. Confira e salve de novo.`,
+      novos,
+    };
+  }
+}
 // O formulário fica em entrada.js.
 export function telaDados() {
   const p = espera(lido.dados);
@@ -50,7 +68,7 @@ export function telaDados() {
           ['Clínica', d.clinica],
         ],
         async f => {
-          await lido.sistema.meusDadosSalvar(f);
+          await salvaContato(d, f);
           Object.assign(d, f);
           toast('Dados salvos.');
         },

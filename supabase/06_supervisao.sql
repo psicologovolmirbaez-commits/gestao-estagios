@@ -7,11 +7,13 @@ create or replace function privado.supervisao_regra() returns jsonb language sql
     || coalesce((select dados from public.registros where colecao = 'config' and id = 'supervisao'), '{}')
 $$;
 
-create or replace function public.supervisao_regra_salvar(p_dados jsonb) returns void language plpgsql security definer set search_path = '' as $$
+create or replace function public.supervisao_regra_salvar(p_dados jsonb, p_versao timestamptz) returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform privado.so_adm();
+  perform privado.travar_agenda();
+  if privado.versao_de('config', 'supervisao') is distinct from p_versao then raise exception 'Os horários mudaram depois que você abriu. Feche e abra de novo para ver como estão.'; end if;
   insert into public.registros (colecao, id, dados) values ('config', 'supervisao', privado.regra_conferida(p_dados))
-    on conflict (colecao, id) do update set dados = excluded.dados, atualizado_em = now();
+    on conflict (colecao, id) do update set dados = excluded.dados, atualizado_em = clock_timestamp();
 end $$;
 
 -- O que ocupa o psicólogo ou o estagiário em um período. Reunião sem duração informada conta como 1 hora. Ela não impede marcar, mas o aluno não recebe o horário dela como livre.
@@ -86,16 +88,18 @@ begin
     'duracao', privado.supervisao_regra()->'duracao', 'forma', case when p_online then 'On-line' else 'Presencial' end, 'situacao', 'Pedida', 'obs', trim(coalesce(p_obs, '')), 'resposta', ''));
 end $$;
 
--- Quem é do básico não pede, mas pode cancelar a que o psicólogo marcou.
-create or replace function public.supervisao_cancelar(p_id text) returns void
+-- Quem é do básico não pede, mas pode cancelar a que o psicólogo marcou. p_versao vem de minha_semana: se o horário mudou, o aluno vê o novo antes de cancelar.
+create or replace function public.supervisao_cancelar(p_id text, p_versao timestamptz) returns void
   language plpgsql security definer set search_path = '' as $$
-declare v_est text := privado.meu_estagiario();
+declare v_est text := privado.meu_estagiario(); v public.registros;
 begin
   if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
-  update public.registros set dados = dados || '{"situacao":"Cancelada"}', atualizado_em = now()
-    where colecao = 'supervisoes' and id = p_id and dados->>'estagiario' = v_est and dados->>'situacao' in ('Pedida', 'Confirmada')
-      and concat(dados->>'data', ' ', dados->>'hora') > to_char(now() at time zone 'America/Sao_Paulo', 'YYYY-MM-DD HH24:MI');
-  if not found then raise exception 'Esta supervisão não pode mais ser cancelada.'; end if;
+  select * into v from public.registros where colecao = 'supervisoes' and id = p_id and dados->>'estagiario' = v_est for update;
+  if v.id is null or v.dados->>'situacao' not in ('Pedida', 'Confirmada')
+    or concat(v.dados->>'data', ' ', v.dados->>'hora') <= to_char(now() at time zone 'America/Sao_Paulo', 'YYYY-MM-DD HH24:MI') then
+    raise exception 'Esta supervisão não pode mais ser cancelada.'; end if;
+  if v.atualizado_em is distinct from p_versao then raise exception 'Esta supervisão mudou depois que você abriu. Veja como está agora.'; end if;
+  update public.registros set dados = dados || '{"situacao":"Cancelada"}', atualizado_em = clock_timestamp() where colecao = 'supervisoes' and id = p_id;
 end $$;
 
 -- O código do cadastro diz de quem ele veio e nunca muda: supervisao_pedir cria com "s" e as telas do psicólogo com "i". Mesma regra de pedidaPeloAluno() em regras/atendimento.js.
@@ -104,7 +108,7 @@ create or replace function privado.pedida_pelo_estagiario(p_id text) returns boo
 create or replace function public.supervisao_salvar(p_id text, p_dados jsonb, p_versao timestamptz) returns jsonb language sql security definer set search_path = '' as $$ select privado.salvar('supervisoes', p_id, p_dados, p_versao) $$;
 
 -- Resposta ao pedido do estagiário. Só vale enquanto ele ainda espera resposta.
-create or replace function public.supervisao_responder(p_id text, p_situacao text, p_resposta text) returns jsonb
+create or replace function public.supervisao_responder(p_id text, p_situacao text, p_resposta text, p_versao timestamptz) returns jsonb
   language plpgsql security definer set search_path = '' as $$
 declare v public.registros;
 begin
@@ -116,5 +120,5 @@ begin
   if v.id is null then raise exception 'Este pedido não existe mais.'; end if;
   if v.dados->>'situacao' = 'Cancelada' then raise exception 'Este pedido foi cancelado e não pode mais ser respondido.'; end if;
   if v.dados->>'situacao' is distinct from 'Pedida' then raise exception 'Este pedido já foi respondido.'; end if;
-  return privado.gravar_evento('supervisoes', p_id, v.dados || jsonb_build_object('situacao', p_situacao, 'resposta', trim(coalesce(p_resposta, ''))), v.atualizado_em);
+  return privado.gravar_evento('supervisoes', p_id, v.dados || jsonb_build_object('situacao', p_situacao, 'resposta', trim(coalesce(p_resposta, ''))), p_versao);
 end $$;

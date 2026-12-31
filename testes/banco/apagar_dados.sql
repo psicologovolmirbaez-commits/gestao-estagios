@@ -81,7 +81,7 @@ select t.ok('o pedido foi atendido e nada resta', not exists (select 1 from pedi
 select t.ok('ainda dá para reabrir', estagiario_reabrir('e1', t.versao('estagiarios','e1'), estagiario_reabertura('e1')->>'marca', '{}')->'dados'->>'status' = 'Ativo');
 select t.como('e1@x.com') \g /dev/null
 select exclusao_pedir() \g /dev/null
-select meus_dados_salvar(meus_dados() || '{"telefone":"51988887777","cidade":"Canoas","endereco":"R","numero":"1","complemento":"C","bairro":"B","urgNome":"U","urgPar":"Outro","urgTel":"5134701234"}') \g /dev/null
+select meus_dados_salvar(meus_dados() || '{"telefone":"51988887777","cidade":"Canoas","endereco":"R","numero":"1","complemento":"C","bairro":"B","urgNome":"U","urgPar":"Outro","urgTel":"5134701234"}', (meus_dados()->>'versao')::timestamptz) \g /dev/null
 select t.como('adm@x.com') \g /dev/null
 select t.ok('sem marcar, encerra e mantém os dados', estagiario_encerrar('e1', t.versao('estagiarios','e1'), 'Afastado', '2026-12-01', estagiario_saida('e1')->>'marca')->'dados' @> '{"status":"Afastado","cidade":"Canoas"}');
 select t.ok('e o pedido sai', not exists (select 1 from pedidos_exclusao));

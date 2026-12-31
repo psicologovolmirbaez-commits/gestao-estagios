@@ -21,7 +21,7 @@ reset role; select t.como('e1@x.com') \g /dev/null
 set role authenticated;
 select t.recusa('estagiário: ' || f, 'select ' || f, 'Só o administrador') from unnest(array[
   $$estagiario_salvar('e1', t.es(), null)$$, $$faculdade_salvar('f1', '{}', null)$$, $$paciente_salvar('p1', t.pa(), null)$$, $$reuniao_salvar('r1', t.re(), null)$$, $$estudo_salvar('l1', t.li(), null)$$,
-  $$supervisao_regra_salvar('{}')$$, $$estagiario_autorizar('e1')$$, $$estagiario_recusar('e1')$$, $$paciente_transferir('p1', 'Cachoeirinha', '2026-01-01')$$, $$cadastro_excluir('pacientes', 'p1', now())$$,
+  $$supervisao_regra_salvar('{}', null)$$, $$estagiario_autorizar('e1')$$, $$estagiario_recusar('e1')$$, $$paciente_transferir('p1', 'Cachoeirinha', '2026-01-01')$$, $$cadastro_excluir('pacientes', 'p1', now())$$,
   $$exclusao_desfazer('pacientes', 'p1')$$, $$historico_recuperar(1)$$, $$copia_restaurar('[]')$$, $$estagiario_saida('e1')$$, $$estagiario_encerrar('e1', now(), 'Concluído', '2026-01-01')$$]) f;
 select t.recusa('regras internas ficam fechadas', $$select privado.salvar('pacientes', 'p1', '{}', null)$$, 'permission denied');
 reset role; set role anon;
@@ -137,9 +137,9 @@ select t.fora($f$update registros set dados = dados || '{"status":"Ativo","encer
 select t.recusa('arquivo que não foi enviado', $$select estudo_salvar('l1', t.li('{"arquivo":{"id":"nada","nome":"a.pdf","tipo":"application/pdf"}}'), null)$$, 'não chegou');
 select t.recusa('tipo de arquivo proibido', $$select estudo_salvar('l1', t.li('{"arquivo":{"id":"arq1","nome":"a.html","tipo":"text/html"}}'), null)$$, 'Confira o arquivo');
 select t.ok('material com arquivo', estudo_salvar('l1', t.li('{"arquivo":{"id":"arq1","nome":"a.pdf","tipo":"application/pdf"}}'), null)->'dados'->'arquivo'->>'id' = 'arq1');
-select t.recusa('nenhum dia de supervisão', $$select supervisao_regra_salvar('{"dias":[],"inicio":"08:00","fim":"18:00","duracao":50}')$$, 'pelo menos um dia');
-select t.recusa('período que não cabe', $$select supervisao_regra_salvar('{"dias":["Segunda"],"inicio":"08:00","fim":"08:30","duracao":50}')$$, 'caber');
-select supervisao_regra_salvar('{"dias":["Segunda"],"inicio":"08:00","fim":"12:00","duracao":50}') \g /dev/null
+select t.recusa('nenhum dia de supervisão', $$select supervisao_regra_salvar('{"dias":[],"inicio":"08:00","fim":"18:00","duracao":50}', t.versao('config', 'supervisao'))$$, 'pelo menos um dia');
+select t.recusa('período que não cabe', $$select supervisao_regra_salvar('{"dias":["Segunda"],"inicio":"08:00","fim":"08:30","duracao":50}', t.versao('config', 'supervisao'))$$, 'caber');
+select supervisao_regra_salvar('{"dias":["Segunda"],"inicio":"08:00","fim":"12:00","duracao":50}', t.versao('config', 'supervisao')) \g /dev/null
 select t.ok('salva os horários de supervisão', t.dado('config','supervisao')->>'fim' = '12:00');
 
 \echo --- Histórico

@@ -44,7 +44,7 @@ select t.ok('os seguintes andam os mesmos dias', (select string_agg(d->>'data', 
 select atendimento_salvar('b2', t.at('{"paciente":"p2","data":"2040-02-14","hora":"15:00"}'), null) \g /dev/null
 select t.recusa('conflito em um deles recusa tudo', $$select atendimento_serie_salvar(pg_temp.id(2), t.at('{"data":"2040-01-17","hora":"15:00"}'), pg_temp.v(2))$$, 'Nada foi alterado. Conflito de horário.*14/02/2040');
 select t.ok('e nenhum mudou', (select count(*) = 0 from pg_temp.lista() where d->>'hora' = '15:00'));
-select atendimento_situacao(pg_temp.id(4), 'Cancelado') \g /dev/null
+select atendimento_situacao(pg_temp.id(4), 'Cancelado', t.versao('atendimentos', pg_temp.id(4))) \g /dev/null
 select t.ok('cancela este e os seguintes, sem contar o já cancelado', atendimento_serie_salvar(pg_temp.id(3), t.dado('atendimentos', pg_temp.id(3)) || '{"situacao":"Cancelado"}', pg_temp.v(3)) = 2);
 select t.ok('os de antes continuam', (select string_agg(d->>'situacao', ',') = 'Agendado,Agendado,Cancelado,Cancelado,Cancelado' from pg_temp.lista()));
 select t.fora(format($f$update registros set dados = dados || '{"data":"2026-01-05"}' where id = %L$f$, pg_temp.id(1))) \g /dev/null

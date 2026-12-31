@@ -26,6 +26,8 @@ create function t.su(o jsonb default '{}') returns jsonb language sql as $$
 create function t.dado(c text, i text) returns jsonb language sql security definer as $$ select dados from public.registros where colecao = c and id = i and c <> 'estagiarios' union all select dados from privado.fichas where c = 'estagiarios' and id = i $$;
 create function t.versao(c text, i text) returns timestamptz language sql security definer as $$ select privado.versao_de(c, i) $$;
 
+create function t.avaliado(i uuid) returns timestamptz language sql security definer as $$ select avaliado_em from public.relatorios where id = i $$;
+
 create function t.modelo(c text) returns jsonb language sql security definer as $$ select privado.modelo(c) $$;
 -- Inclui cadastros por fora, completando com vazio os campos que o teste não informa. O banco recusa cadastro incompleto.
 -- Um estagiário vira dois cadastros: a pessoa, com o mesmo código do estágio, e o estágio.

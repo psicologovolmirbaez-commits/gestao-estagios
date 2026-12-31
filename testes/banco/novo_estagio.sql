@@ -74,12 +74,12 @@ select t.ok('agenda e relatórios antigos não aparecem', minha_semana('2026-05-
 
 \echo --- Meus dados
 select t.ok('vê só o que é seu', meus_dados() @> '{"nome":"Três da Silva","faculdade":"F1","tipo":"Estágio específico"}' and not meus_dados() ?| array['obs','pessoa','status']);
-select meus_dados_salvar(t.fi('{"telefone":"51977770001","nome":"Outro nome","email":"x@x.com","tipo":"Estágio básico","semestre":"1º","meta":1,"status":"Concluído","obs":"oi"}')) \g /dev/null
+select meus_dados_salvar(t.fi('{"telefone":"51977770001","nome":"Outro nome","email":"x@x.com","tipo":"Estágio básico","semestre":"1º","meta":1,"status":"Concluído","obs":"oi"}'), (meus_dados()->>'versao')::timestamptz) \g /dev/null
 select t.ok('muda o contato', t.dado('estagiarios','e3b')->>'telefone' = '51977770001');
 select t.ok('e mais nada', t.dado('estagiarios','e3b') @> '{"nome":"Três da Silva","email":"e3@x.com","tipo":"Estágio específico","semestre":"9º","meta":120,"status":"Ativo","obs":""}');
 select t.ok('o contato vale para todas as fichas da pessoa', t.dado('estagiarios','e3')->>'telefone' = '51977770001');
-select t.recusa('contato incompleto', $$select meus_dados_salvar(t.fi('{"urgNome":" "}'))$$, 'obrigatórios');
-select t.recusa('parentesco fora da lista', $$select meus_dados_salvar(t.fi('{"urgPar":"Vizinho"}'))$$, 'obrigatórios');
+select t.recusa('contato incompleto', $$select meus_dados_salvar(t.fi('{"urgNome":" "}'), (meus_dados()->>'versao')::timestamptz)$$, 'obrigatórios');
+select t.recusa('parentesco fora da lista', $$select meus_dados_salvar(t.fi('{"urgPar":"Vizinho"}'), (meus_dados()->>'versao')::timestamptz)$$, 'obrigatórios');
 select t.ok('traz a preferência de supervisão', meus_dados() @> '{"supDia":"Sexta","supHora":"14:00","supDia2":"","supForma":"Presencial"}');
 select minha_preferencia_salvar('{"supDia":"Segunda","supHora":"16:00","supDia2":"Sexta","supHora2":"10:00","supForma":"Indiferente","obs":"oi","meta":1}') \g /dev/null
 select t.ok('muda a preferência e mais nada', t.dado('estagiarios','e3b') @> '{"supDia":"Segunda","supHora":"16:00","supDia2":"Sexta","supHora2":"10:00","supForma":"Indiferente","obs":"","meta":120}');
