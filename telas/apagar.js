@@ -1,16 +1,16 @@
 // Apagar os dados pessoais de quem saiu, a pedido da pessoa. Não tem volta: por isso, a tela mostra antes o que sai e o que fica.
-import { mostraErro } from '../base/campo.js?v=81';
-import { dataBr } from '../base/datas.js?v=81';
-import { fecha } from '../base/dialogo.js?v=81';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=81';
-import { estado } from '../base/estado.js?v=81';
-import { CAMPOS_APAGAVEIS } from '../regras/campos.js?v=81';
-import { estagiosDe } from '../regras/estagio.js?v=81';
-import { guardaDoPaciente } from '../regras/guarda.js?v=81';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=81';
-import { abreFicha } from './ficha.js?v=81';
-import { historico } from './historico.js?v=81';
-import { fimDaGuarda } from './saida.js?v=81';
+import { mostraErro } from '../base/campo.js?v=82';
+import { dataBr } from '../base/datas.js?v=82';
+import { fecha } from '../base/dialogo.js?v=82';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=82';
+import { estado } from '../base/estado.js?v=82';
+import { CAMPOS_APAGAVEIS } from '../regras/campos.js?v=82';
+import { estagiosDe } from '../regras/estagio.js?v=82';
+import { guardaDoPaciente } from '../regras/guarda.js?v=82';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=82';
+import { abreFicha } from './ficha.js?v=82';
+import { historico } from './historico.js?v=82';
+import { fimDaGuarda } from './saida.js?v=82';
 
 let pedido = null; // o que o botão vermelho faz
 const AVISO = 'Os dados saem também do histórico de alterações e não podem ser recuperados. As cópias de segurança já baixadas continuam com eles.';

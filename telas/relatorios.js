@@ -1,10 +1,11 @@
 // Relatórios recebidos: lista, avaliação e arquivo ao lado. Só do administrador.
-import { fecha } from '../base/dialogo.js?v=81';
-import { $, BOTAO_FILTROS, esc, ico, toast } from '../base/dom.js?v=81';
-import { estado, pinta } from '../base/estado.js?v=81';
-import { abreDialogo, aoEnviar, opcoesHtml, textoDoErro } from '../base/formulario.js?v=81';
-import { abrir } from './abrir.js?v=81';
-import { espera, lido } from './lido.js?v=81';
+import { fecha } from '../base/dialogo.js?v=82';
+import { $, BOTAO_FILTROS, esc, ico, toast } from '../base/dom.js?v=82';
+import { estado, pinta } from '../base/estado.js?v=82';
+import { abreDialogo, aoEnviar, opcoesHtml, textoDoErro } from '../base/formulario.js?v=82';
+import { contem } from '../regras/busca.js?v=82';
+import { abrir } from './abrir.js?v=82';
+import { espera, lido } from './lido.js?v=82';
 import {
   abreVersao,
   anteriores,
@@ -23,7 +24,7 @@ import {
   TIPOS,
   tituloDe,
   VAI,
-} from './pecas-relatorio.js?v=81';
+} from './pecas-relatorio.js?v=82';
 
 const RECENTES = 5; // quantos devolvidos e aprovados aparecem com todos os grupos na tela
 const dono = r => estado.dados.estagiarios.find(e => e.id === r.estagiario);
@@ -46,13 +47,13 @@ export function recebidos() {
   if (p) return p;
   if (!lido.relatorios.length)
     return '<section class="vazio"><h2>Nenhum relatório recebido</h2><p>Os relatórios enviados pelos estagiários aparecem aqui para avaliação.</p></section>';
-  const q = busca.trim().toLowerCase(),
+  const q = busca.trim(),
     l = lido.relatorios.filter(
       r =>
         (!tipo || r.tipo === tipo) &&
         (!ativos || (dono(r)?.status === 'Ativo') === (ativos === 'sim')) &&
         (!estado.clinica || dono(r)?.clinica === estado.clinica) &&
-        (!q || (r.titulo + ' ' + (dono(r)?.nome || '') + ' ' + (r.colegas || '')).toLowerCase().includes(q)),
+        (!q || contem(r.titulo + ' ' + (dono(r)?.nome || '') + ' ' + (r.colegas || ''), q)),
     );
   const linha = r => {
     const e = dono(r),

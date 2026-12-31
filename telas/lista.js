@@ -1,11 +1,12 @@
 // Tabelas dos cadastros: busca, filtro, períodos e colunas.
-import { CADASTROS, celula, daClinica, horas, nomeDe, ordem, tituloDaColuna, valorDe } from '../base/cadastros.js?v=81';
-import { iso } from '../base/datas.js?v=81';
-import { esc, tag, toast } from '../base/dom.js?v=81';
-import { estado } from '../base/estado.js?v=81';
-import { horasPorAtividade, ordemDe } from '../regras/estagio.js?v=81';
-import { planilha } from '../regras/planilha.js?v=81';
-import { fh } from '../regras/tempo.js?v=81';
+import { CADASTROS, celula, daClinica, horas, nomeDe, ordem, tituloDaColuna, valorDe } from '../base/cadastros.js?v=82';
+import { iso } from '../base/datas.js?v=82';
+import { esc, tag, toast } from '../base/dom.js?v=82';
+import { estado } from '../base/estado.js?v=82';
+import { contem } from '../regras/busca.js?v=82';
+import { horasPorAtividade, ordemDe } from '../regras/estagio.js?v=82';
+import { planilha } from '../regras/planilha.js?v=82';
+import { fh } from '../regras/tempo.js?v=82';
 
 // Telas com data abrem no que ainda vem pela frente, do mais próximo ao mais distante. As outras fases ficam com o mais recente no topo.
 export const DATADAS = ['atendimentos', 'supervisoes', 'reunioes'],
@@ -42,20 +43,12 @@ export function faixaDaFicha() {
 }
 export function linhas() {
   const s = CADASTROS[estado.tela],
-    q = estado.busca.trim().toLowerCase(),
+    q = estado.busca.trim(),
     nq = /^[\d\s()+.-]{3,}$/.test(q) ? q.replace(/\D/g, '') : '';
   return ordem(estado.tela, daTela()).filter(
     x =>
       (!estado.filtro || x[s.flt] === estado.filtro) &&
-      (!q ||
-        s.f.some(
-          f =>
-            f.k &&
-            (String(valorDe(estado.tela, f.k, x))
-              .toLowerCase()
-              .includes(q) ||
-              (f.n && nq && (x[f.k] || '').includes(nq))),
-        )),
+      (!q || s.f.some(f => f.k && (contem(valorDe(estado.tela, f.k, x), q) || (f.n && nq && (x[f.k] || '').includes(nq))))),
   );
 }
 export function tabela(c, r) {

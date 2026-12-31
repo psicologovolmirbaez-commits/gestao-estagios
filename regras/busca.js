@@ -2,6 +2,9 @@
 
 // Troca letra por letra, para a posição no texto simples valer também no original.
 export const simples = s => [...String(s ?? '')].map(c => c.normalize('NFD')[0].toLowerCase()[0]).join('');
+// Procura sem diferenciar acentos nem maiúsculas. "normalize" junta a letra e o acento que alguns aparelhos mandam separados.
+const plano = t => simples(String(t ?? '').normalize('NFC'));
+export const contem = (texto, busca) => plano(texto).includes(plano(busca));
 const LIGACAO = ['a', 'o', 'e', 'as', 'os', 'de', 'da', 'do', 'das', 'dos', 'em', 'com', 'para', 'por'];
 const ACOES = [
   [/^(inclu|cadastrou)/, 'incluiu'],

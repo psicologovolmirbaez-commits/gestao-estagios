@@ -1,5 +1,5 @@
 // Peças de tela usadas em todo o sistema.
-import { CLINICAS } from '../regras/opcoes.js?v=81';
+import { CLINICAS } from '../regras/opcoes.js?v=82';
 
 export const $ = i => document.getElementById(i),
   esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -25,15 +25,37 @@ export const seta = (at, l, d) => `<button class="q" ${at} aria-label="${l}" tit
   SETA_ANTES = 'M15 5l-7 7 7 7',
   SETA_DEPOIS = 'M9 5l7 7-7 7';
 export const BOTAO_FECHAR = `<button type="button" class="x" data-fecha="1" aria-label="Fechar">${ico('M6 6l12 12M18 6L6 18')}</button>`;
+// Botão que pede um segundo clique. Por um instante ele não aceita nada, para um clique duplo não confirmar sem a pessoa ler.
+export function pedeOutroClique(b, texto) {
+  b.textContent = texto;
+  b.setAttribute('aria-disabled', 'true');
+  setTimeout(() => b.removeAttribute('aria-disabled'), 700);
+}
+document.addEventListener(
+  'click',
+  e => {
+    if (!e.target.closest?.('button[aria-disabled=true]')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  },
+  true,
+);
 let relogioToast;
+const escondeToast = () => {
+  $('toast').hidden = true;
+  $('toast').hidePopover();
+};
 export function toast(t, fn) {
   clearTimeout(relogioToast);
   $('toast').innerHTML = `<span>${esc(t)}</span>${fn ? '<button>Desfazer</button>' : ''}`;
+  // Como popover, aparece por cima da janela aberta. Esconder antes traz de volta para a frente.
+  $('toast').hidePopover();
   $('toast').hidden = false;
+  $('toast').showPopover();
   if (fn)
     $('toast').querySelector('button').onclick = () => {
-      $('toast').hidden = true;
+      escondeToast();
       fn();
     };
-  relogioToast = setTimeout(() => ($('toast').hidden = true), 7000);
+  relogioToast = setTimeout(escondeToast, 7000);
 }

@@ -1,9 +1,9 @@
 // No formulário de atendimento: repetir, mudar a série e os avisos de dia do estágio e de limite de horas.
-import { agenda } from '../base/cadastros.js?v=81';
-import { dataBr } from '../base/datas.js?v=81';
-import { $, esc } from '../base/dom.js?v=81';
-import { estado } from '../base/estado.js?v=81';
-import { conflito } from '../regras/conflito.js?v=81';
+import { agenda } from '../base/cadastros.js?v=82';
+import { dataBr } from '../base/datas.js?v=82';
+import { $, esc } from '../base/dom.js?v=82';
+import { estado } from '../base/estado.js?v=82';
+import { conflito } from '../regras/conflito.js?v=82';
 import {
   ateSugerido,
   avisoDeLimite,
@@ -16,8 +16,8 @@ import {
   posicaoNoMes,
   seguintes,
   temEstagioEm,
-} from '../regras/repeticao.js?v=81';
-import { avisoTermino, nomeDoDia } from '../regras/tempo.js?v=81';
+} from '../regras/repeticao.js?v=82';
+import { avisoTermino, nomeDoDia } from '../regras/tempo.js?v=82';
 
 // Troca as letras, não o texto inteiro: ao clicar no botão logo depois de editar um campo, o Safari perderia o clique.
 const botaoDiz = t => {

@@ -1,7 +1,7 @@
 // Telefones, busca, planilha e cópia de segurança.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { palavras, simples, trechos } from '../../regras/busca.js';
+import { contem, palavras, simples, trechos } from '../../regras/busca.js';
 import { compara, defeitoDaCopia, FORMATO_COPIA, lembreteDaCopia, VERSAO_COPIA } from '../../regras/copia.js';
 import { limpaNumero, pontua } from '../../regras/numeros.js';
 import { planilha } from '../../regras/planilha.js';
@@ -19,6 +19,21 @@ test('telefone, 0800, CEP e ramal', () => {
   assert.equal(pontua('telefone', '5133333333'), '(51) 3333-3333');
   assert.equal(pontua('telefone0800', '08001234567'), '0800 123 4567');
   assert.equal(pontua('cep', '94900000'), '94900-000');
+});
+test('busca das listas ignora acentos e maiúsculas', () => {
+  for (const [texto, busca] of [
+    ['João Ávila', 'joao avila'],
+    ['joao', 'JOÃO'],
+    ['Antônio Conceição', 'antonio conceicao'],
+    ['Lúcia Günther', 'lucia gunther'],
+    ['Zoë Muñoz', 'zoe munoz'],
+    ['àáâãä èéêë ìíîï òóôõö ùúûü ç ñ ý', 'aaaaa eeee iiii ooooo uuuu c n y'],
+    ['Joa\u0303o', 'joao'],
+    ['João', 'Joa\u0303o'],
+  ])
+    assert.ok(contem(texto, busca), texto + ' / ' + busca);
+  assert.ok(!contem('João', 'joana'));
+  assert.ok(!contem(null, 'x'));
 });
 test('palavras da busca', () => {
   const dic = { campos: [['estagiarios.telefone', 'Telefone']], colecoes: [['pacientes', 'Pacientes paciente']] };

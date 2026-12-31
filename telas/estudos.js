@@ -1,9 +1,10 @@
 // Portal de estudos.
-import { dataBr, iso } from '../base/datas.js?v=81';
-import { esc, ico, toast } from '../base/dom.js?v=81';
-import { estado } from '../base/estado.js?v=81';
-import { ASSUNTOS } from '../regras/opcoes.js?v=81';
-import { FALHA, salva } from '../servicos/gravar.js?v=81';
+import { dataBr, iso } from '../base/datas.js?v=82';
+import { esc, ico, toast } from '../base/dom.js?v=82';
+import { estado } from '../base/estado.js?v=82';
+import { contem } from '../regras/busca.js?v=82';
+import { ASSUNTOS } from '../regras/opcoes.js?v=82';
+import { FALHA, salva } from '../servicos/gravar.js?v=82';
 
 export const SUGESTOES = [
   ['Terapia Cognitivo-Comportamental: Teoria e Prática', 'Judith S. Beck', 'TCC'],
@@ -43,14 +44,14 @@ function material(x) {
 export function portal() {
   const de = x => (ASSUNTOS.includes(x.assunto) ? x.assunto : 'Outro'),
     tem = ASSUNTOS.filter(a => estado.dados.estudos.some(x => de(x) === a)),
-    q = estado.busca.trim().toLowerCase();
+    q = estado.busca.trim();
   if (!tem.includes(estado.assunto)) estado.assunto = '';
   const r = estado.dados.estudos
     .filter(
       x =>
         (!estado.assunto || de(x) === estado.assunto) &&
         (!estado.filtro || x.abordagem === estado.filtro) &&
-        (!q || [x.titulo, x.autor, x.obs, x.assunto, x.abordagem, x.formato].join(' ').toLowerCase().includes(q)),
+        (!q || contem([x.titulo, x.autor, x.obs, x.assunto, x.abordagem, x.formato].join(' '), q)),
     )
     .sort(ordemMat);
   const chips =
