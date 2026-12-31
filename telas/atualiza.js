@@ -9,8 +9,10 @@ import { lido } from './lido.js?v=82';
 
 const SEMPRE = 10 * 6e4,
   AO_VOLTAR = 3e4,
-  DE_NOVO = 3e4; // depois de uma leitura que falhou ou que não chegou
-let ultima = Date.now();
+  DE_NOVO = 3e4, // depois de uma leitura que falhou ou que não chegou
+  PARADO = 5e3; // não troca a lista debaixo de quem está clicando ou digitando
+let ultima = Date.now(),
+  mexeu = 0;
 const falta = () => estado.pronto.size < alvo().length || !!lido.erro;
 async function atualiza() {
   ultima = Date.now();
@@ -25,6 +27,16 @@ export function mantemEmDia() {
   const confere = espera => {
     if (!document.hidden && !estado.demo && Date.now() - ultima >= espera && !document.querySelector('dialog[open]')) atualiza().catch(() => {});
   };
+  for (const t of ['pointerdown', 'keydown', 'wheel', 'touchmove', 'input'])
+    addEventListener(
+      t,
+      () => {
+        mexeu = Date.now();
+      },
+      { capture: true, passive: true },
+    );
   document.addEventListener('visibilitychange', () => confere(AO_VOLTAR));
-  setInterval(() => confere(falta() ? DE_NOVO : SEMPRE), 1e4);
+  setInterval(() => {
+    if (Date.now() - mexeu >= PARADO && !getSelection().toString()) confere(falta() ? DE_NOVO : SEMPRE);
+  }, 1e4);
 }

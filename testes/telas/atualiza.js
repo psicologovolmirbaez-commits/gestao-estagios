@@ -61,6 +61,43 @@ await a.mouse.move(200, 200);
 await passa(a, 10.3 * MIN);
 ok('cadastros também chegam', /Zeca Novo/.test(await a.evaluate(() => import('/base/estado.js?v=82').then(m => m.estado.dados.pacientes.map(p => p.nome).join()))));
 
+// Só os dados mudam: a busca, o cursor, a semana aberta e a rolagem ficam.
+const foco = () => a.evaluate(() => [document.activeElement.id, document.activeElement.value, document.activeElement.selectionStart].join());
+await a.fill('#busca', 'zeca');
+await a.locator('#busca').press('ArrowLeft');
+sql(`update registros set dados=dados||'{"nome":"Zeca Outro"}' where id='novo'`);
+await passa(a, 10.3 * MIN);
+ok('lista: a busca e o cursor ficam, e o dado muda', (await foco()) === 'busca,zeca,3' && /Zeca Outro/.test(await texto(a)) && !/A\. S\./.test(await texto(a)), await foco());
+await t.vai(a, 'relatorios');
+await a.fill('#rbusca', 'titulo');
+await a.locator('#rbusca').press('ArrowLeft');
+titulo('Título três', 'Título quatro');
+await passa(a, 10.3 * MIN);
+ok('relatórios: a busca e o cursor ficam', (await foco()) === 'rbusca,titulo,5' && /Título quatro/.test(await texto(a)) && !/caso A\. S\./.test(await texto(a)), await foco());
+await t.vai(a, 'semana');
+await a.locator('[data-sem="1"]').click();
+await calma(a);
+const onde = () => a.evaluate(() => [document.querySelector('#v h2')?.innerText, ...[...document.querySelectorAll('[data-rola]')].map(e => e.scrollTop), scrollY].join('|'));
+await a.evaluate(() => {
+  for (const e of document.querySelectorAll('[data-rola]')) e.scrollTop = 60;
+  scrollTo(0, 40);
+});
+const era = await onde();
+sql(`update registros set dados=dados||'{"data":"2027-01-06","hora":"10:00"}' where id='s2'`);
+await passa(a, 10.3 * MIN);
+ok('calendário: continua na outra semana e no mesmo ponto', (await onde()) === era, [era, await onde()]);
+await a.keyboard.press('Tab');
+await a.mouse.wheel(0, 1);
+const lidos = [];
+a.on('request', r => r.url().endsWith('/bd') && lidos.push(r));
+await a.clock.fastForward(9.95 * MIN);
+await a.keyboard.press('Shift');
+await a.clock.fastForward(4000);
+await calma(a);
+ok('espera quem acabou de clicar ou digitar', !lidos.length, lidos.length);
+await passa(a, 0.5 * MIN);
+ok('e lê logo depois', lidos.length > 0);
+
 // Sem conseguir ler ao abrir, a página avisa e tenta de novo sozinha.
 const b = await t.pagina(await t.contexto('adm'));
 let fora = true;

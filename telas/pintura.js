@@ -42,8 +42,11 @@ function redesenha() {
     [...document.querySelectorAll('[data-rola]')].map(e => [e.dataset.rola === 'dia' ? 'dia' + e.dataset.dia : e.dataset.rola, e.scrollTop]),
   );
   const at = document.activeElement,
-    foco = at?.dataset?.f || (at?.matches('#v h2') ? 'titulo' : '');
+    foco = at?.dataset?.f || (at?.matches('#v h2') ? 'titulo' : ''),
+    dados = !foco && $('v').contains(at) ? [...at.attributes].filter(a => a.name.startsWith('data-')) : [];
   pintaTela();
+  // Quem usa o teclado continua no mesmo botão da lista.
+  if (dados.length) $('v').querySelector(at.tagName + dados.map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join(''))?.focus({ preventScroll: true });
   if (foco) ($('v').querySelector(`[data-f="${foco}"]`) || $('v').querySelector('h2[tabindex]'))?.focus({ preventScroll: true });
   for (const e of document.querySelectorAll('[data-rola]')) {
     const t = era[e.dataset.rola === 'dia' ? 'dia' + e.dataset.dia : e.dataset.rola];
