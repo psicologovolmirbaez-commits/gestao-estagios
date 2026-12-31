@@ -1,25 +1,25 @@
 // Formulário de inclusão e edição dos cadastros.
-import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=83';
-import { ligaNumero, mostraErro } from '../base/campo.js?v=83';
-import { dataBr } from '../base/datas.js?v=83';
-import { fecha } from '../base/dialogo.js?v=83';
-import { $, BOTAO_FECHAR, esc, pedeOutroClique, toast } from '../base/dom.js?v=83';
-import { estado } from '../base/estado.js?v=83';
-import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=83';
-import { avisoReuniao, confereAgenda } from '../regras/conflito.js?v=83';
-import { avisoAntesDoInicio, avisoDepoisDoTermino, avisoOutraClinica, emailRepetido, mesmoEmail } from '../regras/estagio.js?v=83';
-import { limpaNumero, pontua } from '../regras/numeros.js?v=83';
-import { lePreferencia } from '../regras/preferencia.js?v=83';
-import { avisoNomeRepetido, mesmoNome } from '../regras/repetidos.js?v=83';
-import { seguintes } from '../regras/repeticao.js?v=83';
-import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=83';
-import { confereLimite } from '../regras/tempo.js?v=83';
-import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=83';
-import { contaAtendimentos, datasDoFormulario, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=83';
-import { abreSaida } from './saida.js?v=83';
-import { semVolta } from './sem-volta.js?v=83';
-import { avisoDoTermino, respondeSup } from './supervisao.js?v=83';
-import { transfere } from './transferencia.js?v=83';
+import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=84';
+import { ligaNumero, mostraErro } from '../base/campo.js?v=84';
+import { dataBr } from '../base/datas.js?v=84';
+import { fecha } from '../base/dialogo.js?v=84';
+import { $, BOTAO_FECHAR, esc, pedeOutroClique, toast } from '../base/dom.js?v=84';
+import { estado } from '../base/estado.js?v=84';
+import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=84';
+import { avisoReuniao, confereAgenda } from '../regras/conflito.js?v=84';
+import { avisoAntesDoInicio, avisoDepoisDoTermino, avisoOutraClinica, emailRepetido, mesmoEmail } from '../regras/estagio.js?v=84';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=84';
+import { lePreferencia } from '../regras/preferencia.js?v=84';
+import { avisoNomeRepetido, mesmoNome } from '../regras/repetidos.js?v=84';
+import { seguintes } from '../regras/repeticao.js?v=84';
+import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=84';
+import { confereLimite } from '../regras/tempo.js?v=84';
+import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=84';
+import { contaAtendimentos, datasDoFormulario, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=84';
+import { abreSaida } from './saida.js?v=84';
+import { semVolta } from './sem-volta.js?v=84';
+import { avisoDoTermino, respondeSup } from './supervisao.js?v=84';
+import { transfere } from './transferencia.js?v=84';
 
 // formulário
 // "so" limita a lista a uma situação. Quem já está no registro continua aparecendo, mesmo que a situação tenha mudado.
@@ -65,6 +65,11 @@ export function troca(c) {
   abreFormulario(c, null, { clinica: $('c_clinica').value, data: $('c_data').value, hora: $('c_hora').value });
   $('dlg').querySelector('[data-troca][aria-pressed=true]').focus();
 }
+// Onde se muda a situação de cada ficha.
+const DICA_SITUACAO = {
+  Ativo: 'Para mudar, feche e use “Encerrar”, na ficha.',
+  'Aguardando autorização': 'Para autorizar ou recusar o cadastro, feche e abra “Convites”.',
+};
 const AVISO = '<p class="guarda av w" id="c_aviso" role="status" hidden></p>';
 export function abreFormulario(c, id, vals) {
   const s = CADASTROS[c],
@@ -87,7 +92,7 @@ export function abreFormulario(c, id, vals) {
       f = {
         ...f,
         o: saiu ? ENCERRADOS : id && estado.edicao.base.status !== 'Ativo' ? [estado.edicao.base.status || 'Aguardando autorização', 'Ativo'] : ['Ativo'],
-        h: saiu ? 'Se o encerramento foi engano, feche e use “Reabrir”, na ficha.' : id ? 'Para mudar, feche e use “Encerrar”, na ficha.' : '',
+        h: saiu ? 'Se o encerramento foi engano, feche e use “Reabrir”, na ficha.' : DICA_SITUACAO[id && estado.edicao.base.status] || '',
       };
     if (f.g || !gs.length) gs.push([f.g || '', []]);
     if (f.k) gs.at(-1)[1].push(f);

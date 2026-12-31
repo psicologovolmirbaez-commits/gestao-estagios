@@ -1,6 +1,8 @@
 // Conflitos da agenda. Estas regras avisam antes de enviar. Quem decide é o banco: mudou aqui, mude também privado.choque.
 // "agenda" traz { dados, nome, responsavel }: os cadastros, a função que devolve o nome de um deles e o nome do psicólogo responsável.
 
+import { situacao } from './atendimento.js?v=84';
+
 // Ninguém fica em dois atendimentos ao mesmo tempo, em nenhuma das clínicas. Na mesma clínica, começar no minuto em que outro termina vale.
 // Entre clínicas, precisa sobrar TROCA minutos. Cancelado não ocupa horário.
 export const TROCA = 60; // O mesmo de privado.troca no banco.
@@ -123,16 +125,33 @@ export function avisoReuniao(agenda, c, id, x) {
   return `Já há ${l.length === 1 ? 'um compromisso' : l.length + ' compromissos'} ${perto ? 'neste horário ou perto dele' : 'neste horário'}: ${texto.join('; ')}.${perto}`;
 }
 
+// O compromisso cancelado que ainda não passou só volta para a agenda com paciente em tratamento e estagiário ativo. O que já passou continua podendo ser corrigido.
+// Mudou aqui, mude também privado.conferir_reativacao no banco.
+const DESFEITO = ['Cancelado', 'Cancelada'];
+export function conferePessoas({ dados }, c, id, x) {
+  const antes = id && dados[c].find(y => y.id === id);
+  if (!antes || !DESFEITO.includes(antes.situacao) || [...DESFEITO, 'Recusada'].includes(x.situacao) || situacao({ ...x, situacao: '' }) === 'Realizado')
+    return;
+  const o = c === 'atendimentos' ? 'Este atendimento' : 'Esta supervisão';
+  if (c === 'atendimentos') {
+    const p = dados.pacientes.find(p => p.id === x.paciente);
+    if (!p) return { m: `O paciente foi excluído. ${o} não pode voltar para a agenda.` };
+    if (p.status !== 'Em tratamento') return { m: `O paciente não está mais em tratamento. ${o} não pode voltar para a agenda.` };
+  }
+  if (x.estagiario && dados.estagiarios.find(e => e.id === x.estagiario)?.status !== 'Ativo')
+    return { m: `O estagiário não está mais ativo. ${o} não pode voltar para a agenda com ele.` };
+}
+
 // O atendimento nunca vem antes do início do tratamento (o mesmo dia vale).
 export function confereAgenda(agenda, c, id, x) {
   const { dados } = agenda;
-  if (c === 'supervisoes') return conflito(agenda, id, x, c);
+  if (c === 'supervisoes') return conferePessoas(agenda, c, id, x) || conflito(agenda, id, x, c);
   if (c === 'atendimentos') {
     const p = dados.pacientes.find(p => p.id === x.paciente);
     if (!p) return;
     if (!p.inicio) return { m: `Preencha o início do tratamento na ficha de ${p.nome} antes de marcar o atendimento.` };
     if (x.data < p.inicio) return { m: `A data do atendimento não pode ser anterior ao início do tratamento, ${dataBr(p.inicio)}.` };
-    return conflito(agenda, id, x);
+    return conferePessoas(agenda, c, id, x) || conflito(agenda, id, x);
   }
   if (c === 'pacientes' && id) {
     const [primeiro] = dados.atendimentos

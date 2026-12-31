@@ -13,7 +13,7 @@ const TEXTOS = {
     texto: () => 'Um estagiário pediu para sair do estágio e excluir o cadastro. Abra o sistema para ver o pedido e encerrar o estágio.' },
   supervisao_cancelada: { assunto: 'Supervisão cancelada pelo estagiário', tela: '#semana',
     texto: q => 'A supervisão de ' + q + ', foi cancelada pelo estagiário. O horário ficou livre na sua agenda.' },
-  cadastro: { assunto: 'Cadastro esperando autorização', tela: '#estagiarios',
+  cadastro: { assunto: 'Cadastro esperando autorização', tela: '#convites',
     texto: () => 'Um estagiário concluiu o cadastro e só terá acesso ao sistema depois da sua autorização.' },
   falha: { assunto: 'O sistema teve uma falha', tela: '#historico',
     texto: () => 'Uma ação do sistema não foi concluída por uma falha, e não por engano de quem usava. Abra o Histórico para ver o que falhou e quando.' },

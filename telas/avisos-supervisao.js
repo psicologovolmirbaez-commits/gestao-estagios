@@ -1,9 +1,9 @@
 // Avisos de supervisão na agenda do estagiário: cancelada, excluída, recusada e confirmada.
-import { dataBr, hoje } from '../base/datas.js?v=83';
-import { esc } from '../base/dom.js?v=83';
-import { pinta } from '../base/estado.js?v=83';
-import { abreDialogo } from '../base/formulario.js?v=83';
-import { lido } from './lido.js?v=83';
+import { dataBr, hoje } from '../base/datas.js?v=84';
+import { esc } from '../base/dom.js?v=84';
+import { pinta } from '../base/estado.js?v=84';
+import { abreDialogo } from '../base/formulario.js?v=84';
+import { lido } from './lido.js?v=84';
 
 // Avisos de supervisão, do mais ao menos importante. A cancelada só avisa quando não foi o próprio estagiário quem cancelou, e a excluída, só quando ele já a conhecia.
 const AVISOS = [
@@ -66,9 +66,11 @@ export const entendi = () => {
   }
   pinta();
 };
-const ERRO = 'Houve um erro no registro. Não é um cancelamento. Se precisar, peça outro horário.';
+// Só o estágio específico pede supervisão. No básico, quem marca é o psicólogo.
+export const podePedir = () => /específico/i.test(lido.semana?.tipo || '');
+const ERRO = 'Houve um erro no registro. Não é um cancelamento.';
 export const itemAviso = s =>
-  `<li class="rec"><b>${diaCurto(s.data)}, às ${esc(s.hora)}</b><span class="tag ${tomSup(s)}">${s.situacao}</span>${s.resposta || s.situacao !== 'Confirmada' ? `<p>${s.situacao === 'Excluída' ? ERRO : esc(s.resposta) || 'Sem recado.'}</p>` : ''}</li>`;
+  `<li class="rec"><b>${diaCurto(s.data)}, às ${esc(s.hora)}</b><span class="tag ${tomSup(s)}">${s.situacao}</span>${s.resposta || s.situacao !== 'Confirmada' ? `<p>${s.situacao === 'Excluída' ? ERRO + (podePedir() ? ' Se precisar, peça outro horário.' : '') : esc(s.resposta) || 'Sem recado.'}</p>` : ''}</li>`;
 // Uma linha só, com qualquer número de avisos: o mais importante primeiro e a cor dele.
 export function avisoSup() {
   const l = novas();
@@ -81,10 +83,10 @@ export function avisoSup() {
 }
 export function verAvisos() {
   const l = novas(),
-    pede = l.some(s => s.situacao !== 'Confirmada');
+    pede = podePedir() && l.some(s => s.situacao !== 'Confirmada');
   if (!l.length) return;
   abreDialogo(
-    `<div><h2 id="dt">${l.length === 1 ? 'Supervisão ' + l[0].situacao.toLowerCase() : 'Avisos de supervisão'}</h2><ul class="ver">${l.map(itemAviso).join('')}</ul><p class="none">Até o dia passar, você encontra ${l.length === 1 ? 'este aviso' : 'estes avisos'} em “Pedir supervisão”.</p><div class="act">${pede ? '<button data-sup="1" data-entendi="1">Pedir outro horário</button>' : ''}<button class="pri r" data-entendi="1">Entendi</button></div></div>`,
+    `<div><h2 id="dt">${l.length === 1 ? 'Supervisão ' + l[0].situacao.toLowerCase() : 'Avisos de supervisão'}</h2><ul class="ver">${l.map(itemAviso).join('')}</ul><p class="none">Até o dia passar, você encontra ${l.length === 1 ? 'este aviso' : 'estes avisos'} em “${podePedir() ? 'Pedir supervisão' : 'Minhas supervisões'}”.</p><div class="act">${pede ? '<button data-sup="1" data-entendi="1">Pedir outro horário</button>' : ''}<button class="pri r" data-entendi="1">Entendi</button></div></div>`,
   );
 }
 export const supervisoes = () => lido.semana?.supervisoes || [];

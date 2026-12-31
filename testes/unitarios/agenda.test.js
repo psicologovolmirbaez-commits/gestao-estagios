@@ -118,3 +118,26 @@ test('duração e início do tratamento', () => {
   assert.match(c('pacientes', 'p1', { inicio: '2027-01-12' }, [a('a1')]), /O primeiro é de 11\/01\/2027/);
   assert.equal(c('pacientes', 'p1', { inicio: '2027-01-11' }, [a('a1')]), '');
 });
+test('cancelado só volta com paciente em tratamento e estagiário ativo', () => {
+  const dados = {
+      pacientes: [
+        { id: 'p1', inicio: '2020-01-01', status: 'Alta' },
+        { id: 'p2', inicio: '2020-01-01', status: 'Em tratamento' },
+      ],
+      estagiarios: [
+        { id: 'e1', status: 'Concluído' },
+        { id: 'e2', status: 'Ativo' },
+      ],
+      reunioes: [],
+      atendimentos: ['a1', 'a2', 'a3'].map(i => a(i, { situacao: 'Cancelado' })),
+      supervisoes: [s('s1', { situacao: 'Cancelada' })],
+    },
+    c = (k, id, x) => confereAgenda({ dados, nome: (_, i) => i, responsavel: 'Volmir Baez' }, k, id, x)?.m || '';
+  assert.match(c('atendimentos', 'a1', a('a1', { estagiario: 'e2' })), /não está mais em tratamento/);
+  assert.match(c('atendimentos', 'a1', a('a1', { paciente: 'p2' })), /não está mais ativo/);
+  assert.equal(c('atendimentos', 'a1', a('a1', { paciente: 'p2', estagiario: '' })), '');
+  assert.equal(c('atendimentos', 'a1', a('a1', { situacao: 'Cancelado' })), '');
+  assert.equal(c('atendimentos', 'a1', a('a1', { data: '2026-12-21' })), '', 'o que já passou pode ser corrigido');
+  assert.match(c('supervisoes', 's1', s('s1', { estagiario: 'e1' })), /Esta supervisão não pode voltar/);
+  assert.equal(c('supervisoes', 's1', s('s1')), '');
+});

@@ -1,13 +1,13 @@
 // Convites, autorização de cadastros e entrada dos estagiários.
-import { $, esc, tag } from '../base/dom.js?v=83';
-import { estado } from '../base/estado.js?v=83';
-import { abreDialogo, acoes, aoEnviar } from '../base/formulario.js?v=83';
-import { fatiaDaTela } from '../base/paginas.js?v=83';
-import { avisoDezAtivos } from '../regras/estagio.js?v=83';
-import { gravaNoExemplo, servico } from '../servicos/gravar.js?v=83';
-import { abrir } from './abrir.js?v=83';
-import { espera, lido } from './lido.js?v=83';
-import { dataHora } from './pecas-relatorio.js?v=83';
+import { $, esc, tag } from '../base/dom.js?v=84';
+import { estado } from '../base/estado.js?v=84';
+import { abreDialogo, acoes, aoEnviar } from '../base/formulario.js?v=84';
+import { fatiaDaTela } from '../base/paginas.js?v=84';
+import { avisoDezAtivos } from '../regras/estagio.js?v=84';
+import { gravaNoExemplo, servico } from '../servicos/gravar.js?v=84';
+import { abrir } from './abrir.js?v=84';
+import { espera, lido } from './lido.js?v=84';
+import { dataHora } from './pecas-relatorio.js?v=84';
 
 const situacaoDoConvite = c => (c.concluido_em ? 'Concluído' : c.cancelado_em ? 'Cancelado' : new Date(c.expira_em) < new Date() ? 'Vencido' : 'Pendente');
 export function convites() {

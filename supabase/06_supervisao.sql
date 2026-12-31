@@ -86,11 +86,14 @@ begin
     'duracao', privado.supervisao_regra()->'duracao', 'forma', case when p_online then 'On-line' else 'Presencial' end, 'situacao', 'Pedida', 'obs', trim(coalesce(p_obs, '')), 'resposta', ''));
 end $$;
 
+-- Quem é do básico não pede, mas pode cancelar a que o psicólogo marcou.
 create or replace function public.supervisao_cancelar(p_id text) returns void
   language plpgsql security definer set search_path = '' as $$
+declare v_est text := privado.meu_estagiario();
 begin
+  if v_est is null then raise exception 'Conta sem acesso.' using errcode = '42501'; end if;
   update public.registros set dados = dados || '{"situacao":"Cancelada"}', atualizado_em = now()
-    where colecao = 'supervisoes' and id = p_id and dados->>'estagiario' = privado.meu_especifico() and dados->>'situacao' in ('Pedida', 'Confirmada')
+    where colecao = 'supervisoes' and id = p_id and dados->>'estagiario' = v_est and dados->>'situacao' in ('Pedida', 'Confirmada')
       and concat(dados->>'data', ' ', dados->>'hora') > to_char(now() at time zone 'America/Sao_Paulo', 'YYYY-MM-DD HH24:MI');
   if not found then raise exception 'Esta supervisão não pode mais ser cancelada.'; end if;
 end $$;

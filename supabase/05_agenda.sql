@@ -83,6 +83,7 @@ begin
   v := v || jsonb_build_object('situacao', privado.situacao_atendimento(v));
   -- Sair de "Cancelado" volta a ocupar o horário.
   if v_antes->>'situacao' = 'Cancelado' then
+    perform privado.conferir_reativacao('atendimentos', v_antes, v);
     v_aviso := privado.choque('atendimentos', p_id, v);
     if v_aviso is not null then raise exception '%', v_aviso; end if;
   end if;

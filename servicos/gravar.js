@@ -1,11 +1,11 @@
 // Toda gravação do administrador passa por aqui: vai para os serviços do banco ou, no exemplo, só muda a memória.
-import { agenda, branco } from '../base/cadastros.js?v=83';
-import { toast } from '../base/dom.js?v=83';
-import { bloqueado, estado, pinta } from '../base/estado.js?v=83';
-import { situacao } from '../regras/atendimento.js?v=83';
-import { conflito } from '../regras/conflito.js?v=83';
-import { mudancaDaSerie, seguintes } from '../regras/repeticao.js?v=83';
-import { nomeDoDia } from '../regras/tempo.js?v=83';
+import { agenda, branco } from '../base/cadastros.js?v=84';
+import { toast } from '../base/dom.js?v=84';
+import { bloqueado, estado, pinta } from '../base/estado.js?v=84';
+import { situacao } from '../regras/atendimento.js?v=84';
+import { conflito } from '../regras/conflito.js?v=84';
+import { mudancaDaSerie, seguintes } from '../regras/repeticao.js?v=84';
+import { nomeDoDia } from '../regras/tempo.js?v=84';
 
 export const gravaNoExemplo = (c, id, b) => {
   estado.dados[c] = [...estado.dados[c].filter(y => y.id !== id), ...(b ? [{ ...branco(c), ...(c === 'estagiarios' && { pessoa: id }), ...b, id }] : [])];

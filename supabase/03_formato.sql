@@ -177,6 +177,23 @@ begin
   return jsonb_build_object('clinica', p->>'clinica', 'data', p->>'data', 'hora', p->>'hora', 'duracao', v_min, 'estagiario', v_id_est, 'obs', trim(coalesce(p->>'obs', '')));
 end $$;
 
+-- O compromisso cancelado que ainda não passou só volta para a agenda com paciente em tratamento e estagiário ativo. O que já passou continua podendo ser corrigido.
+-- Mudou aqui, mude também conferePessoas() em regras/conflito.js.
+create or replace function privado.conferir_reativacao(p_colecao text, p_antes jsonb, p jsonb) returns void
+  language plpgsql stable security definer set search_path = '' as $$
+declare v_pac jsonb; v_o text := case p_colecao when 'atendimentos' then 'Este atendimento' else 'Esta supervisão' end;
+begin
+  if coalesce(p_antes->>'situacao', '') not in ('Cancelado', 'Cancelada') or p->>'situacao' in ('Cancelado', 'Cancelada', 'Recusada')
+    or privado.situacao_atendimento(p || '{"situacao":""}') = 'Realizado' then return; end if;
+  if p_colecao = 'atendimentos' then
+    v_pac := privado.dados_de('pacientes', p->>'paciente');
+    if v_pac is null then raise exception 'O paciente foi excluído. % não pode voltar para a agenda.', v_o; end if;
+    if v_pac->>'status' is distinct from 'Em tratamento' then raise exception 'O paciente não está mais em tratamento. % não pode voltar para a agenda.', v_o; end if;
+  end if;
+  if p->>'estagiario' <> '' and privado.dados_de('estagiarios', p->>'estagiario')->>'status' is distinct from 'Ativo' then
+    raise exception 'O estagiário não está mais ativo. % não pode voltar para a agenda com ele.', v_o; end if;
+end $$;
+
 create or replace function privado.atendimento_conferido(p_antes jsonb, p jsonb, p_antigo boolean) returns jsonb
   language plpgsql stable security definer set search_path = '' as $$
 declare v jsonb := privado.evento_conferido(p_antes, p, p_antigo); v_pac jsonb;
@@ -199,7 +216,10 @@ begin
   if p_antigo and coalesce(p->>'serie', '') !~ '^([rd][0-9a-f-]{36})?$' then raise exception 'Confira a repetição do atendimento.'; end if;
   v := v || jsonb_build_object('paciente', p->>'paciente', 'psicologo', trim(p->>'psicologo'), 'participa', p->'participa', 'situacao', p->>'situacao',
     'serie', coalesce(case when p_antigo then p->>'serie' else p_antes->>'serie' end, ''));
-  if not p_antigo then perform privado.conferir_falta(v); end if;
+  if not p_antigo then
+    perform privado.conferir_falta(v);
+    perform privado.conferir_reativacao('atendimentos', p_antes, v);
+  end if;
   -- "Agendado" ou "Realizado" sai do horário, não do que a tela mandou.
   return v || jsonb_build_object('situacao', privado.situacao_atendimento(v));
 end $$;
@@ -212,7 +232,9 @@ begin
   if coalesce(p->>'forma', '') <> all (array['Presencial','On-line']) then raise exception 'Escolha a forma.'; end if;
   if coalesce(p->>'situacao', '') <> all (array['Pedida','Confirmada','Recusada','Cancelada']) then raise exception 'Escolha a situação.'; end if;
   if length(coalesce(p->>'resposta', '')) > 5000 then raise exception 'O texto passa de 5.000 letras.'; end if;
-  return v || jsonb_build_object('forma', p->>'forma', 'situacao', p->>'situacao', 'resposta', trim(coalesce(p->>'resposta', '')));
+  v := v || jsonb_build_object('forma', p->>'forma', 'situacao', p->>'situacao', 'resposta', trim(coalesce(p->>'resposta', '')));
+  if not p_antigo then perform privado.conferir_reativacao('supervisoes', p_antes, v); end if;
+  return v;
 end $$;
 
 create or replace function privado.regra_conferida(p jsonb) returns jsonb language plpgsql immutable set search_path = '' as $$

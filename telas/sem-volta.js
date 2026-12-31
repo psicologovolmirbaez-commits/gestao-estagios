@@ -1,7 +1,7 @@
 // A janela que confirma o que não tem volta: diz o que sai e só então mostra o botão vermelho.
-import { mostraErro } from '../base/campo.js?v=83';
-import { $, BOTAO_FECHAR } from '../base/dom.js?v=83';
-import { FALHA } from '../servicos/gravar.js?v=83';
+import { mostraErro } from '../base/campo.js?v=84';
+import { $, BOTAO_FECHAR } from '../base/dom.js?v=84';
+import { FALHA } from '../servicos/gravar.js?v=84';
 
 let pedido = null; // o que o botão vermelho faz
 export function semVolta(titulo, corpo, botao, faz) {

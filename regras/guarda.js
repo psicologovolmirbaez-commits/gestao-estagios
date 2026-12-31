@@ -1,5 +1,5 @@
 // Por quanto tempo os dados ficam guardados.
-import { situacao } from './atendimento.js?v=83';
+import { situacao } from './atendimento.js?v=84';
 
 // Cinco anos depois da data, como no banco: 29 de fevereiro vira 28. Vazio quando a data não serve.
 export const cincoAnos = d => (/^20\d\d-\d\d-\d\d$/.test(d) ? `${+d.slice(0, 4) + 5}${d.slice(4)}`.replace('-02-29', '-02-28') : '');
