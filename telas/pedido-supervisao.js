@@ -1,14 +1,14 @@
 // Pedido de supervisão, pelo estagiário.
-import { hoje, iso } from '../base/datas.js?v=82';
-import { fecha } from '../base/dialogo.js?v=82';
-import { $, esc, tag, toast } from '../base/dom.js?v=82';
-import { estado } from '../base/estado.js?v=82';
-import { abreDialogo, acoes, aoEnviar, SIGLAS, textoDoErro } from '../base/formulario.js?v=82';
-import { avisoTermino } from '../regras/tempo.js?v=82';
-import { abrir } from './abrir.js?v=82';
-import { venceAgenda } from './agenda.js?v=82';
-import { aindaVale, desfeitas, diaCurto, itemAviso, supervisoes } from './avisos-supervisao.js?v=82';
-import { lido } from './lido.js?v=82';
+import { hoje, iso } from '../base/datas.js?v=83';
+import { fecha } from '../base/dialogo.js?v=83';
+import { $, esc, tag, toast } from '../base/dom.js?v=83';
+import { estado } from '../base/estado.js?v=83';
+import { abreDialogo, acoes, aoEnviar, SIGLAS, textoDoErro } from '../base/formulario.js?v=83';
+import { avisoTermino } from '../regras/tempo.js?v=83';
+import { abrir } from './abrir.js?v=83';
+import { venceAgenda } from './agenda.js?v=83';
+import { aindaVale, desfeitas, diaCurto, itemAviso, supervisoes } from './avisos-supervisao.js?v=83';
+import { lido } from './lido.js?v=83';
 
 export function formSup() {
   const minhas = supervisoes().filter(aindaVale);
@@ -68,10 +68,9 @@ export function formSup() {
     else if (e.target.name === 'data') {
       pintaHoras();
       // Os horários aparecem abaixo dos dias: sem descer até eles, parece que nada aconteceu.
-      // No quadro seguinte, porque o Safari não desce enquanto eles ainda estão entrando na página.
-      requestAnimationFrame(() =>
-        $('suphoras')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }),
-      );
+      // O foco vem antes, sem rolar: o Safari só o dá depois deste evento e, ao dar, rola a janela de volta até o dia.
+      e.target.focus({ preventScroll: true });
+      $('suphoras')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
     }
   });
   f.addEventListener('click', e => {

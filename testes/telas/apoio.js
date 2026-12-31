@@ -174,9 +174,16 @@ export async function iniciar(nome, dados, { comServidor = false } = {}) {
     p.on('request', r => {
       if (r.url().startsWith(url) || r.url().includes('/functions/')) p.indo.add(r);
     });
-    // Ao trocar de página, o que a anterior pedia deixa de contar.
+    // Ao trocar de página, o que a anterior pedia deixa de contar. Até a troca, ela ainda pede, e o navegador não avisa o fim desses pedidos.
+    // Mudar só o #endereço também conta como navegar: por isso, a troca só vale depois da resposta de uma página nova.
+    let trocando = false;
     p.on('response', r => {
-      if (r.request().isNavigationRequest()) p.indo.clear();
+      if (r.request().isNavigationRequest()) trocando = true;
+    });
+    p.on('framenavigated', f => {
+      if (!trocando || f !== p.mainFrame()) return;
+      trocando = false;
+      p.indo.clear();
     });
     for (const e of ['requestfinished', 'requestfailed']) p.on(e, r => p.indo.delete(r));
     p.on('pageerror', e => erros.push(e.message));

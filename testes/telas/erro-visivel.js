@@ -26,16 +26,19 @@ const ve = async (p, sel) => {
 };
 const cai = p => p.route('**/bd', r => r.abort()),
   volta = p => p.unroute('**/bd');
+// Se algo não aparece, a falha mostra também o que estava na janela.
+const janelas = async () => (await Promise.all([a, e].map(p => p?.evaluate(() => document.querySelector('#dlg').innerText.slice(0, 200))))).join(' | ');
 const caso = async (n, f) => {
   try {
     const r = await f();
     ok(n, r.ok, r);
   } catch (x) {
-    ok(n, false, x.message.slice(0, 300));
+    ok(n, false, x.message.slice(0, 300) + (await janelas()));
   }
 };
-const a = await entra('adm', 'supervisoes', CEL),
-  vai = async (p, t) => {
+let a, e;
+a = await entra('adm', 'supervisoes', CEL);
+const vai = async (p, t) => {
     await p.evaluate(t => {
       document.querySelectorAll('dialog[open]').forEach(d => d.close());
       location.hash = t;
@@ -129,7 +132,7 @@ await caso('transferência sem rede', async () => {
     await volta(a);
   }
 });
-const e = await entra('e1', 'dados', CEL);
+e = await entra('e1', 'dados', CEL);
 await caso('estagiário: contato sem rede', async () => {
   if (!(await e.locator('.md').count())) {
     await e.evaluate(() => {
