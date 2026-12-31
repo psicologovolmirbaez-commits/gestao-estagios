@@ -121,7 +121,7 @@ export const textoExcessos = ({ dias, semanas }) => {
 export const avisoInicioDistante = (inicio, hoje) => {
   const [a, m, d] = hoje.split('-').map(Number),
     limite = new Date(Date.UTC(a, m + 2, d)).toISOString().slice(0, 10);
-  return inicio > limite ? 'O início do tratamento está a mais de 3 meses de hoje. Confira o ano. Você pode salvar assim mesmo.' : '';
+  return inicio > limite ? 'O início do tratamento está a mais de 3 meses de hoje. Confira a data. Você pode salvar assim mesmo.' : '';
 };
 // O registro de horas não pode ser de antes do estágio. Mudou aqui, mude também public.horas_salvar no banco.
 export const antesDoInicio = (inicio, data) =>

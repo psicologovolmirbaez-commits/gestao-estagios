@@ -9,7 +9,7 @@ const muda = (id, dados) => sql(`update registros set dados=dados||'${JSON.strin
     await p.click(alvo);
     await calma(p);
   };
-const MUDOU = /Este cadastro mudou depois que você abriu, e nada foi salvo\. Agora ele aparece como está\./;
+const MUDOU = /Os dados mudaram depois que você abriu, e nada foi salvo\. Agora aparecem atualizados\./;
 
 // Atendimento: outro aparelho marcou "Faltou" com a ficha aberta.
 const A = 'a0_1';
@@ -53,11 +53,7 @@ muda('s1', { hora: '16:00' });
 await e.click('[data-supcanc=s1]');
 await tenta(e, '[data-supcanc=s1]');
 ok('a remarcada não é cancelada', dado('s1', 'situacao') === 'Confirmada');
-ok(
-  'o aluno vê o horário novo e o motivo',
-  /16:00/.test(await texto(e, '#dlg')) && /mudou depois que você abriu/.test(await texto(e, 'body')),
-  await texto(e, '#dlg'),
-);
+ok('o aluno vê o horário novo e o motivo', /16:00/.test(await texto(e, '#dlg')) && MUDOU.test(await texto(e, '#dlg .err')), await texto(e, '#dlg'));
 await foto(e, '3-aluno-cancela');
 await e.click('[data-supcanc=s1]');
 await tenta(e, '[data-supcanc=s1]');

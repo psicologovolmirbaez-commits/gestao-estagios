@@ -109,7 +109,10 @@ const c = rpc('e1@x.com', 'supervisao_cancelar', { p_id: 's1', p_versao: sql("se
 ok('estagiário cancela', !c.error);
 await p.click('#fresp [value=Confirmada]');
 await esp();
-ok('confirmação é recusada com aviso', /mudou depois que você abriu/.test(await T('#toast').textContent()) && /Cancelada/.test(await T('#dlg').innerText()));
+ok(
+  'confirmação é recusada com aviso',
+  /Os dados mudaram depois que você abriu/.test(await T('#toast').textContent()) && /Cancelada/.test(await T('#dlg').innerText()),
+);
 ok('continua cancelada', sql("select dados->>'situacao' from registros where id='s1'") === 'Cancelada');
 await p.click('.x');
 await p.click('tbody tr:has-text("15:00")');

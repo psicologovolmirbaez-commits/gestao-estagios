@@ -33,7 +33,7 @@ async function cliqueNasAreas(b) {
         if (view) abrir(view);
       } catch (x) {
         b.disabled = false;
-        toast(textoDoErro(x));
+        if (x) toast(textoDoErro(x)); // sem texto, o aviso já está na janela
       }
     };
   const confirma = txt => {
@@ -64,14 +64,17 @@ async function cliqueNasAreas(b) {
     if (confirma('Confirmar cancelamento'))
       tenta(
         async () => {
+          const versao = () => supervisoes().find(s => s.id === d.supcanc)?.versao,
+            vista = versao();
           try {
-            await lido.sistema.supCancelar(d.supcanc, supervisoes().find(s => s.id === d.supcanc)?.versao);
+            await lido.sistema.supCancelar(d.supcanc, vista);
           } catch (x) {
             // Mudou depois que a janela abriu: busca de novo e mostra como está.
             venceAgenda();
             await abrir('agenda', true);
-            if ($('dlg').contains(b)) formSup();
-            throw x;
+            const mudou = versao() !== vista && $('dlg').contains(b);
+            if ($('dlg').contains(b)) formSup(mudou);
+            throw mudou ? null : x;
           }
           venceAgenda();
           fecha();

@@ -2,6 +2,8 @@
 
 import { limpaNumero, pontua } from '../regras/numeros.js?v=84';
 
+// Outra pessoa mexeu no que está aberto, e a janela já foi refeita com o que vale agora.
+export const MUDOU = 'Os dados mudaram depois que você abriu, e nada foi salvo. Agora aparecem atualizados.';
 // Mostra a mensagem no formulário e rola até ela: no fim de um formulário longo, ela ficaria fora da tela.
 export const mostraErro = (p, m) => {
   p.textContent = m;

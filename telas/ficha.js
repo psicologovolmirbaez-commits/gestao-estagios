@@ -1,6 +1,6 @@
 // Ficha de um cadastro, só para ver, com as ações dela.
 import { agenda, CADASTROS, horas, marcadosFora, ordem, valorDe } from '../base/cadastros.js?v=84';
-import { mostraErro } from '../base/campo.js?v=84';
+import { mostraErro, MUDOU } from '../base/campo.js?v=84';
 import { dataBr, hoje, iso } from '../base/datas.js?v=84';
 import { $, BOTAO_FECHAR, esc, tag, toast } from '../base/dom.js?v=84';
 import { estado } from '../base/estado.js?v=84';
@@ -123,13 +123,12 @@ export async function refazFicha(ficha, erro) {
   if (!ficha || estado.ficha !== ficha || estado.servicos?.versao(ficha.c, ficha.id) === ficha.versao) return false;
   if (!estado.dados[ficha.c].some(y => y.id === ficha.id)) return false;
   abreFicha(ficha.c, ficha.id);
-  const p = $('ferro'),
-    m = 'Este cadastro mudou depois que você abriu, e nada foi salvo. Agora ele aparece como está.';
+  const p = $('ferro');
   // Sem o campo de erro, a ficha não tem mais o que responder: o pedido foi cancelado, por exemplo.
-  if (!p) toast(m);
+  if (!p) toast(MUDOU);
   else {
     p.className = 'err';
-    mostraErro(p, m);
+    mostraErro(p, MUDOU);
   }
   return true;
 }

@@ -1,4 +1,5 @@
 // Pedido de supervisão, pelo estagiário.
+import { MUDOU } from '../base/campo.js?v=84';
 import { hoje, iso } from '../base/datas.js?v=84';
 import { fecha } from '../base/dialogo.js?v=84';
 import { $, esc, tag, toast } from '../base/dom.js?v=84';
@@ -11,14 +12,15 @@ import { aindaVale, desfeitas, diaCurto, itemAviso, podePedir, supervisoes } fro
 import { lido } from './lido.js?v=84';
 
 // As supervisões marcadas, com o cancelamento, e as desfeitas.
-const lista = () => {
+const lista = mudou => {
   const minhas = supervisoes().filter(aindaVale);
-  return `<h2 id="dt">Supervisão com ${esc(estado.responsavel)}</h2>${minhas.length ? `<h3>Marcadas</h3><ul class="ver">${minhas.map(s => `<li>${diaCurto(s.data)}, às ${esc(s.hora)}, ${s.forma === 'On-line' ? 'on-line' : 'em ' + esc(s.clinica)} ${tag(s.situacao)} <button type="button" class="bad" data-supcanc="${esc(s.id)}">Cancelar</button>${s.resposta ? `<p>${esc(s.resposta)}</p>` : ''}</li>`).join('')}</ul>` : ''}${desfeitas().length ? `<h3>Canceladas, recusadas e excluídas</h3><ul class="ver">${desfeitas().map(itemAviso).join('')}</ul>` : ''}`;
+  return `<h2 id="dt">Supervisão com ${esc(estado.responsavel)}</h2>${minhas.length ? `<h3>Marcadas</h3><ul class="ver">${minhas.map(s => `<li>${diaCurto(s.data)}, às ${esc(s.hora)}, ${s.forma === 'On-line' ? 'on-line' : 'em ' + esc(s.clinica)} ${tag(s.situacao)} <button type="button" class="bad" data-supcanc="${esc(s.id)}">Cancelar</button>${s.resposta ? `<p>${esc(s.resposta)}</p>` : ''}</li>`).join('')}</ul>` : ''}${mudou ? `<p class="err" role="alert">${MUDOU}</p>` : ''}${desfeitas().length ? `<h3>Canceladas, recusadas e excluídas</h3><ul class="ver">${desfeitas().map(itemAviso).join('')}</ul>` : ''}`;
 };
-export function formSup() {
-  if (!podePedir()) return abreDialogo(`<div>${lista()}<div class="act"><button class="r" data-fecha="1">Fechar</button></div></div>`);
+// "mudou": a janela está sendo refeita porque a supervisão que o aluno cancelava já era outra.
+export function formSup(mudou) {
+  if (!podePedir()) return abreDialogo(`<div>${lista(mudou)}<div class="act"><button class="r" data-fecha="1">Fechar</button></div></div>`);
   abreDialogo(
-    `<form class="largo">${lista()}<h3>Novo pedido</h3><p>Só aparecem os dias e horários livres. O pedido vale depois que ${esc(estado.responsavel)} confirmar.</p><fieldset><div class="f w" role="group" aria-label="Forma">Forma<div class="chk"><label><input type="radio" name="forma" value="Presencial" checked><span>Presencial<span id="supcli"></span></span></label><label><input type="radio" name="forma" value="On-line">On-line</label></div></div><div class="f w" id="supdias" role="group" aria-label="Dia" aria-live="polite"></div><div class="f w" id="suphoras" role="group" aria-label="Horário" aria-live="polite" hidden></div><p class="guarda av w" id="supfim" role="status" hidden></p><label class="f w">O que você quer revisar <span class="op">(opcional)</span><textarea name="obs" maxlength="500"></textarea><em>${SIGLAS}</em></label></fieldset>${acoes('Pedir supervisão')}</form>`,
+    `<form class="largo">${lista(mudou)}<h3>Novo pedido</h3><p>Só aparecem os dias e horários livres. O pedido vale depois que ${esc(estado.responsavel)} confirmar.</p><fieldset><div class="f w" role="group" aria-label="Forma">Forma<div class="chk"><label><input type="radio" name="forma" value="Presencial" checked><span>Presencial<span id="supcli"></span></span></label><label><input type="radio" name="forma" value="On-line">On-line</label></div></div><div class="f w" id="supdias" role="group" aria-label="Dia" aria-live="polite"></div><div class="f w" id="suphoras" role="group" aria-label="Horário" aria-live="polite" hidden></div><p class="guarda av w" id="supfim" role="status" hidden></p><label class="f w">O que você quer revisar <span class="op">(opcional)</span><textarea name="obs" maxlength="500"></textarea><em>${SIGLAS}</em></label></fieldset>${acoes('Pedir supervisão')}</form>`,
   );
   const f = $('dlg').querySelector('form'),
     primeiro = hoje();
