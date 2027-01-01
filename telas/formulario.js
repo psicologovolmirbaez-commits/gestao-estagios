@@ -1,26 +1,36 @@
 // Formulário de inclusão e edição dos cadastros.
-import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=85';
-import { ligaNumero, mostraErro } from '../base/campo.js?v=85';
-import { dataBr, hoje } from '../base/datas.js?v=85';
-import { fecha } from '../base/dialogo.js?v=85';
-import { $, BOTAO_FECHAR, esc, pedeOutroClique, toast } from '../base/dom.js?v=85';
-import { estado } from '../base/estado.js?v=85';
-import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=85';
-import { avisoReuniao, confereAgenda } from '../regras/conflito.js?v=85';
-import { avisoAntesDoInicio, avisoDepoisDoTermino, avisoOutraClinica, emailRepetido, mesmoEmail } from '../regras/estagio.js?v=85';
-import { limpaNumero, pontua } from '../regras/numeros.js?v=85';
-import { lePreferencia } from '../regras/preferencia.js?v=85';
-import { avisoNomeRepetido, mesmoNome } from '../regras/repetidos.js?v=85';
-import { seguintes } from '../regras/repeticao.js?v=85';
-import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=85';
-import { avisoInicioDistante, confereLimite } from '../regras/tempo.js?v=85';
-import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=85';
-import { refazFicha } from './ficha.js?v=85';
-import { contaAtendimentos, datasDoFormulario, datasEscolhidas, escolheToda, montaRepeticao, mudaToda, quantosDaSerie, veRepeticao } from './repeticao.js?v=85';
-import { abreSaida } from './saida.js?v=85';
-import { semVolta } from './sem-volta.js?v=85';
-import { avisoDoTermino, respondeSup } from './supervisao.js?v=85';
-import { transfere } from './transferencia.js?v=85';
+import { agenda, CADASTROS, nomeComPapel, ordem } from '../base/cadastros.js?v=86';
+import { ligaNumero, mostraErro } from '../base/campo.js?v=86';
+import { dataBr, hoje } from '../base/datas.js?v=86';
+import { fecha } from '../base/dialogo.js?v=86';
+import { $, BOTAO_FECHAR, esc, pedeOutroClique, toast } from '../base/dom.js?v=86';
+import { estado } from '../base/estado.js?v=86';
+import { opcoesDeSituacao, pedidaPeloAluno } from '../regras/atendimento.js?v=86';
+import { avisoReuniao, confereAgenda } from '../regras/conflito.js?v=86';
+import { avisoAntesDoInicio, avisoDepoisDoTermino, avisoOutraClinica, emailRepetido, mesmoEmail } from '../regras/estagio.js?v=86';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=86';
+import { lePreferencia } from '../regras/preferencia.js?v=86';
+import { avisoNomeRepetido, mesmoNome } from '../regras/repetidos.js?v=86';
+import { seguintes } from '../regras/repeticao.js?v=86';
+import { DIAS, ENCERRADOS, EXCECOES } from '../regras/opcoes.js?v=86';
+import { avisoInicioDistante, confereLimite } from '../regras/tempo.js?v=86';
+import { aDesmarcar, desfeita, exclui, excluiSerie, FALHA, repete, salva, salvaPaciente, salvaSerie } from '../servicos/gravar.js?v=86';
+import { refazFicha } from './ficha.js?v=86';
+import {
+  avisoRealizados,
+  contaAtendimentos,
+  datasDoFormulario,
+  datasEscolhidas,
+  escolheToda,
+  montaRepeticao,
+  mudaToda,
+  quantosDaSerie,
+  veRepeticao,
+} from './repeticao.js?v=86';
+import { abreSaida } from './saida.js?v=86';
+import { semVolta } from './sem-volta.js?v=86';
+import { avisoDoTermino, respondeSup } from './supervisao.js?v=86';
+import { transfere } from './transferencia.js?v=86';
 
 // formulário
 // "so" limita a lista a uma situação. Quem já está no registro continua aparecendo, mesmo que a situação tenha mudado.
@@ -255,6 +265,15 @@ $('dlg').addEventListener('submit', async e => {
           ? `O acesso passa de ${base.email} para ${novo.email}. A conta antiga deixa de entrar na hora. Confira o endereço com o aluno.`
           : `Sem e-mail, ${novo.nome} não consegue mais entrar no sistema.`,
       );
+      return;
+    }
+    // Mover a repetição para trás pode ser o registro do que já aconteceu: avisa, sem impedir.
+    const passado = toda ? avisoRealizados(novo) : '';
+    if (passado && b.dataset.passado !== passado) {
+      b.dataset.passado = passado;
+      b.disabled = false;
+      pedeOutroClique(b, 'Confirmar e salvar');
+      mostraErro($('ferro'), passado);
       return;
     }
     // Quem deixa o tratamento sai da agenda, com a confirmação de quantos atendimentos serão cancelados.

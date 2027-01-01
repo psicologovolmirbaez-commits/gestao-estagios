@@ -61,10 +61,7 @@ ok(
   '4 semanas, com o dia em cada data',
   (await T('[data-data]').count()) === 12 && /^seg 04\/01,qua 06\/01,sex 08\/01/.test(await datas()) && (await texto('#ok')) === 'Marcar 11 atendimentos',
 );
-ok(
-  'título e prazo de 2 meses',
-  (await texto('#r_tit')) === 'Segundas, quartas e sextas, às 15:00' && (await T('#r_ate').getAttribute('max')) === '2027-03-04',
-);
+ok('título e prazo de 2 meses', (await texto('#r_tit')) === 'Segundas, quartas e sextas, às 15:00' && (await T('#r_ate').getAttribute('max')) === '2027-03-04');
 await sobra('vários dias');
 await retrato('dias');
 await p.check('[data-dia="Terça"]');
@@ -84,7 +81,10 @@ await calma(p);
 ok('explica que a data é só deste', /A data só muda em “Só este”/.test(await texto('.serie')) && (await T('#c_data').isEnabled()));
 await p.fill('#c_data', '2027-01-07');
 await p.click('[data-toda="1"]');
-ok('para os seguintes, a data trava e volta', (await T('#c_data').isDisabled()) && (await T('#c_data').inputValue()) === '2027-01-08' && !(await T('.fcol .avd').count()));
+ok(
+  'para os seguintes, a data trava e volta',
+  (await T('#c_data').isDisabled()) && (await T('#c_data').inputValue()) === '2027-01-08' && !(await T('.fcol .avd').count()),
+);
 await foto(p, 'editar');
 await p.fill('#c_hora', '16:00');
 await salva();
@@ -108,4 +108,52 @@ await p.fill('#r_ate', '2027-02-11');
 await T('#r_ate').dispatchEvent('change');
 await salva();
 ok('um dia só é repetição comum', serie('r') === '02-04 09:00,02-11 09:00', serie('r'));
+// mover para trás: o que já teria acontecido vira Realizado, com um aviso antes
+const abre = async (x, data) => {
+  await p.evaluate(
+    async id => {
+      const v = document.querySelector('script[src^="app.js"]').getAttribute('src').split('?')[1];
+      (await import('/telas/formulario.js?' + v)).abreFormulario('atendimentos', id);
+    },
+    sql(`select id from registros where colecao='atendimentos' and dados->>'data'='${x}' and dados->>'serie' like 'r%'`),
+  );
+  await calma(p);
+  await p.click('[data-toda="1"]');
+  await p.fill('#c_data', data);
+  await T('#c_data').dispatchEvent('change');
+};
+await abre('2027-02-04', '2026-12-24');
+await salva();
+ok(
+  'um só, sem aluno',
+  (await texto('#ferro')) === '1 atendimento passará a Realizado.' && (await texto('#ok')) === 'Confirmar e salvar',
+  await texto('#ferro'),
+);
+ok('nada foi salvo ainda', serie('r') === '02-04 09:00,02-11 09:00');
+await salva();
+ok('a confirmação salva', serie('r') === '12-24 09:00,12-31 09:00', serie('r'));
+sql("delete from registros where colecao='atendimentos' and dados->>'serie' like 'r%'");
+await t.recarrega(p);
+await novo('11:00');
+await p.fill('#c_data', '2027-01-11');
+await p.selectOption('#c_estagiario', 'e1');
+await p.selectOption('#r_rep', '7');
+await p.fill('#r_ate', '2027-02-01');
+await T('#r_ate').dispatchEvent('change');
+await salva();
+await abre('2027-01-11', '2026-12-14');
+ok('antes de salvar, o botão é o de sempre', (await texto('#ok')) === 'Salvar 4 atendimentos');
+await salva();
+ok('conta só os que já passaram', (await texto('#ferro')) === '3 atendimentos passarão a Realizado e contarão nas horas do aluno.', await texto('#ferro'));
+await foto(p, 'passado');
+await sobra('aviso de Realizado');
+await p.fill('#c_data', '2027-01-04');
+await T('#c_data').dispatchEvent('change');
+ok('mudar a data desfaz o pedido', (await texto('#ok')) === 'Salvar 4 atendimentos' && !(await T('#ferro').isVisible()));
+await p.fill('#c_data', '2026-12-14');
+await T('#c_data').dispatchEvent('change');
+await salva();
+ok('e volta a pedir', (await texto('#ok')) === 'Confirmar e salvar' && serie('r').startsWith('01-11'), serie('r'));
+await salva();
+ok('salva os quatro', serie('r') === '12-14 11:00,12-21 11:00,12-28 11:00,01-04 11:00', serie('r'));
 await t.termina();

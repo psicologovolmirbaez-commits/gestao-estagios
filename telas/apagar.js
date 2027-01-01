@@ -1,16 +1,16 @@
 // Apagar os dados pessoais de quem saiu, a pedido da pessoa. Não tem volta: por isso, a tela mostra antes o que sai e o que fica.
-import { dataBr } from '../base/datas.js?v=85';
-import { fecha } from '../base/dialogo.js?v=85';
-import { $, esc, toast } from '../base/dom.js?v=85';
-import { estado } from '../base/estado.js?v=85';
-import { CAMPOS_APAGAVEIS } from '../regras/campos.js?v=85';
-import { estagiosDe } from '../regras/estagio.js?v=85';
-import { guardaDoPaciente } from '../regras/guarda.js?v=85';
-import { gravaNoExemplo, servico } from '../servicos/gravar.js?v=85';
-import { abreFicha } from './ficha.js?v=85';
-import { historico } from './historico.js?v=85';
-import { fimDaGuarda } from './saida.js?v=85';
-import { semVolta } from './sem-volta.js?v=85';
+import { dataBr } from '../base/datas.js?v=86';
+import { fecha } from '../base/dialogo.js?v=86';
+import { $, esc, toast } from '../base/dom.js?v=86';
+import { estado } from '../base/estado.js?v=86';
+import { CAMPOS_APAGAVEIS } from '../regras/campos.js?v=86';
+import { estagiosDe } from '../regras/estagio.js?v=86';
+import { guardaDoPaciente } from '../regras/guarda.js?v=86';
+import { gravaNoExemplo, servico } from '../servicos/gravar.js?v=86';
+import { abreFicha } from './ficha.js?v=86';
+import { historico } from './historico.js?v=86';
+import { fimDaGuarda } from './saida.js?v=86';
+import { semVolta } from './sem-volta.js?v=86';
 
 const AVISO = 'Os dados saem também do histórico de alterações e não podem ser recuperados. As cópias de segurança já baixadas continuam com eles.';
 const lista = (t, l) => `<section><h3>${t}</h3><ul>${l.map(x => `<li><span>${x}</span></li>`).join('')}</ul></section>`;

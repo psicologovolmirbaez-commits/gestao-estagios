@@ -1,15 +1,15 @@
 // Pedido de supervisão, pelo estagiário.
-import { MUDOU } from '../base/campo.js?v=85';
-import { hoje, iso } from '../base/datas.js?v=85';
-import { fecha } from '../base/dialogo.js?v=85';
-import { $, esc, tag, toast } from '../base/dom.js?v=85';
-import { estado } from '../base/estado.js?v=85';
-import { abreDialogo, acoes, aoEnviar, SIGLAS, textoDoErro } from '../base/formulario.js?v=85';
-import { avisoTermino } from '../regras/tempo.js?v=85';
-import { abrir } from './abrir.js?v=85';
-import { venceAgenda } from './agenda.js?v=85';
-import { aindaVale, desfeitas, diaCurto, itemAviso, podePedir, supervisoes } from './avisos-supervisao.js?v=85';
-import { lido } from './lido.js?v=85';
+import { MUDOU } from '../base/campo.js?v=86';
+import { hoje, iso } from '../base/datas.js?v=86';
+import { fecha } from '../base/dialogo.js?v=86';
+import { $, esc, tag, toast } from '../base/dom.js?v=86';
+import { estado } from '../base/estado.js?v=86';
+import { abreDialogo, acoes, aoEnviar, SIGLAS, textoDoErro } from '../base/formulario.js?v=86';
+import { avisoTermino } from '../regras/tempo.js?v=86';
+import { abrir } from './abrir.js?v=86';
+import { venceAgenda } from './agenda.js?v=86';
+import { aindaVale, desfeitas, diaCurto, itemAviso, podePedir, supervisoes } from './avisos-supervisao.js?v=86';
+import { lido } from './lido.js?v=86';
 
 // As supervisões marcadas, com o cancelamento, e as desfeitas.
 const lista = mudou => {

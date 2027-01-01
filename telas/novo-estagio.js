@@ -1,14 +1,14 @@
 // Novo estágio da mesma pessoa.
-import { mostraErro } from '../base/campo.js?v=85';
-import { dataBr } from '../base/datas.js?v=85';
-import { fecha } from '../base/dialogo.js?v=85';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=85';
-import { estado } from '../base/estado.js?v=85';
-import { CAMPOS_FICHA } from '../regras/campos.js?v=85';
-import { avisoDezAtivos } from '../regras/estagio.js?v=85';
-import { CLINICAS } from '../regras/opcoes.js?v=85';
-import { conexao } from '../servicos/conexao.js?v=85';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=85';
+import { mostraErro } from '../base/campo.js?v=86';
+import { dataBr } from '../base/datas.js?v=86';
+import { fecha } from '../base/dialogo.js?v=86';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=86';
+import { estado } from '../base/estado.js?v=86';
+import { CAMPOS_FICHA } from '../regras/campos.js?v=86';
+import { avisoDezAtivos } from '../regras/estagio.js?v=86';
+import { CLINICAS } from '../regras/opcoes.js?v=86';
+import { conexao } from '../servicos/conexao.js?v=86';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=86';
 
 export function formNovoEstagio(id) {
   const x = estado.dados.estagiarios.find(e => e.id === id);

@@ -1,10 +1,10 @@
 // Até quando o aluno que já saiu ainda entra no sistema.
-import { mostraErro } from '../base/campo.js?v=85';
-import { dataBr, hoje } from '../base/datas.js?v=85';
-import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=85';
-import { estado } from '../base/estado.js?v=85';
-import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=85';
-import { abreFicha } from './ficha.js?v=85';
+import { mostraErro } from '../base/campo.js?v=86';
+import { dataBr, hoje } from '../base/datas.js?v=86';
+import { $, BOTAO_FECHAR, esc, toast } from '../base/dom.js?v=86';
+import { estado } from '../base/estado.js?v=86';
+import { FALHA, gravaNoExemplo, servico } from '../servicos/gravar.js?v=86';
+import { abreFicha } from './ficha.js?v=86';
 
 export function formAcesso(id) {
   const x = estado.dados.estagiarios.find(e => e.id === id);

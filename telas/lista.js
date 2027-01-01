@@ -1,12 +1,12 @@
 // Tabelas dos cadastros: busca, filtro, períodos e colunas.
-import { CADASTROS, celula, daClinica, horas, nomeDe, ordem, tituloDaColuna, valorDe } from '../base/cadastros.js?v=85';
-import { iso } from '../base/datas.js?v=85';
-import { esc, tag, toast } from '../base/dom.js?v=85';
-import { estado } from '../base/estado.js?v=85';
-import { contem } from '../regras/busca.js?v=85';
-import { horasPorAtividade, ordemDe } from '../regras/estagio.js?v=85';
-import { planilha } from '../regras/planilha.js?v=85';
-import { fh } from '../regras/tempo.js?v=85';
+import { CADASTROS, celula, daClinica, horas, nomeDe, ordem, tituloDaColuna, valorDe } from '../base/cadastros.js?v=86';
+import { iso } from '../base/datas.js?v=86';
+import { esc, tag, toast } from '../base/dom.js?v=86';
+import { estado } from '../base/estado.js?v=86';
+import { contem } from '../regras/busca.js?v=86';
+import { horasPorAtividade, ordemDe } from '../regras/estagio.js?v=86';
+import { planilha } from '../regras/planilha.js?v=86';
+import { fh } from '../regras/tempo.js?v=86';
 
 // Telas com data abrem no que ainda vem pela frente, do mais próximo ao mais distante. As outras fases ficam com o mais recente no topo.
 export const DATADAS = ['atendimentos', 'supervisoes', 'reunioes'],

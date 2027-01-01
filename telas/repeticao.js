@@ -1,9 +1,10 @@
 // No formulário de atendimento: repetir, mudar a série e os avisos de dia do estágio e de limite de horas.
-import { agenda } from '../base/cadastros.js?v=85';
-import { dataBr } from '../base/datas.js?v=85';
-import { $, esc } from '../base/dom.js?v=85';
-import { estado } from '../base/estado.js?v=85';
-import { conflito } from '../regras/conflito.js?v=85';
+import { agenda } from '../base/cadastros.js?v=86';
+import { dataBr } from '../base/datas.js?v=86';
+import { $, esc } from '../base/dom.js?v=86';
+import { estado } from '../base/estado.js?v=86';
+import { situacao } from '../regras/atendimento.js?v=86';
+import { conflito } from '../regras/conflito.js?v=86';
 import {
   ateSugerido,
   avisoDeLimite,
@@ -16,8 +17,8 @@ import {
   posicaoNoMes,
   seguintes,
   temEstagioEm,
-} from '../regras/repeticao.js?v=85';
-import { avisoPeriodo, nomeDoDia } from '../regras/tempo.js?v=85';
+} from '../regras/repeticao.js?v=86';
+import { avisoPeriodo, nomeDoDia } from '../regras/tempo.js?v=86';
 
 // Troca as letras, não o texto inteiro: ao clicar no botão logo depois de editar um campo, o Safari perderia o clique.
 const botaoDiz = t => {
@@ -87,6 +88,18 @@ export function escolheToda(b) {
 const daSerie = () => seguintes(estado.dados.atendimentos, estado.edicao.base);
 export const quantosDaSerie = () => 1 + daSerie().length;
 
+// Os que ainda não aconteceram e, com a mudança, passam a Realizado.
+export const avisoRealizados = x => {
+  const { base } = estado.edicao,
+    l = daSerie(),
+    muda = mudancaDaSerie(base, x),
+    n = [[base, x], ...l.map(a => [a, muda(a)])].filter(([a, b]) => situacao(a) !== 'Realizado' && situacao(b) === 'Realizado').length,
+    um = n === 1;
+  return n
+    ? `${contaAtendimentos(n)} ${um ? 'passará' : 'passarão'} a Realizado${x.estagiario ? ` e ${um ? 'contará' : 'contarão'} nas horas do aluno` : ''}.`
+    : '';
+};
+
 // Sugere os dias do estágio. Sem estagiário, o dia da data escolhida, e a pessoa marca os outros.
 const diasDaSemana = x => {
   if (escolhidos) return escolhidos;
@@ -138,7 +151,10 @@ function veEstagiario(x) {
   const e = estagiarioDe(x),
     f = s.closest('.f');
   f.querySelector('.avd')?.remove();
-  const t = e && valeData(x.data) ? [variosDias() ? '' : avisoDoDia(e, x.data), avisoPeriodo(repete() ? { inicio: e.inicio } : e, x.data)].filter(Boolean).join(' ') : '';
+  const t =
+    e && valeData(x.data)
+      ? [variosDias() ? '' : avisoDoDia(e, x.data), avisoPeriodo(repete() ? { inicio: e.inicio } : e, x.data)].filter(Boolean).join(' ')
+      : '';
   if (t) f.insertAdjacentHTML('beforeend', `<em class="avd">${esc(t)}</em>`);
 }
 function veDias(x) {
@@ -249,6 +265,11 @@ export function veRepeticao(x, alvo) {
   if (alvo?.id === 'r_rep') mexeu = false;
   if (['r_rep', 'c_estagiario'].includes(alvo?.id)) escolhidos = null;
   if (alvo?.dataset?.dia) escolhidos = [...$('r_dias').querySelectorAll(':checked')].map(i => i.dataset.dia);
+  // Depois de outra mudança, a confirmação pedida já não vale.
+  if ($('ok').dataset.passado) {
+    delete $('ok').dataset.passado;
+    $('ferro').hidden = true;
+  }
   const d = alvo?.dataset?.data;
   if (d) {
     const depois = d > (estagiarioDe(x)?.fim || '9');

@@ -1,13 +1,13 @@
 // Histórico: pesquisa e lista das alterações. Quem procura é o banco (public.historico_buscar), em todo o histórico; aqui fica só a página aberta.
-import { CADASTROS, nomeDe, valorDe } from '../base/cadastros.js?v=85';
-import { dataBr, hoje, iso } from '../base/datas.js?v=85';
-import { $, esc, toast } from '../base/dom.js?v=85';
-import { alvo, estado, noPortal } from '../base/estado.js?v=85';
-import * as paginas from '../base/paginas.js?v=85';
-import { palavras, simples, trechos } from '../regras/busca.js?v=85';
-import { CAMPOS_DA_PESSOA } from '../regras/campos.js?v=85';
-import { guardaDoPaciente } from '../regras/guarda.js?v=85';
-import { FALHA, servico } from '../servicos/gravar.js?v=85';
+import { CADASTROS, nomeDe, valorDe } from '../base/cadastros.js?v=86';
+import { dataBr, hoje, iso } from '../base/datas.js?v=86';
+import { $, esc, toast } from '../base/dom.js?v=86';
+import { alvo, estado, noPortal } from '../base/estado.js?v=86';
+import * as paginas from '../base/paginas.js?v=86';
+import { palavras, simples, trechos } from '../regras/busca.js?v=86';
+import { CAMPOS_DA_PESSOA } from '../regras/campos.js?v=86';
+import { guardaDoPaciente } from '../regras/guarda.js?v=86';
+import { FALHA, servico } from '../servicos/gravar.js?v=86';
 
 const COPIA = `<section class="copia"><div><h2>Cópia de segurança</h2><p><span id="ultcopia"></span>Contém dados pessoais: guarde em local seguro. Relatórios, materiais e vídeos não entram, e a restauração traz só os cadastros.</p></div><div class="bar"><button id="copiar">Baixar cópia</button><button id="escolhe">Restaurar</button><input id="arqcopia" type="file" accept="application/json,.json" aria-label="Arquivo da cópia de segurança" hidden></div></section>`;
 // Campos que não têm formulário.

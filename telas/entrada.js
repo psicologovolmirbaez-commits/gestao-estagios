@@ -1,12 +1,12 @@
 // Telas de quem ainda não entrou: cadastro por convite e aceite da política de uso.
-import { CIDADES_RS } from '../regras/cidades.js?v=85';
-import { ligaNumero, mostraErro } from '../base/campo.js?v=85';
-import { estado } from '../base/estado.js?v=85';
-import { MANUAL } from '../base/manual.js?v=85';
-import { CAMPOS_FICHA } from '../regras/campos.js?v=85';
-import { limpaNumero, pontua } from '../regras/numeros.js?v=85';
-import { conferePreferencia, PREFERENCIA, temPreferencia } from '../regras/preferencia.js?v=85';
-import { avisoTempo, confereTempo, limiteDe } from '../regras/tempo.js?v=85';
+import { CIDADES_RS } from '../regras/cidades.js?v=86';
+import { ligaNumero, mostraErro } from '../base/campo.js?v=86';
+import { estado } from '../base/estado.js?v=86';
+import { MANUAL } from '../base/manual.js?v=86';
+import { CAMPOS_FICHA } from '../regras/campos.js?v=86';
+import { limpaNumero, pontua } from '../regras/numeros.js?v=86';
+import { conferePreferencia, PREFERENCIA, temPreferencia } from '../regras/preferencia.js?v=86';
+import { avisoTempo, confereTempo, limiteDe } from '../regras/tempo.js?v=86';
 
 export const telasDeEntrada = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
