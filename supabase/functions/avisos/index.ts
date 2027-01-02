@@ -19,7 +19,7 @@ async function confere(dada: string) {
 }
 async function banco(funcao: string, dados: Record<string, unknown>) {
   const r = await fetch(Deno.env.get('SUPABASE_URL') + '/rest/v1/rpc/' + funcao, {
-    method: 'POST', body: JSON.stringify(dados), headers: { apikey: servico, Authorization: 'Bearer ' + servico, 'Content-Type': 'application/json' },
+    method: 'POST', body: JSON.stringify(dados), headers: { apikey: servico, 'Content-Type': 'application/json' },
   });
   if (!r.ok) throw new Error(funcao + ' ' + r.status);
   return r;
